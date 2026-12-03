@@ -347,3 +347,14 @@ Los textos por sector viven en `sectores.js` (compartido con `presentacion.html`
 `usos` y `casos` ([kWp, % energía, años de retorno] de propuestas reales del corte de cuentas prioritarias, sin
 nombre). Sector sin casos propios muestra los de `general`. Accesos: tarjeta en `front-home.html` y botón en el
 panel de presentación de `front-propuesta.html`.
+
+## Guía de venta / playbook en la app (`front-playbook.html`, dic-2026)
+
+Versión operativa del playbook (`playbook-solart-v2.html` sigue siendo el documento largo de marketing): 9 pasos en
+orden, cada uno con qué hacer, con qué quedarse, candado, guion copiable, a quién preguntar y botones a la pantalla
+de la app donde se hace. Más semáforo de prospectos, respuestas a dudas, "¿a quién le pregunto?" y reglas de oro, con
+buscador. El contenido son los arreglos `PASOS`, `DUDAS`, `QUIEN` y `REGLAS` del propio archivo, en texto simple.
+`?etapa=<STAGE_ID|STATUS_ID>&nombre=<nombre visible>` abre y resalta el paso de esa etapa (`ids` de cada paso para
+negociaciones; `PISTAS_PROSPECTO` por nombre para prospectos); así lo llama el enlace "¿Qué hago en esta etapa?" de
+`front-cambiar-etapa.html`. Accesos: tarjeta en Inicio y liga "Guía de venta" en los menús laterales. Si se agrega
+una etapa en Bitrix, agregar su `STAGE_ID` al paso que corresponda.

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de venta — SOLART</title>
+<link rel="icon" href="logo-color.png">
+<style>
+  :root { --azul:#006099; --noche:#1a1a2e; --oro:#f59e0b; --oro-cl:#fff7e6; --verde:#16a34a; --rojo:#dc2626; --gris:#6b7280; --fondo:#f3f5f9; --linea:#e5e7eb; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--fondo); color:#111827; line-height:1.5; }
+  a { color:var(--azul); }
+
+  .top { background:var(--noche); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:20; }
+  .top a.volver { color:#d1d5db; text-decoration:none; font-size:14px; font-weight:600; white-space:nowrap; }
+  .top h1 { font-size:17px; font-weight:800; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .top input { width:240px; max-width:42vw; padding:9px 12px; border-radius:10px; border:none; font-size:14px; font-family:inherit; }
+
+  .lay { max-width:1120px; margin:0 auto; padding:18px; display:grid; grid-template-columns:250px 1fr; gap:22px; align-items:start; }
+  .ruta { position:sticky; top:76px; background:#fff; border-radius:16px; padding:14px; box-shadow:0 2px 10px rgba(26,26,46,.06); max-height:calc(100vh - 96px); overflow:auto; }
+  .ruta h3 { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--gris); margin:6px 8px 8px; }
+  .ruta a { display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; text-decoration:none; color:#374151; font-size:13.5px; font-weight:600; }
+  .ruta a:hover { background:#f3f5f9; }
+  .ruta a.on { background:var(--oro-cl); color:#111827; }
+  .ruta a i { font-style:normal; width:24px; height:24px; border-radius:50%; background:#e8eef5; color:var(--azul); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ruta a.on i { background:var(--oro); color:var(--noche); }
+  .ruta hr { border:none; border-top:1px solid var(--linea); margin:10px 4px; }
+
+  .intro { background:linear-gradient(120deg,#0f2a44,#006099); color:#fff; border-radius:18px; padding:24px 26px; }
+  .intro h2 { font-size:25px; font-weight:900; line-height:1.15; }
+  .intro p { margin-top:8px; color:#dbeafe; font-size:15px; max-width:640px; }
+  .intro .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .intro .chips a { background:rgba(255,255,255,.14); color:#fff; text-decoration:none; font-size:13px; font-weight:700; padding:7px 13px; border-radius:30px; }
+  .aqui { display:none; background:var(--oro-cl); border:1.5px solid var(--oro); border-radius:14px; padding:12px 16px; margin-top:14px; font-size:14.5px; font-weight:600; }
+  .aqui.on { display:block; }
+
+  .paso, .bloque { background:#fff; border-radius:18px; padding:22px 24px; margin-top:16px; box-shadow:0 2px 10px rgba(26,26,46,.06); scroll-margin-top:84px; }
+  .paso.resaltado { outline:3px solid var(--oro); }
+  .paso-cab { display:flex; gap:14px; align-items:flex-start; }
+  .num { width:42px; height:42px; border-radius:50%; background:var(--azul); color:#fff; font-weight:900; font-size:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .paso h2, .bloque h2 { font-size:20px; font-weight:800; line-height:1.2; }
+  .meta { font-size:13.5px; color:var(--gris); margin-top:3px; }
+  .etq { display:inline-block; font-size:11.5px; font-weight:700; background:#eef6fb; color:var(--azul); border-radius:20px; padding:2px 10px; margin:6px 6px 0 0; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+  .sub { font-size:11.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--azul); margin-bottom:6px; }
+  ul.l { list-style:none; display:grid; gap:6px; }
+  ul.l li { font-size:14.5px; padding-left:22px; position:relative; }
+  ul.l li::before { content:'•'; position:absolute; left:7px; color:var(--oro); font-weight:900; }
+  ul.l.ok li::before { content:'✓'; left:3px; color:var(--verde); }
+  .candado { background:#fef2f2; border-left:4px solid var(--rojo); border-radius:10px; padding:10px 14px; font-size:14px; margin-top:14px; }
+  .candado b { color:#991b1b; }
+  .guion { background:#f6f8fb; border-radius:12px; padding:12px 14px; margin-top:14px; font-size:14.5px; position:relative; }
+  .guion .sub { margin-bottom:4px; }
+  .guion p { font-style:italic; color:#1f2937; padding-right:74px; }
+  .guion button { position:absolute; right:10px; top:10px; background:#fff; border:1.5px solid var(--linea); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; cursor:pointer; color:var(--azul); font-family:inherit; }
+  .acc { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .btn { background:var(--oro); color:var(--noche); text-decoration:none; font-weight:800; font-size:13.5px; padding:9px 14px; border-radius:10px; }
+  .btn.sec { background:#fff; color:var(--azul); border:1.5px solid var(--azul); }
+  .quien { font-size:13.5px; color:#374151; margin-top:12px; }
+  .quien b { color:#111827; }
+
+  .sem { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px; }
+  .sem div { border-radius:12px; padding:12px 14px; font-size:14px; }
+  .sem .v { background:#ecfdf5; } .sem .a { background:#fffbeb; } .sem .r { background:#fef2f2; }
+  .sem b { display:block; margin-bottom:4px; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); padding:8px 10px; border-bottom:2px solid var(--linea); }
+  td { padding:9px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  details { border-bottom:1px solid var(--linea); padding:11px 0; }
+  details:last-child { border-bottom:none; }
+  summary { cursor:pointer; font-weight:700; font-size:15px; list-style:none; display:flex; justify-content:space-between; gap:10px; }
+  summary::after { content:'+'; color:var(--azul); font-weight:900; }
+  details[open] summary::after { content:'–'; }
+  details p { margin-top:8px; font-size:14.5px; color:#374151; }
+  .reglas { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+  .reglas div { background:#f6f8fb; border-radius:12px; padding:12px 14px; font-size:14px; }
+  .reglas b { display:block; font-size:14.5px; margin-bottom:2px; }
+  .vacio { display:none; text-align:center; color:var(--gris); padding:30px; }
+  .oculto { display:none !important; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--noche); color:#fff; padding:10px 18px; border-radius:30px; font-size:14px; font-weight:700; opacity:0; transition:opacity .3s; pointer-events:none; z-index:30; }
+  .toast.on { opacity:1; }
+
+  @media (max-width: 860px) {
+    .lay { grid-template-columns:1fr; padding:12px; gap:12px; }
+    .ruta { position:static; max-height:none; display:flex; gap:6px; overflow-x:auto; padding:10px; border-radius:14px; }
+    .ruta h3, .ruta hr { display:none; }
+    .ruta a { white-space:nowrap; padding:6px 10px 6px 6px; background:#f3f5f9; }
+    .top h1 { font-size:15px; } .top input { width:150px; }
+    .cols, .sem, .reglas { grid-template-columns:1fr; }
+    .paso, .bloque { padding:18px 16px; } .intro { padding:20px 18px; } .intro h2 { font-size:21px; }
+    table, thead, tbody, tr, td { display:block; } thead { display:none; } tr { border-bottom:1px solid var(--linea); padding:8px 0; } td { border:none; padding:2px 0; } td:first-child { font-weight:800; }
+  }
+  @media print { .top, .ruta, .acc, .guion button { display:none !important; } .lay { display:block; } .paso, .bloque { box-shadow:none; break-inside:avoid; border:1px solid var(--linea); } }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="volver" target="_top" href="https://app.solart.mx/front-home.html">← Inicio</a>
+  <h1>📘 Guía de venta SOLART</h1>
+  <input id="buscar" type="search" placeholder="Buscar: recibo, caro, visita…" oninput="filtrar(this.value)">
+</div>
+
+<div class="lay">
+  <nav class="ruta" id="ruta"></nav>
+  <main>
+    <div class="intro" id="inicio">
+      <h2>Qué hacer en cada paso de una venta</h2>
+      <p>Sigue los pasos en orden. Cada uno te dice qué lograr, qué pedir, qué decir y en qué parte de la app se hace. Si te falta lo que pide el candado, todavía no avances.</p>
+      <div class="chips">
+        <a href="#dudas">🛡️ El cliente puso un "pero"</a>
+        <a href="#semaforo">🚦 ¿Vale la pena este prospecto?</a>
+        <a href="#quien">🙋 ¿A quién le pregunto?</a>
+        <a href="#reglas">⭐ Reglas de oro</a>
+      </div>
+      <div class="aqui" id="aqui"></div>
+    </div>
+
+    <div id="pasos"></div>
+
+    <section class="bloque" id="semaforo" data-b="semaforo prospecto vale la pena inmueble renta dueño filtro">
+      <h2>🚦 ¿Vale la pena este prospecto?</h2>
+      <p class="meta">Antes de invertir tiempo en una propuesta, revisa en qué color está.</p>
+      <div class="sem">
+        <div class="v"><b>✅ Verde: avanza</b>Paga mucha luz, manda su recibo rápido, el inmueble es suyo o tiene permiso, hablas con quien decide y acepta un siguiente paso con fecha.</div>
+        <div class="a"><b>⚠️ Amarillo: confirma antes</b>Promete el recibo y no lo manda, quien te atiende no decide, o renta y falta el permiso del dueño.</div>
+        <div class="r"><b>⛔ Rojo: no hagas propuesta</b>No comparte recibo, solo pregunta "precio de paneles", renta con contrato corto, o no hay fecha para el siguiente paso.</div>
+      </div>
+      <div class="sub" style="margin-top:18px">Las 3 preguntas del inmueble</div>
+      <ul class="l">
+        <li>¿El inmueble es propio, rentado, a crédito o lo administra alguien más?</li>
+        <li>¿Quién puede autorizar cambios en el techo y en la instalación eléctrica?</li>
+        <li>Si renta: ¿cuánto contrato le queda y el dueño firmaría el permiso?</li>
+      </ul>
+      <table>
+        <thead><tr><th>Situación</th><th>Qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td>Es suyo</td><td>Prioridad alta. Pide recibo y fotos, y avanza.</td></tr>
+          <tr><td>Lo está pagando a crédito</td><td>Confirma quién autoriza cambios antes de la visita técnica.</td></tr>
+          <tr><td>Renta con contrato largo</td><td>Pide el plazo del contrato y el permiso por escrito del dueño.</td></tr>
+          <tr><td>Renta con contrato corto</td><td>No hagas propuesta completa: puede irse antes de recuperar la inversión.</td></tr>
+          <tr><td>Parque, plaza o condominio</td><td>Ubica primero al propietario, la administración y el reglamento.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bloque" id="dudas" data-b="dudas objeciones pero caro socio finanzas cotización barata techo">
+      <h2>🛡️ Cuando el cliente pone un "pero"</h2>
+      <p class="meta">No se discute: se responde con números claros y con nuestro proceso.</p>
+      <div id="lista-dudas" style="margin-top:8px"></div>
+    </section>
+
+    <section class="bloque" id="quien" data-b="quien pregunto equipo responsable validar prometer">
+      <h2>🙋 ¿A quién le pregunto?</h2>
+      <p class="meta">Antes de prometer precio, fecha, alcance, garantía o crédito, confirma con la persona correcta.</p>
+      <table>
+        <thead><tr><th>Si tu duda es de…</th><th>Pregúntale a</th></tr></thead>
+        <tbody id="tabla-quien"></tbody>
+      </table>
+    </section>
+
+    <section class="bloque" id="reglas" data-b="reglas de oro candados">
+      <h2>⭐ Reglas de oro</h2>
+      <div class="reglas" id="lista-reglas"></div>
+    </section>
+
+    <div class="vacio" id="vacio">No encontré nada con esa búsqueda. Prueba con otra palabra.</div>
+  </main>
+</div>
+<div class="toast" id="toast">Copiado</div>
+
+<script>
+/* Guía de venta (playbook) integrada a la app.
+   - Contenido en PASOS / DUDAS / QUIEN / REGLAS: se edita aquí, en texto simple.
+   - front-playbook.html?etapa=<STAGE_ID o STATUS_ID de Bitrix> abre el paso que corresponde
+     (así lo llama front-cambiar-etapa.html). #paso-N abre un paso directo. */
+const APP = 'https://app.solart.mx/';
+const PASOS = [
+  { t:'Registra al cliente nuevo', meta:'En cuanto tengas un nombre y un teléfono, antes de que se te olvide.',
+    etapas:['Prospecto nuevo'],
+    haz:['Anota nombre, teléfono, empresa y de dónde llegó (recomendado, redes, visita, llamada).', 'Mándale la hoja de su sector para que sepa quiénes somos.', 'Deja escrito qué sigue y para cuándo.'],
+    lleva:['Nombre y teléfono', 'Empresa y giro', 'De dónde llegó'],
+    candado:'Sin teléfono no avanza. Si no está en la app, no existe.',
+    acc:[['➕ Registrar cliente', 'front-home.html'], ['📄 Hoja de su sector', 'onepager.html', 1]] },
+
+  { t:'Logra la primera plática', meta:'El objetivo no es vender: es entender cuánto le duele la luz y si vale la pena seguir.',
+    etapas:['Primer contacto', 'Presentar SOLART'],
+    haz:['Preséntate en una frase y pregunta por su gasto de luz.', 'Haz las 3 preguntas del inmueble (propio, rentado, quién autoriza).', 'Ubica quién decide y quién más opina (dueño, finanzas, operaciones).'],
+    lleva:['Problema claro: gasto alto o cortes de luz', 'Quién decide', 'De quién es el inmueble'],
+    candado:'Sin un problema claro y sin saber quién decide, no es una oportunidad todavía.',
+    guion:'Hola [Nombre], soy [tu nombre] de SOLART. Ayudamos a empresas a pagar menos luz con energía solar. Para saber si tiene sentido en tu caso, el primer paso es revisar tu recibo de luz. ¿Me lo puedes compartir para preparar un análisis inicial?',
+    acc:[['🚦 Ver el semáforo', '#semaforo'], ['🔄 Mover de etapa', 'front-cambiar-etapa.html']] },
+
+  { t:'Consigue el recibo de luz', meta:'Es el dato que nos permite calcular todo. Sin recibo, cualquier número sería inventado.',
+    etapas:['En espera de recibo', 'Recibo obtenido'],
+    haz:['Pide una foto o el PDF del recibo de CFE más reciente (mejor si son varios meses).', 'Explica para qué lo quieres: para decirle cuánto puede ahorrar, sin compromiso.', 'Si no lo manda, recuérdale a los 2 y a los 5 días; a los 10 avisa a tu jefe.'],
+    lleva:['Recibo de CFE completo (las dos caras)', 'Dirección del inmueble', 'Horario en que trabaja la empresa'],
+    candado:'Sin recibo no hay propuesta.',
+    guion:'Con tu recibo de CFE calculamos cuánto consumes, cuánto podrías ahorrar y en cuánto tiempo se paga el proyecto. ¿Me mandas una foto de las dos caras del recibo más reciente?',
+    acc:[['🔄 Mover de etapa', 'front-cambiar-etapa.html']] },
+
+  { t:'Arma la propuesta inicial', meta:'Con el recibo en mano, la app calcula el sistema, el ahorro y el precio.',
+    etapas:['Armando propuesta', 'Propuesta lista'], ids:['PREPARATION', 'NEW'],
+    haz:['Captura los datos del recibo en "Necesito una propuesta".', 'Revisa los avisos que te marque la app (techo, capacidad, trámites).', 'Guarda el resultado en la negociación para que quede registrado.'],
+    lleva:['Tamaño del sistema', 'Ahorro al mes y al año', 'Inversión y años para recuperarla'],
+    candado:'Es una propuesta inicial: todavía no prometas que "sí se puede" ni fechas. Eso lo confirma ingeniería.',
+    acc:[['⚡ Hacer la propuesta', 'front-propuesta.html']] },
+
+  { t:'Preséntala al cliente', meta:'Cuéntala como una decisión de negocio, no como una lista de equipos.',
+    etapas:['Presentada al cliente'], ids:['PREPAYMENT_INVOICE'],
+    haz:['Genera la presentación web desde la propuesta y elige el sector del cliente.', 'Sigue el orden: lo que paga hoy, el sistema, su recibo nuevo, la inversión y el siguiente paso.', 'Termina con una fecha: la visita técnica.'],
+    lleva:['Fecha de la visita técnica', 'Quién más debe ver la propuesta', 'Dudas que quedaron abiertas'],
+    candado:'No termines la reunión sin siguiente paso con fecha.',
+    guion:'Te lo voy a presentar como caso de negocio: primero cuánto pagan hoy, después qué sistema proponemos, cuánto pueden ahorrar, en cuánto tiempo lo recuperan y cuáles son los siguientes pasos para hacerlo realidad.',
+    acc:[['🎬 Presentación para el cliente', 'front-propuesta.html'], ['🔄 Mover de etapa', 'front-cambiar-etapa.html']] },
+
+  { t:'Agenda la visita técnica', meta:'Ingeniería va al sitio y confirma que lo propuesto sí se puede instalar.',
+    etapas:['Visita técnica'], ids:['EXECUTING'],
+    haz:['Pide la visita desde "Necesito que ingeniería haga algo". La negociación se mueve sola.', 'Avisa al cliente quién va, qué va a revisar y cuánto tarda.', 'Pide que esté presente alguien de mantenimiento u operaciones.'],
+    lleva:['Fecha y hora confirmadas', 'Contacto en sitio', 'Acceso al techo y al cuarto eléctrico'],
+    candado:'Nadie promete que "sí se puede", cuánto genera o cuándo se instala sin el visto bueno de ingeniería.',
+    quien:'La visita la hace <b>Carlos Mariscal</b>. Dudas técnicas: <b>Javier Olmos</b>.',
+    acc:[['📋 Pedir la visita', 'front-negociaciones.html']] },
+
+  { t:'Pide la propuesta formal', meta:'Ya con lo que se vio en la visita, ingeniería ajusta el diseño y el precio.',
+    etapas:['Propuesta formal'], ids:['UC_OF6DF0'],
+    haz:['Solicita la propuesta formal a ingeniería desde la app.', 'Revisa con finanzas la forma de pago que más le conviene al cliente.', 'Preséntala a quien decide, no solo a tu contacto.'],
+    lleva:['Propuesta formal de ingeniería', 'Opciones de pago: contado o financiado', 'Qué incluye y qué no incluye'],
+    candado:'En proyectos grandes, la reunión con finanzas del cliente se hace con los números ya revisados.',
+    quien:'Fotovoltaico y mantenimiento: <b>Javier Olmos</b>. Baterías: <b>Daniel González</b>. Números, financiamiento y compra de energía: <b>Samantha Miranda</b>.',
+    acc:[['📋 Pedir propuesta formal', 'front-negociaciones.html']] },
+
+  { t:'Acompaña mientras el cliente decide', meta:'El cliente la revisa adentro de su empresa. Tu trabajo es quitar trabas.',
+    etapas:['Cliente evaluando', 'Propuesta final', 'Buscando financiamiento'], ids:['FINAL_INVOICE', 'UC_Y3LUYS', 'UC_YTJ3M5', 'UC_ODYVCM', 'UC_LARNFI', 'UC_60SZCS', 'UC_Y71AO6'],
+    haz:['Pregunta quién más la está revisando y ofrece una llamada con esa persona.', 'Responde cada "pero" con números (ve la sección de dudas).', 'Si piden cambios, solicita la propuesta final a ingeniería.'],
+    lleva:['Fecha en que van a decidir', 'Quién firma', 'Forma de pago elegida'],
+    candado:'Una negociación sin siguiente paso con fecha no es una oportunidad: es una duda.',
+    acc:[['🛡️ Respuestas a dudas', '#dudas'], ['📋 Pedir propuesta final', 'front-negociaciones.html'], ['📊 Mi día', 'front-dashboard.html']] },
+
+  { t:'Cierra: sí, contrato y anticipo', meta:'La venta no termina con el "sí": termina cuando se paga el anticipo y lo recibe operaciones.',
+    etapas:['Sí verbal', 'Documentos de contrato', 'Firma de contrato', 'Revisión financiera', 'Espera anticipo'], ids:['C2:NEW', 'C2:UC_6WRMUD', 'C2:PREPARATION', 'C2:UC_LSBW8K', 'C2:UC_B36RA8'],
+    haz:['Confirma el sí por escrito (correo o WhatsApp) y muévela a cierre.', 'Junta los documentos del contrato con administración.', 'Da seguimiento a la firma y al pago del anticipo.'],
+    lleva:['Documentos completos', 'Contrato firmado', 'Comprobante del anticipo'],
+    candado:'Si se pierde, anota por qué: precio, tiempos, competencia, técnico, no decidió o no contestó.',
+    quien:'Contratos y papeleo: <b>Eduardo Lozada</b>. Arranque de la instalación: <b>Misael Chávez</b>.',
+    acc:[['🔄 Mover de etapa', 'front-cambiar-etapa.html']] }
+];
+
+const DUDAS = [
+  ['"Está caro."', 'Te entiendo. Por eso no lo veamos como precio de paneles, sino como inversión contra el gasto de luz que ya tienes. Revisemos juntos el ahorro anual, el beneficio en impuestos y en cuánto tiempo se recupera, para ver si los números convienen.'],
+  ['"Lo tengo que revisar con mi socio o con finanzas."', 'Perfecto. Para facilitar esa plática, te mando la presentación con inversión, ahorro, recuperación y siguientes pasos. ¿Quién más debería estar en esa conversación?'],
+  ['"Tengo otra cotización más barata."', 'Tiene sentido comparar. Lo importante es comparar lo mismo: ¿es el mismo tamaño de sistema? ¿Incluye garantías, instalación, monitoreo, mantenimiento y trámites? ¿Con qué datos calcularon la generación? Revisémoslo punto por punto.'],
+  ['"No sé si mi techo sirve."', 'Justo para eso está la revisión técnica. Primero vemos tu recibo y armamos una propuesta inicial; después nuestro ingeniero visita tu sitio y confirma las condiciones reales antes de comprometer nada.'],
+  ['"Ahorita no tengo el dinero."', 'No tiene que salir de tu bolsa de golpe. Hay opciones a plazos en las que la mensualidad se compara contra lo que dejas de pagarle a CFE. Te muestro los escenarios y decides.'],
+  ['"Mándame el precio y ya."', 'Con gusto, pero un precio sin tu recibo sería inventado. Mándame tu recibo de CFE y hoy mismo te digo cuánto ahorras y cuánto cuesta, con tus números.']
+];
+
+const QUIEN = [
+  ['Precio, descuentos y condiciones de negociación', 'Arturo López Gallo (Director Comercial)'],
+  ['Si se puede instalar, cuánto genera, tiempos de obra', 'Javier Olmos (Ingeniería)'],
+  ['Baterías', 'Daniel González (Operaciones)'],
+  ['Visita al sitio', 'Carlos Mariscal'],
+  ['Números, financiamiento y compra de energía', 'Samantha Miranda'],
+  ['Contratos, documentos y trámites internos', 'Eduardo Lozada (Administración)'],
+  ['Instalación cuando el cliente ya firmó', 'Misael Chávez (Proyectos)'],
+  ['La app, el CRM, materiales y redes', 'Luis Amor (CRM y Marketing)']
+];
+
+const REGLAS = [
+  ['1. Sin siguiente paso, no hay oportunidad', 'Toda negociación debe decir qué sigue, para cuándo y quién es responsable.'],
+  ['2. Sin recibo, no hay propuesta', 'El recibo de luz es el dato mínimo para calcular el ahorro.'],
+  ['3. Sin ingeniería, no hay promesa técnica', 'Nadie promete que "sí se puede" ni fechas sin el visto bueno técnico.'],
+  ['4. Sin números revisados, no hay reunión de finanzas', 'En proyectos importantes se llega con el caso de dinero ya listo.'],
+  ['5. Sin origen, marketing no aprende', 'Todo prospecto debe traer de dónde llegó. Así sabemos en qué invertir.'],
+  ['6. Sin razón de pérdida, no hay aprendizaje', 'Si perdemos, anotamos por qué.']
+];
+
+// Etapas del embudo de prospectos → paso de la guía (por palabras del nombre de la etapa).
+const PISTAS_PROSPECTO = [[/recibo/i, 3], [/contacto inicial|credencial|presenta/i, 2], [/confirm|primer contacto|dato/i, 1]];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const liga = (h, sector) => h.startsWith('#') ? h : APP + h;
+
+function pintar() {
+  document.getElementById('pasos').innerHTML = PASOS.map((p, i) => `
+    <section class="paso" id="paso-${i + 1}" data-b="${esc([p.t, p.meta, p.etapas.join(' '), p.haz.join(' '), p.lleva.join(' '), p.candado, p.guion || ''].join(' ').toLowerCase())}">
+      <div class="paso-cab"><div class="num">${i + 1}</div><div>
+        <h2>${esc(p.t)}</h2><div class="meta">${esc(p.meta)}</div>
+        <div>${p.etapas.map(e => `<span class="etq">En la app: ${esc(e)}</span>`).join('')}</div></div></div>
+      <div class="cols">
+        <div><div class="sub">Qué haces</div><ul class="l">${p.haz.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div><div class="sub">Con qué te quedas</div><ul class="l ok">${p.lleva.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      </div>
+      <div class="candado"><b>🔒 Candado:</b> ${esc(p.candado)}</div>
+      ${p.guion ? `<div class="guion"><div class="sub">Qué decir</div><p>"${esc(p.guion)}"</p><button onclick="copiar(${i})">Copiar</button></div>` : ''}
+      ${p.quien ? `<div class="quien">🙋 ${p.quien}</div>` : ''}
+      <div class="acc">${p.acc.map((a, j) => `<a class="btn${j ? ' sec' : ''}" ${a[1].startsWith('#') ? '' : 'target="_top"'} href="${liga(a[1])}">${esc(a[0])}</a>`).join('')}</div>
+    </section>`).join('');
+
+  document.getElementById('ruta').innerHTML = '<h3>Los 9 pasos</h3>' +
+    PASOS.map((p, i) => `<a href="#paso-${i + 1}" data-p="${i + 1}"><i>${i + 1}</i>${esc(p.t)}</a>`).join('') +
+    '<hr><h3>Consulta rápida</h3><a href="#semaforo"><i>🚦</i>¿Vale la pena?</a><a href="#dudas"><i>🛡️</i>Respuestas a dudas</a><a href="#quien"><i>🙋</i>¿A quién le pregunto?</a><a href="#reglas"><i>⭐</i>Reglas de oro</a>';
+
+  document.getElementById('lista-dudas').innerHTML = DUDAS.map(d => `<details data-b="${esc((d[0] + ' ' + d[1]).toLowerCase())}"><summary>${esc(d[0])}</summary><p>"${esc(d[1])}"</p></details>`).join('');
+  document.getElementById('tabla-quien').innerHTML = QUIEN.map(q => `<tr><td>${esc(q[0])}</td><td><b>${esc(q[1])}</b></td></tr>`).join('');
+  document.getElementById('lista-reglas').innerHTML = REGLAS.map(r => `<div><b>${esc(r[0])}</b>${esc(r[1])}</div>`).join('');
+}
+
+function copiar(i) {
+  const t = PASOS[i].guion;
+  const ok = () => { const e = document.getElementById('toast'); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1600); };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(ok, () => prompt('Copia el texto:', t)); else prompt('Copia el texto:', t);
+}
+
+const sinAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function filtrar(q) {
+  q = sinAcento(q.trim());
+  let n = 0;
+  document.querySelectorAll('.paso, .bloque').forEach(s => {
+    const ok = !q || sinAcento(s.dataset.b + ' ' + s.textContent).includes(q);
+    s.classList.toggle('oculto', !ok); if (ok) n++;
+  });
+  document.querySelectorAll('#lista-dudas details').forEach(d => { d.open = !!q && sinAcento(d.dataset.b).includes(q); });
+  document.getElementById('inicio').classList.toggle('oculto', !!q);
+  document.getElementById('vacio').style.display = n ? 'none' : 'block';
+}
+
+// Abrir en el paso que corresponde a la etapa desde la que se llamó.
+function ubicar() {
+  const p = new URLSearchParams(location.search);
+  const etapa = p.get('etapa') || '', nombre = p.get('nombre') || '';
+  let n = PASOS.findIndex(x => (x.ids || []).includes(etapa)) + 1;
+  if (!n && (etapa || nombre)) { const pista = PISTAS_PROSPECTO.find(r => r[0].test(nombre || etapa)); if (pista) n = pista[1]; }
+  if (!n) return;
+  const sec = document.getElementById('paso-' + n);
+  sec.classList.add('resaltado');
+  const a = document.getElementById('aqui');
+  a.innerHTML = `📍 ${nombre ? 'Tu negociación está en <b>' + esc(nombre) + '</b>. ' : ''}Te toca el <a href="#paso-${n}">paso ${n}: ${esc(PASOS[n - 1].t)}</a>.`;
+  a.classList.add('on');
+  setTimeout(() => sec.scrollIntoView({ block:'start' }), 150);
+}
+
+// Resaltar en el menú el paso que se está leyendo.
+function seguirLectura() {
+  const ligas = [...document.querySelectorAll('#ruta a[data-p]')];
+  const obs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) ligas.forEach(l => l.classList.toggle('on', 'paso-' + l.dataset.p === e.target.id));
+  }), { rootMargin:'-30% 0px -60% 0px' });
+  document.querySelectorAll('.paso').forEach(s => obs.observe(s));
+}
+
+pintar(); ubicar(); seguirLectura();
+</script>
+</body>
+</html>

@@ -361,6 +361,7 @@
     <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-negociaciones.html"><span class="sb-icon">📋</span> Tareas</a>
     <a class="sidebar-link activo" target="_top" href="https://app.solart.mx/front-cambiar-etapa.html"><span class="sb-icon">🔄</span> Cambiar etapa</a>
     <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-cuentas.html"><span class="sb-icon">⭐</span> Cuentas prioritarias</a>
+    <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-playbook.html"><span class="sb-icon">📘</span> Guía de venta</a>
     <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-ingenieria.html"><span class="sb-icon">🔧</span> Propuestas Ing.</a>
   </nav>
   <hr class="sidebar-sep">
@@ -415,6 +416,7 @@
       <div class="etapa-actual">
         <span class="etapa-label">Etapa actual</span>
         <span class="etapa-badge" id="p-etapa-actual"></span>
+        <a id="p-guia" target="_blank" href="https://app.solart.mx/front-playbook.html" style="display:block;margin-top:8px;font-size:13px;font-weight:700;color:#006099;text-decoration:none">📘 ¿Qué hago en esta etapa?</a>
       </div>
       <div class="flecha" id="flecha-sig">↓</div>
       <div class="etapa-siguiente" id="wrap-sig">
@@ -603,6 +605,7 @@
       <div class="etapa-actual">
         <span class="etapa-label">Etapa actual</span>
         <span class="etapa-badge" id="d-etapa-actual"></span>
+        <a id="d-guia" target="_blank" href="https://app.solart.mx/front-playbook.html" style="display:block;margin-top:8px;font-size:13px;font-weight:700;color:#006099;text-decoration:none">📘 ¿Qué hago en esta etapa?</a>
       </div>
       <div class="flecha" id="d-flecha-sig">↓</div>
       <div class="etapa-siguiente" id="d-wrap-sig">
@@ -1096,6 +1099,7 @@
     document.getElementById('d-nombre').textContent = dealActual.TITLE;
     document.getElementById('d-proyecto').textContent = dealActual.UF_CRM_1741392978542 || '';
     document.getElementById('d-etapa-actual').textContent = etapaActual.nombre;
+    document.getElementById('d-guia').href = 'https://app.solart.mx/front-playbook.html?etapa=' + encodeURIComponent(dealActual.STAGE_ID || '') + '&nombre=' + encodeURIComponent(etapaActual.nombre || '');
 
     document.getElementById('d-btn-avanzar').style.display    = 'none';
     document.getElementById('d-btn-tarea').style.display      = 'none';
@@ -1406,6 +1410,7 @@
 
     const etapaActual = etapaPorId(p.STATUS_ID);
     document.getElementById('p-etapa-actual').textContent = etapaActual.nombre;
+    document.getElementById('p-guia').href = 'https://app.solart.mx/front-playbook.html?etapa=' + encodeURIComponent(p.STATUS_ID || '') + '&nombre=' + encodeURIComponent(etapaActual.nombre || '');
 
     const sig = siguienteEtapa(p.STATUS_ID);
     const yaConvertido = p.STATUS_ID === 'CONVERTED';
