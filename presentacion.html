@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta de energía solar — SOLART</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --azul:#006099; --azul-osc:#00314f; --noche:#0b1726; --oro:#d8ae3f; --oro-osc:#b8901f;
+    --verde:#16a34a; --verde-cl:#dcfce7; --rojo:#dc2626; --gris:#6b7280; --tinta:#0f172a; --papel:#ffffff; --fondo:#e9eef4;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; background:var(--noche); color:var(--tinta); -webkit-font-smoothing:antialiased; overflow:hidden; }
+
+  /* ── Escenario 16:9 ── */
+  .escenario { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  .marco { position:relative; width:min(100vw, calc((100vh - 56px) * 16 / 9)); aspect-ratio:16/9; container-type:inline-size; overflow:hidden; border-radius:6px; box-shadow:0 30px 80px rgba(0,0,0,.45); background:var(--papel); }
+  .slide { position:absolute; inset:0; padding:5.2cqw 6cqw 4.4cqw; opacity:0; pointer-events:none; transform:translateX(3%); transition:opacity .55s ease, transform .55s ease; display:flex; flex-direction:column; background:var(--papel); }
+  .slide.activa { opacity:1; pointer-events:auto; transform:none; }
+  .slide.antes { transform:translateX(-3%); }
+
+  /* tipografía en unidades del marco */
+  .kicker { font-size:1.05cqw; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--azul); margin-bottom:1.1cqw; display:flex; align-items:center; gap:.8cqw; }
+  .kicker::before { content:''; width:2.4cqw; height:.25cqw; background:var(--oro); border-radius:2px; }
+  h2 { font-size:3.3cqw; line-height:1.08; font-weight:900; letter-spacing:-.02em; max-width:62cqw; }
+  h2 em { font-style:normal; color:var(--azul); }
+  .lead { font-size:1.45cqw; line-height:1.5; color:#374151; margin-top:1.2cqw; max-width:60cqw; }
+  .pie-slide { position:absolute; left:6cqw; right:6cqw; bottom:1.8cqw; display:flex; justify-content:space-between; align-items:center; font-size:.85cqw; color:#9ca3af; }
+  .pie-slide img { height:1.7cqw; }
+
+  /* portada */
+  .portada { background:var(--noche); color:#fff; padding:0; }
+  .portada .foto { position:absolute; inset:0; background:url('promo-solar.jpg') center/cover no-repeat; transform:scale(1.08); transition:transform 9s ease-out; }
+  .portada.activa .foto { transform:scale(1); }
+  .portada .velo { position:absolute; inset:0; background:linear-gradient(100deg, rgba(5,15,28,.94) 0%, rgba(5,15,28,.82) 42%, rgba(5,15,28,.25) 100%); }
+  .portada .cont { position:relative; height:100%; padding:5cqw 6cqw; display:flex; flex-direction:column; }
+  .portada .logo { height:3.4cqw; filter:brightness(0) invert(1); align-self:flex-start; }
+  .portada .sector { margin-top:auto; font-size:1.1cqw; font-weight:800; letter-spacing:.2em; text-transform:uppercase; color:var(--oro); }
+  .portada h1 { font-size:4.4cqw; line-height:1.02; font-weight:900; letter-spacing:-.025em; margin-top:1cqw; max-width:56cqw; }
+  .portada .cliente { font-size:2cqw; font-weight:700; color:#cbd5e1; margin-top:1.4cqw; }
+  .portada .gancho { margin-top:2.6cqw; display:flex; gap:2.6cqw; }
+  .portada .gancho div { border-left:.3cqw solid var(--oro); padding-left:1.2cqw; }
+  .portada .gancho b { display:block; font-size:2.6cqw; font-weight:900; }
+  .portada .gancho span { font-size:1cqw; color:#cbd5e1; font-weight:600; letter-spacing:.04em; }
+  .portada .meta { margin-top:2.6cqw; font-size:1cqw; color:#94a3b8; }
+
+  /* bloques */
+  .fila { display:flex; gap:2.4cqw; margin-top:auto; align-items:flex-end; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:3cqw; margin-top:2.4cqw; flex:1; min-height:0; }
+  .cifra { background:#f6f8fb; border-radius:1.2cqw; padding:1.6cqw 1.8cqw; flex:1; }
+  .cifra b { display:block; font-size:2.7cqw; font-weight:900; letter-spacing:-.02em; color:var(--azul); line-height:1.05; }
+  .cifra span { display:block; font-size:1.02cqw; color:var(--gris); font-weight:600; margin-top:.5cqw; line-height:1.35; }
+  .cifra.verde b { color:var(--verde); } .cifra.oro b { color:var(--oro-osc); } .cifra.rojo b { color:var(--rojo); }
+  .cifra.oscura { background:var(--noche); } .cifra.oscura b { color:#fff; } .cifra.oscura span { color:#94a3b8; }
+
+  .dolores { list-style:none; margin-top:2.2cqw; display:grid; gap:1.1cqw; max-width:44cqw; }
+  .dolores li { font-size:1.32cqw; line-height:1.45; color:#374151; padding-left:2.4cqw; position:relative; }
+  .dolores li::before { content:''; position:absolute; left:0; top:.55cqw; width:1cqw; height:1cqw; border-radius:50%; background:var(--oro); box-shadow:0 0 0 .35cqw #fbf3dc; }
+
+  .contador { position:absolute; right:6cqw; top:9cqw; width:36cqw; background:var(--noche); color:#fff; border-radius:1.6cqw; padding:2.6cqw; }
+  .contador .eti { font-size:1cqw; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:800; }
+  .contador .grande { font-size:4.4cqw; font-weight:900; letter-spacing:-.03em; margin:.8cqw 0; color:#fca5a5; font-variant-numeric:tabular-nums; }
+  .contador .peq { font-size:1.1cqw; color:#cbd5e1; line-height:1.5; }
+  .contador .sep { height:1px; background:#1f2f44; margin:1.6cqw 0; }
+  .contador .mes { font-size:2.4cqw; font-weight:900; }
+
+  /* dona de cobertura */
+  .dona { width:15cqw; height:15cqw; position:relative; flex-shrink:0; }
+  .dona svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .dona .txt { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .dona .txt b { font-size:3.4cqw; font-weight:900; color:var(--azul); }
+  .dona .txt span { font-size:.9cqw; color:var(--gris); font-weight:700; text-align:center; max-width:9cqw; }
+  .anillo { transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1); }
+
+  .grafica { width:100%; height:100%; }
+  .grafica text { font-family:inherit; }
+  .caja-graf { background:#f6f8fb; border-radius:1.2cqw; padding:1.4cqw 1.6cqw; display:flex; flex-direction:column; min-height:0; }
+  .caja-graf h4 { font-size:1.05cqw; font-weight:800; color:#374151; margin-bottom:.6cqw; }
+  .leyenda { display:flex; gap:1.6cqw; font-size:.9cqw; color:var(--gris); font-weight:700; margin-top:.5cqw; }
+  .leyenda i { display:inline-block; width:.9cqw; height:.9cqw; border-radius:.2cqw; margin-right:.4cqw; vertical-align:-.1cqw; }
+
+  /* barras recibo */
+  .recibo { margin-top:2.6cqw; display:grid; gap:1.4cqw; max-width:58cqw; }
+  .r-fila { display:grid; grid-template-columns:12cqw 1fr; align-items:center; gap:1.4cqw; }
+  .r-fila .lbl { font-size:1.25cqw; font-weight:800; }
+  .r-track { background:#eef1f5; border-radius:3cqw; height:4.2cqw; overflow:hidden; }
+  .r-fill { height:100%; border-radius:3cqw; display:flex; align-items:center; justify-content:flex-end; padding-right:1.4cqw; color:#fff; font-weight:900; font-size:1.5cqw; width:0; transition:width 1.4s cubic-bezier(.2,.8,.2,1); white-space:nowrap; }
+  .baja { position:absolute; right:6cqw; top:9.5cqw; text-align:right; }
+  .baja b { display:block; font-size:7.5cqw; font-weight:900; letter-spacing:-.04em; color:var(--verde); line-height:1; }
+  .baja span { font-size:1.15cqw; font-weight:700; color:var(--gris); }
+
+  /* financiamiento */
+  .chips { display:flex; flex-wrap:wrap; gap:.7cqw; margin-top:1.6cqw; }
+  .chip { border:.13cqw solid #d6dde6; background:#fff; border-radius:3cqw; padding:.7cqw 1.3cqw; font-size:1.05cqw; font-weight:800; color:#374151; cursor:pointer; font-family:inherit; }
+  .chip.on { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .veredicto { margin-top:1.8cqw; border-radius:1.2cqw; padding:1.6cqw 1.8cqw; background:var(--verde-cl); color:#14532d; font-size:1.4cqw; line-height:1.45; font-weight:600; }
+  .veredicto b { font-weight:900; }
+  .balanza { display:grid; grid-template-columns:1fr 1fr; gap:1.2cqw; margin-top:1.6cqw; }
+
+  /* 25 años */
+  .control { display:flex; align-items:center; gap:1.2cqw; font-size:1.05cqw; font-weight:700; color:#374151; margin-top:1.2cqw; flex-wrap:wrap; }
+  .control input[type=range] { width:18cqw; accent-color:var(--azul); }
+  .control .valor { background:var(--azul); color:#fff; border-radius:2cqw; padding:.3cqw .9cqw; font-weight:900; min-width:4.2cqw; text-align:center; }
+  .control label { display:flex; align-items:center; gap:.5cqw; cursor:pointer; }
+
+  /* impacto */
+  .slide.verde-fondo { background:linear-gradient(160deg,#052e1a 0%, #0b3d2e 55%, #0f5132 100%); color:#fff; }
+  .verde-fondo .kicker { color:#86efac; } .verde-fondo h2 em { color:#86efac; } .verde-fondo .lead { color:#d1fae5; }
+  .impacto { display:grid; grid-template-columns:repeat(3,1fr); gap:2cqw; margin-top:auto; }
+  .impacto div { border-top:.2cqw solid rgba(134,239,172,.5); padding-top:1.4cqw; }
+  .impacto b { display:block; font-size:4.2cqw; font-weight:900; letter-spacing:-.03em; }
+  .impacto span { font-size:1.15cqw; color:#bbf7d0; font-weight:600; line-height:1.4; display:block; margin-top:.4cqw; }
+  .arboles { position:absolute; right:6cqw; top:5cqw; font-size:2.2cqw; letter-spacing:.3cqw; opacity:.9; width:30cqw; text-align:right; line-height:1.25; }
+
+  /* por qué */
+  .incluye { display:grid; grid-template-columns:1fr 1fr; gap:1.2cqw 2.4cqw; margin-top:2.4cqw; }
+  .incluye div { display:flex; gap:1.1cqw; align-items:flex-start; }
+  .incluye i { font-style:normal; font-size:1.8cqw; width:3.2cqw; height:3.2cqw; border-radius:.9cqw; background:#eef6fb; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .incluye b { display:block; font-size:1.3cqw; font-weight:800; }
+  .incluye span { display:block; font-size:1.05cqw; color:var(--gris); line-height:1.4; margin-top:.2cqw; }
+
+  /* pasos */
+  .pasos { display:grid; grid-template-columns:repeat(6,1fr); gap:1cqw; margin-top:2.6cqw; counter-reset:p; }
+  .pasos div { position:relative; padding-top:3.6cqw; }
+  .pasos div::before { counter-increment:p; content:counter(p); position:absolute; top:0; left:0; width:2.6cqw; height:2.6cqw; border-radius:50%; background:var(--azul); color:#fff; font-weight:900; font-size:1.2cqw; display:flex; align-items:center; justify-content:center; }
+  .pasos div::after { content:''; position:absolute; top:1.25cqw; left:3cqw; right:-.6cqw; height:.15cqw; background:#d6dde6; }
+  .pasos div:last-child::after { display:none; }
+  .pasos div:first-child::before { background:var(--oro); color:var(--noche); }
+  .pasos b { font-size:1.2cqw; font-weight:800; display:block; }
+  .pasos span { font-size:.98cqw; color:var(--gris); line-height:1.4; display:block; margin-top:.3cqw; }
+  .cta { margin-top:auto; display:flex; align-items:center; gap:2cqw; background:var(--noche); color:#fff; border-radius:1.6cqw; padding:2cqw 2.4cqw; }
+  .cta .txt { flex:1; }
+  .cta .txt b { font-size:1.8cqw; font-weight:900; display:block; }
+  .cta .txt span { font-size:1.1cqw; color:#94a3b8; }
+  .btn-cta { background:var(--oro); color:var(--noche); text-decoration:none; font-weight:900; font-size:1.3cqw; border-radius:3cqw; padding:1.2cqw 2.2cqw; white-space:nowrap; border:none; cursor:pointer; }
+  .btn-cta.sec { background:transparent; color:#fff; border:.13cqw solid #334155; }
+  .supuestos { font-size:.82cqw; color:#9ca3af; line-height:1.5; margin-top:1.2cqw; }
+
+  /* barra de navegación */
+  .nav { position:fixed; left:0; right:0; bottom:0; height:56px; display:flex; align-items:center; justify-content:center; gap:14px; color:#94a3b8; font-size:13px; z-index:5; }
+  .nav button { background:#162638; color:#e2e8f0; border:none; border-radius:10px; height:36px; min-width:36px; padding:0 12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .nav button:hover { background:#1f3650; }
+  .puntos { display:flex; gap:6px; }
+  .puntos i { width:8px; height:8px; border-radius:50%; background:#334155; cursor:pointer; transition:all .3s; }
+  .puntos i.on { background:var(--oro); width:22px; border-radius:4px; }
+  .progreso { position:fixed; left:0; top:0; height:3px; background:var(--oro); transition:width .5s; z-index:6; }
+
+  .aviso-carga { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:16px; text-align:center; padding:30px; line-height:1.6; }
+
+  /* ── Celular: las láminas se apilan y se recorren con scroll ── */
+  @media (max-width: 760px), (max-height: 430px) and (orientation: portrait) {
+    body { overflow:auto; background:var(--fondo); }
+    .escenario { position:static; display:block; }
+    .marco { width:100%; aspect-ratio:auto; container-type:normal; border-radius:0; box-shadow:none; overflow:visible; background:transparent; }
+    .slide { position:relative; opacity:1; transform:none; pointer-events:auto; padding:34px 20px 54px; margin-bottom:10px; min-height:auto; }
+    .slide.antes { transform:none; }
+    .kicker { font-size:11px; margin-bottom:10px; gap:8px; } .kicker::before { width:22px; height:3px; }
+    h2 { font-size:27px; max-width:none; }
+    .lead { font-size:15px; max-width:none; margin-top:10px; }
+    .pie-slide { left:20px; right:20px; bottom:16px; font-size:10px; } .pie-slide img { height:14px; }
+    .portada { min-height:92vh; }
+    .portada .cont { padding:28px 20px; min-height:92vh; }
+    .portada .logo { height:30px; }
+    .portada .sector { font-size:11px; }
+    .portada h1 { font-size:34px; max-width:none; margin-top:8px; }
+    .portada .cliente { font-size:18px; margin-top:10px; }
+    .portada .gancho { flex-direction:column; gap:14px; margin-top:22px; }
+    .portada .gancho div { border-left-width:3px; padding-left:12px; }
+    .portada .gancho b { font-size:26px; } .portada .gancho span { font-size:12px; }
+    .portada .meta { font-size:12px; margin-top:22px; }
+    .fila { flex-direction:column; align-items:stretch; gap:10px; margin-top:22px; }
+    .grid2 { grid-template-columns:1fr; gap:14px; margin-top:20px; }
+    .cifra { padding:14px 16px; border-radius:12px; } .cifra b { font-size:26px; } .cifra span { font-size:12.5px; margin-top:4px; }
+    .dolores { max-width:none; gap:10px; margin-top:18px; } .dolores li { font-size:15px; padding-left:24px; } .dolores li::before { width:10px; height:10px; top:6px; box-shadow:0 0 0 4px #fbf3dc; }
+    .contador { position:relative; right:auto; top:auto; width:auto; margin-top:22px; padding:22px; border-radius:16px; }
+    .contador .eti { font-size:11px; } .contador .grande { font-size:36px; margin:8px 0; } .contador .peq { font-size:13px; } .contador .mes { font-size:24px; } .contador .sep { margin:14px 0; }
+    .dona { width:150px; height:150px; margin:0 auto; } .dona .txt b { font-size:34px; } .dona .txt span { font-size:11px; max-width:90px; }
+    .caja-graf { padding:14px; border-radius:12px; min-height:230px; } .caja-graf h4 { font-size:13px; margin-bottom:6px; } .leyenda { font-size:11px; gap:14px; } .leyenda i { width:10px; height:10px; margin-right:5px; }
+    .recibo { max-width:none; gap:12px; margin-top:22px; } .r-fila { grid-template-columns:1fr; gap:6px; } .r-fila .lbl { font-size:13px; } .r-track { height:40px; border-radius:30px; } .r-fill { font-size:15px; padding-right:14px; border-radius:30px; }
+    .baja { position:relative; right:auto; top:auto; text-align:left; margin-top:20px; } .baja b { font-size:60px; } .baja span { font-size:13px; }
+    .chips { gap:7px; margin-top:14px; } .chip { font-size:13px; padding:8px 13px; border-width:1.5px; border-radius:30px; }
+    .veredicto { font-size:15px; padding:16px; border-radius:12px; margin-top:16px; }
+    .balanza { grid-template-columns:1fr; gap:10px; margin-top:14px; }
+    .control { font-size:13px; gap:10px; margin-top:12px; } .control input[type=range] { width:150px; } .control .valor { padding:3px 10px; border-radius:20px; min-width:46px; }
+    .impacto { grid-template-columns:1fr; gap:16px; margin-top:24px; } .impacto div { border-top-width:2px; padding-top:12px; } .impacto b { font-size:40px; } .impacto span { font-size:13px; }
+    .arboles { position:relative; right:auto; top:auto; width:auto; text-align:left; font-size:22px; letter-spacing:3px; margin-bottom:12px; }
+    .incluye { grid-template-columns:1fr; gap:14px; margin-top:20px; } .incluye i { font-size:20px; width:38px; height:38px; border-radius:10px; } .incluye div { gap:12px; } .incluye b { font-size:15px; } .incluye span { font-size:13px; }
+    .pasos { grid-template-columns:1fr; gap:14px; margin-top:20px; } .pasos div { padding:0 0 0 42px; min-height:30px; } .pasos div::before { width:30px; height:30px; font-size:14px; } .pasos div::after { top:34px; left:14px; right:auto; width:2px; height:calc(100% - 22px); }
+    .pasos b { font-size:15px; } .pasos span { font-size:13px; }
+    .cta { flex-direction:column; align-items:stretch; gap:14px; padding:20px; border-radius:16px; margin-top:24px; } .cta .txt b { font-size:20px; } .cta .txt span { font-size:13px; }
+    .btn-cta { font-size:15px; padding:14px 20px; text-align:center; border-radius:30px; }
+    .supuestos { font-size:11px; }
+    .nav, .progreso { display:none; }
+  }
+
+  /* ── Impresión / PDF: una lámina por hoja ── */
+  @media print {
+    @page { size: 11in 6.1875in; margin:0; }
+    body { background:#fff; overflow:visible; }
+    .escenario { position:static; display:block; }
+    .marco { width:11in; aspect-ratio:16/9; box-shadow:none; border-radius:0; overflow:visible; background:none; }
+    .slide { position:relative; opacity:1 !important; transform:none !important; width:11in; height:6.1875in; page-break-after:always; break-after:page; }
+    .nav, .progreso { display:none !important; }
+    .r-fill, .anillo { transition:none !important; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="progreso" id="progreso"></div>
+<div class="aviso-carga" id="carga">Preparando la propuesta…</div>
+<div class="escenario"><div class="marco" id="marco"></div></div>
+<div class="nav" id="nav" style="display:none">
+  <button onclick="ir(actual-1)" aria-label="Anterior">←</button>
+  <div class="puntos" id="puntos"></div>
+  <button onclick="ir(actual+1)" aria-label="Siguiente">→</button>
+  <button onclick="pantallaCompleta()" title="Pantalla completa (F)">⛶</button>
+  <button onclick="window.print()" title="Guardar en PDF">PDF</button>
+</div>
+
+<script>
+/* Presentación web de propuesta SOLART.
+   Los datos viajan en la liga (#p=...), comprimidos: la página no consulta el CRM,
+   así que se puede mandar al cliente sin exponer nada interno. */
+
+const SECTORES = {
+  plasticos:  { n:'Plásticos y empaque', tag:'Energía propia para una planta que no se detiene',
+    dolores:['Inyección, extrusión y termoformado consumen energía todo el día: la luz es uno de sus mayores costos.',
+             'Cada aumento de tarifa de CFE se va directo al costo por pieza.',
+             'Sus clientes piden cada vez más proveedores con menor huella de carbono.'],
+    esg:'Producir con energía limpia le da a sus clientes un proveedor con menor huella de carbono.' },
+  alimentos:  { n:'Alimentos y bebidas', tag:'Refrigeración y procesos con un costo de energía predecible',
+    dolores:['La refrigeración y los procesos térmicos no se pueden apagar.',
+             'El costo de la luz sube cada año y presiona el margen de cada producto.',
+             'Cadenas comerciales y exportadores piden metas de sustentabilidad a sus proveedores.'],
+    esg:'Una operación con energía limpia responde a lo que hoy piden cadenas comerciales y exportadores.' },
+  automotriz: { n:'Autopartes y manufactura automotriz', tag:'Menor costo por pieza con energía de su propio techo',
+    dolores:['Prensas, hornos, compresores y soldadura elevan la demanda en horario punta.',
+             'Las armadoras exigen a su cadena de proveedores reducir emisiones.',
+             'Un costo de energía estable facilita cotizar contratos de varios años.'],
+    esg:'Las armadoras miden las emisiones de su cadena de suministro: este proyecto las reduce desde el primer día.' },
+  hotel:      { n:'Hotelería y turismo', tag:'Huéspedes cómodos y un recibo de luz bajo control',
+    dolores:['Aire acondicionado, lavandería y albercas funcionan todos los días del año.',
+             'El recibo de luz es de los gastos fijos más altos de la operación.',
+             'Viajeros y agencias valoran cada vez más los hoteles sustentables.'],
+    esg:'Un hotel que genera su propia energía limpia tiene una historia que sus huéspedes valoran.' },
+  club:       { n:'Clubes, salones y espacios recreativos', tag:'Eventos y amenidades con energía propia',
+    dolores:['Iluminación, cocina, albercas y clima suben el recibo en temporada alta.',
+             'Cada aumento de CFE reduce el margen de cada evento.',
+             'Socios e invitados notan y valoran las instalaciones sustentables.'],
+    esg:'Sus socios e invitados disfrutan instalaciones que funcionan con energía del sol.' },
+  logistica:  { n:'Logística y almacenes', tag:'Su techo es la superficie ideal para generar su propia energía',
+    dolores:['Iluminación, montacargas eléctricos y refrigeración trabajan en varios turnos.',
+             'Las naves tienen techos amplios que hoy no producen nada.',
+             'Sus clientes buscan socios logísticos con operación de bajas emisiones.'],
+    esg:'Sus clientes pueden reportar una cadena logística con menos emisiones.' },
+  agro:       { n:'Agroindustria', tag:'Riego, frío y empaque con la energía del mismo sol que hace crecer su cosecha',
+    dolores:['Bombeo, cuartos fríos y empaque concentran el consumo en temporada.',
+             'El costo de la energía impacta directo el precio de exportación.',
+             'Los compradores internacionales piden prácticas sustentables.'],
+    esg:'Los compradores internacionales valoran productos hechos con energía limpia.' },
+  salud:      { n:'Salud', tag:'Energía para atender, no para pagarle a CFE',
+    dolores:['Clima, equipos médicos e iluminación funcionan las 24 horas.',
+             'Cada peso que no se va a CFE se puede invertir en atención.',
+             'Una operación sustentable fortalece la reputación de la institución.'],
+    esg:'Menos emisiones también es salud: aire más limpio para su comunidad.' },
+  educacion:  { n:'Educación', tag:'Un campus que enseña con el ejemplo',
+    dolores:['Aulas, laboratorios y clima concentran el consumo en horario escolar, justo cuando hay sol.',
+             'El ahorro se puede reinvertir en la experiencia de los alumnos.',
+             'Familias y alumnos valoran las escuelas comprometidas con el medio ambiente.'],
+    esg:'Sus alumnos aprenden sustentabilidad viéndola funcionar en su propio campus.' },
+  comercio:   { n:'Comercio', tag:'Tiendas iluminadas y frescas con energía propia',
+    dolores:['Iluminación, refrigeradores y clima trabajan todo el horario de venta.',
+             'El recibo de luz pesa en el margen de cada sucursal.',
+             'Los clientes prefieren marcas con compromiso ambiental visible.'],
+    esg:'Una tienda que funciona con energía del sol comunica su compromiso a cada cliente.' },
+  manufactura:{ n:'Manufactura e industria', tag:'Produzca con energía propia y proteja su margen',
+    dolores:['Motores, compresores y maquinaria hacen de la luz uno de sus mayores costos.',
+             'Los aumentos de tarifa de CFE se reflejan directo en el costo de producción.',
+             'Clientes y corporativos piden proveedores con menor huella de carbono.'],
+    esg:'Producir con energía limpia reduce la huella de carbono de todo lo que fabrica.' },
+  general:    { n:'Empresa', tag:'Su propia planta de energía, en su techo',
+    dolores:['La luz es uno de los gastos fijos más altos de la operación.',
+             'CFE ajusta sus tarifas cada mes y el costo sube con el tiempo.',
+             'Clientes y socios valoran cada vez más a las empresas sustentables.'],
+    esg:'Generar energía limpia es la forma más visible de demostrar compromiso ambiental.' }
+};
+
+const fN = n => Math.round(n || 0).toLocaleString('es-MX');
+const fM = n => { n = Number(n) || 0; const a = Math.abs(n), s = n < 0 ? '-' : '';
+  return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(a >= 1e7 ? 1 : 2)} M` : `${s}$${fN(a)}`; };
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const DEGRADACION = 0.005;   // pérdida anual de generación de los paneles
+
+let P = null, actual = 0, total = 0;
+let estado = { esc:0.05, modo:'contado', bf:true };
+
+// ── Lectura de la liga ────────────────────────────────────────────────
+async function leerPayload() {
+  const h = new URLSearchParams(location.hash.slice(1)).get('p');
+  if (!h) return null;
+  const b64 = h.slice(2).replace(/-/g, '+').replace(/_/g, '/');
+  const bin = Uint8Array.from(atob(b64 + '='.repeat((4 - b64.length % 4) % 4)), c => c.charCodeAt(0));
+  let txt;
+  if (h.startsWith('z.')) {
+    const ds = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    txt = await new Response(ds).text();
+  } else txt = new TextDecoder().decode(bin);
+  return JSON.parse(txt);
+}
+
+// ── Cálculos de la proyección ─────────────────────────────────────────
+function opcionesPago() {
+  const o = [{ k:'contado', n:'De contado', eng:1, mens:0, meses:0 }];
+  (P.pr.esc || []).forEach(([a, m]) => o.push({ k:'f' + a, n:`${a} años sin enganche`, eng:0, mens:m, meses:a * 12 }));
+  if (P.pr.eng4 > 0) o.push({ k:'e4', n:`4 años con ${Math.round(P.pr.eng4 * 100)}% de enganche`, eng:P.pr.eng4, mens:P.pr.m4, meses:48 });
+  return o;
+}
+function proyeccion() {
+  const op = opcionesPago().find(o => o.k === estado.modo) || opcionesPago()[0];
+  const bf = estado.bf ? (P.pr.isr || 0) + (P.pr.ivaAcr || 0) : 0;
+  let acum = -P.pr.iva * op.eng, serie = [acum], cfe = 0, ahorroTot = 0, recupera = null;
+  for (let n = 1; n <= 25; n++) {
+    const f = Math.pow(1 + estado.esc, n - 1);
+    const ahorro = P.ah * f * Math.pow(1 - DEGRADACION, n - 1);
+    const pagos = Math.max(0, Math.min(12, op.meses - (n - 1) * 12)) * op.mens;
+    const antes = acum;
+    acum += ahorro - pagos + (n === 1 ? bf : 0);
+    if (recupera == null && antes < 0 && acum >= 0) recupera = (n - 1) + (-antes / (acum - antes));
+    serie.push(acum); cfe += P.fs * 12 * f; ahorroTot += ahorro;
+  }
+  if (recupera == null && serie[0] >= 0) recupera = 0;
+  return { op, serie, final:acum, cfe, ahorroTot, recupera };
+}
+const cfe25 = () => { let t = 0; for (let n = 0; n < 25; n++) t += P.fs * 12 * Math.pow(1 + estado.esc, n); return t; };
+
+// ── Gráficas SVG ──────────────────────────────────────────────────────
+function grafMeses() {
+  const m = P.meses || []; if (!m.length) return '';
+  const W = 1000, H = 330, pl = 70, pb = 34, pt = 14, max = Math.max(...m.map(x => Math.max(x[1], x[2]))) * 1.1;
+  const bw = (W - pl - 10) / m.length, y = v => pt + (H - pt - pb) * (1 - v / max);
+  let s = '';
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4, yy = y(v);
+    s += `<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#e5e9ef"/><text x="${pl - 10}" y="${yy + 5}" text-anchor="end" font-size="15" fill="#9ca3af">${v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'}</text>`; }
+  m.forEach((x, i) => { const x0 = pl + i * bw + bw * .14, w = bw * .34;
+    s += `<rect x="${x0}" y="${y(x[1])}" width="${w}" height="${H - pb - y(x[1])}" rx="4" fill="#f87171"/>`;
+    s += `<rect x="${x0 + w + 3}" y="${y(x[2])}" width="${w}" height="${Math.max(2, H - pb - y(x[2]))}" rx="4" fill="#16a34a"/>`;
+    s += `<text x="${pl + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle" font-size="15" fill="#6b7280" font-weight="700">${esc(x[0])}</text>`; });
+  return `<svg class="grafica" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+}
+function grafGeneracion() {
+  const m = P.meses || []; if (!m.length) return '';
+  const W = 1000, H = 300, pl = 60, pb = 34, pt = 10, max = Math.max(...m.map(x => x[3])) * 1.15;
+  const bw = (W - pl - 10) / m.length, y = v => pt + (H - pt - pb) * (1 - v / max);
+  let s = '';
+  for (let i = 0; i <= 3; i++) { const v = max * i / 3, yy = y(v);
+    s += `<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#e5e9ef"/><text x="${pl - 10}" y="${yy + 5}" text-anchor="end" font-size="15" fill="#9ca3af">${Math.round(v / 1000)}k</text>`; }
+  m.forEach((x, i) => { const x0 = pl + i * bw + bw * .18, w = bw * .64;
+    s += `<rect x="${x0}" y="${y(x[3])}" width="${w}" height="${H - pb - y(x[3])}" rx="5" fill="url(#gOro)"/>`;
+    s += `<text x="${pl + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle" font-size="15" fill="#6b7280" font-weight="700">${esc(x[0])}</text>`; });
+  return `<svg class="grafica" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="gOro" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2c94c"/><stop offset="1" stop-color="#d8ae3f"/></linearGradient></defs>${s}</svg>`;
+}
+function graf25(pr) {
+  const W = 1000, H = 360, pl = 86, pb = 36, pt = 18, s0 = pr.serie;
+  const mx = Math.max(...s0, 0), mn = Math.min(...s0, 0), rango = (mx - mn) || 1;
+  const y = v => pt + (H - pt - pb) * (mx - v) / rango, x = i => pl + (W - pl - 16) * i / 25;
+  let s = '';
+  const pasos = 4;
+  for (let i = 0; i <= pasos; i++) { const v = mn + rango * i / pasos;
+    s += `<line x1="${pl}" x2="${W - 16}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e9ef"/><text x="${pl - 10}" y="${y(v) + 5}" text-anchor="end" font-size="15" fill="#9ca3af">${fM(v)}</text>`; }
+  [0, 5, 10, 15, 20, 25].forEach(a => s += `<text x="${x(a)}" y="${H - 10}" text-anchor="middle" font-size="15" fill="#6b7280" font-weight="700">${a === 0 ? 'Hoy' : 'Año ' + a}</text>`);
+  const pts = s0.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  s += `<defs><clipPath id="cArriba"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="cAbajo"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath></defs>`;
+  s += `<polygon points="${x(0)},${y(0)} ${pts} ${x(25)},${y(0)}" fill="#16a34a" opacity=".18" clip-path="url(#cArriba)"/>`;
+  s += `<polygon points="${x(0)},${y(0)} ${pts} ${x(25)},${y(0)}" fill="#dc2626" opacity=".14" clip-path="url(#cAbajo)"/>`;
+  s += `<polyline points="${pts}" fill="none" stroke="#16a34a" stroke-width="4" stroke-linejoin="round" clip-path="url(#cArriba)"/>`;
+  s += `<polyline points="${pts}" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" clip-path="url(#cAbajo)"/>`;
+  s += `<line x1="${pl}" x2="${W - 16}" y1="${y(0)}" y2="${y(0)}" stroke="#94a3b8" stroke-width="1.5"/>`;
+  if (pr.recupera != null && pr.recupera > 0) {
+    const xr = x(pr.recupera);
+    s += `<line x1="${xr}" x2="${xr}" y1="${pt}" y2="${H - pb}" stroke="#d8ae3f" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<circle cx="${xr}" cy="${y(0)}" r="7" fill="#d8ae3f"/>`;
+    s += `<text x="${Math.min(xr + 12, W - 230)}" y="${pt + 18}" font-size="17" font-weight="800" fill="#b8901f">Se pagó solo: año ${pr.recupera.toFixed(1)}</text>`;
+  }
+  s += `<circle cx="${x(25)}" cy="${y(pr.final)}" r="7" fill="#16a34a"/>`;
+  return `<svg class="grafica" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+}
+
+// ── Láminas ───────────────────────────────────────────────────────────
+function pie(n) { return `<div class="pie-slide"><span>${esc(P.cliente)} · Propuesta de energía solar</span><img src="logo-color.png" alt="SOLART"><span>${n}</span></div>`; }
+
+function construir() {
+  const S = SECTORES[P.sector] || SECTORES.general;
+  const s = P.s, pr = P.pr;
+  const ahMes = P.ah / 12, baja = P.fs > 0 ? Math.round((1 - P.fc / P.fs) * 100) : 0;
+  const fecha = new Date((P.fecha || '') + 'T12:00:00');
+  const fechaTxt = isNaN(fecha) ? '' : fecha.toLocaleDateString('es-MX', { day:'numeric', month:'long', year:'numeric' });
+  const co2 = s.gen * 0.438 / 1000, arboles = Math.round(s.gen * 0.438 / 22), autos = Math.round(co2 / 4.6);
+  const marcaInv = /HWI|huawei/i.test(s.invM) ? 'Huawei' : /solis/i.test(s.invM) ? 'Solis' : 'de grado industrial';
+  const tel = String(P.vend?.tel || '').replace(/\D/g, '');
+  const wa = tel ? `https://wa.me/${tel.length === 10 ? '52' + tel : tel}?text=${encodeURIComponent(`Hola ${P.vend.n.split(' ')[0]}, revisé la propuesta de energía solar para ${P.cliente} y quiero agendar la visita técnica.`)}` : '';
+  const sl = [];
+
+  // 1. Portada
+  sl.push(`<section class="slide portada"><div class="foto"></div><div class="velo"></div><div class="cont">
+    <img class="logo" src="logo-color.png" alt="SOLART">
+    <div class="sector">${esc(S.n)}</div>
+    <h1>${esc(S.tag)}</h1>
+    <div class="cliente">Propuesta para ${esc(P.cliente)}</div>
+    <div class="gancho">
+      <div><b data-cuenta="${P.ah}" data-fmt="M">${fM(P.ah)}</b><span>DE AHORRO AL AÑO</span></div>
+      <div><b>${Math.round(s.cob * 100)}%</b><span>DE SU ENERGÍA, GENERADA POR USTED</span></div>
+      <div><b>${pr.roi.toFixed(1)} años</b><span>PARA RECUPERAR LA INVERSIÓN</span></div>
+    </div>
+    <div class="meta">${esc(P.ubic)} · Tarifa ${esc(P.tarifa)} · ${fechaTxt}${P.vend?.n ? ' · Asesor: ' + esc(P.vend.n) : ''}</div>
+  </div></section>`);
+
+  // 2. Situación actual
+  sl.push(`<section class="slide">
+    <div class="kicker">Su situación hoy</div>
+    <h2>Cada mes le paga a CFE <em>${fM(P.fs)}</em></h2>
+    <ul class="dolores">${S.dolores.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+    <div class="contador">
+      <div class="eti">Si no hace nada, en 25 años</div>
+      <div class="grande" id="cfe25" data-cuenta="${cfe25()}" data-fmt="M">${fM(cfe25())}</div>
+      <div class="peq">es lo que le pagaría a CFE, suponiendo que la tarifa sube <b>${Math.round(estado.esc * 100)}% al año</b>.</div>
+      <div class="sep"></div>
+      <div class="eti">Su recibo promedio</div>
+      <div class="mes">${fM(P.fs)} <span style="font-size:.5em;color:#94a3b8;font-weight:700">al mes · ${fM(P.fs * 12)} al año</span></div>
+    </div>
+    ${pie(2)}</section>`);
+
+  // 3. El sistema
+  sl.push(`<section class="slide">
+    <div class="kicker">La solución</div>
+    <h2>Una planta solar de <em>${fN(s.kwp)} kWp</em> en su propio techo</h2>
+    <div class="grid2" style="grid-template-columns:auto 1fr">
+      <div style="display:flex;flex-direction:column;gap:1.2cqw;align-items:center;justify-content:center">
+        <div class="dona"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#eef1f5" stroke-width="16"/>
+          <circle class="anillo" cx="60" cy="60" r="50" fill="none" stroke="url(#gDona)" stroke-width="16" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" data-off="${314.16 * (1 - Math.min(1, s.cob))}"/>
+          <defs><linearGradient id="gDona"><stop offset="0" stop-color="#006099"/><stop offset="1" stop-color="#16a34a"/></linearGradient></defs></svg>
+          <div class="txt"><b>${Math.round(s.cob * 100)}%</b><span>de su consumo lo genera el sol</span></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1.2cqw;min-height:0">
+        <div class="fila" style="margin-top:0">
+          <div class="cifra"><b>${fN(s.mod)}</b><span>paneles bifaciales de 645 W</span></div>
+          <div class="cifra"><b>${s.inv}× ${fN(s.kwac / s.inv)} kW</b><span>inversores ${esc(marcaInv)}</span></div>
+          <div class="cifra oro"><b>${fN(s.gen / 1000)} MWh</b><span>de energía limpia al año</span></div>
+        </div>
+        ${P.meses?.length ? `<div class="caja-graf" style="flex:1"><h4>Lo que produce cada mes (kWh)</h4>${grafGeneracion()}</div>` : ''}
+      </div>
+    </div>
+    ${pie(3)}</section>`);
+
+  // 4. El recibo
+  sl.push(`<section class="slide">
+    <div class="kicker">Su recibo de luz</div>
+    <h2>De <em style="color:var(--rojo)">${fM(P.fs)}</em> a <em style="color:var(--verde)">${fM(P.fc)}</em> al mes</h2>
+    <div class="baja"><b>-${baja}%</b><span>en su recibo de CFE</span></div>
+    <div class="recibo">
+      <div class="r-fila"><div class="lbl" style="color:var(--rojo)">Hoy</div><div class="r-track"><div class="r-fill" style="background:linear-gradient(90deg,#f87171,#dc2626)" data-w="100">${fM(P.fs)}</div></div></div>
+      <div class="r-fila"><div class="lbl" style="color:var(--verde)">Con SOLART</div><div class="r-track"><div class="r-fill" style="background:linear-gradient(90deg,#4ade80,#16a34a)" data-w="${Math.max(9, P.fc / P.fs * 100)}">${fM(P.fc)}</div></div></div>
+    </div>
+    ${P.meses?.length ? `<div class="caja-graf" style="flex:1;margin-top:1.8cqw"><h4>Mes por mes: lo que paga hoy contra lo que pagaría</h4>${grafMeses()}
+      <div class="leyenda"><span><i style="background:#f87171"></i>Hoy</span><span><i style="background:#16a34a"></i>Con SOLART</span><span>Ahorro de <b style="color:var(--verde)">${fM(ahMes)}</b> al mes en promedio</span></div></div>` : ''}
+    ${pie(4)}</section>`);
+
+  // 5. Inversión y financiamiento (interactiva)
+  sl.push(`<section class="slide">
+    <div class="kicker">Su inversión</div>
+    <h2>Un proyecto que <em>se paga con lo que deja de pagarle a CFE</em></h2>
+    <div class="fila" style="margin-top:2cqw">
+      <div class="cifra oscura"><b>${fM(pr.iva)}</b><span>inversión total con IVA</span></div>
+      <div class="cifra verde"><b>${fM(pr.costoReal)}</b><span>costo real después del beneficio fiscal</span></div>
+      <div class="cifra"><b>${pr.roi.toFixed(1)} años</b><span>para recuperarla · ${pr.roiBf.toFixed(1)} con beneficio fiscal</span></div>
+    </div>
+    <div class="chips" id="chips-pago">${opcionesPago().map(o => `<button class="chip" data-k="${o.k}" onclick="elegirPago('${o.k}')">${esc(o.n)}</button>`).join('')}</div>
+    <div class="balanza" id="balanza"></div>
+    <div class="veredicto" id="veredicto"></div>
+    ${pie(5)}</section>`);
+
+  // 6. 25 años (interactiva)
+  sl.push(`<section class="slide">
+    <div class="kicker">Su dinero en el tiempo</div>
+    <h2>En 25 años, su planta le deja <em id="t-final">${fM(proyeccion().final)}</em></h2>
+    <div class="control">
+      <span>Si la tarifa de CFE sube</span><input type="range" id="r-esc" min="0" max="10" step="1" value="${Math.round(estado.esc * 100)}" oninput="cambiarEsc(this.value)"><span class="valor" id="v-esc">${Math.round(estado.esc * 100)}%</span><span>al año</span>
+      <label style="margin-left:1.4cqw"><input type="checkbox" id="c-bf" ${estado.bf ? 'checked' : ''} onchange="estado.bf=this.checked;refrescar()"> Con beneficio fiscal</label>
+      <span id="t-modo" style="color:#6b7280"></span>
+    </div>
+    <div class="caja-graf" style="flex:1;margin-top:1.2cqw"><h4>Flujo acumulado del proyecto</h4><div id="g25" style="flex:1;min-height:0"></div></div>
+    <div class="fila" style="margin-top:1.2cqw" id="cifras25"></div>
+    ${pie(6)}</section>`);
+
+  // 7. Beneficio fiscal
+  sl.push(`<section class="slide">
+    <div class="kicker">Beneficio fiscal</div>
+    <h2>Hacienda le regresa <em>${fM((pr.isr || 0) + (pr.ivaAcr || 0))}</em></h2>
+    <p class="lead">La inversión en energía renovable se deduce al 100% en un solo ejercicio y el IVA es acreditable. Eso baja el costo real del proyecto desde el primer año.</p>
+    <div class="fila">
+      <div class="cifra"><b>${fM(pr.iva)}</b><span>inversión con IVA</span></div>
+      <div class="cifra verde"><b>-${fM(pr.isr)}</b><span>ahorro de ISR (30%)</span></div>
+      <div class="cifra verde"><b>-${fM(pr.ivaAcr)}</b><span>IVA acreditable</span></div>
+      <div class="cifra oscura"><b>${fM(pr.costoReal)}</b><span>costo real del proyecto</span></div>
+    </div>
+    <p class="supuestos">Consulte a su contador: el beneficio depende de la situación fiscal de su empresa.</p>
+    ${pie(7)}</section>`);
+
+  // 8. Impacto
+  sl.push(`<section class="slide verde-fondo">
+    <div class="arboles">${'🌳'.repeat(18)}</div>
+    <div class="kicker">Impacto ambiental</div>
+    <h2>Energía limpia que <em>se nota</em></h2>
+    <p class="lead">${esc(S.esg)}</p>
+    <div class="impacto">
+      <div><b>${fN(co2)} t</b><span>de CO₂ que deja de emitir cada año</span></div>
+      <div><b>${fN(arboles)}</b><span>árboles: el CO₂ que absorberían en un año</span></div>
+      <div><b>${fN(autos)}</b><span>autos que es como sacar de circulación</span></div>
+    </div>
+    <div class="pie-slide" style="color:#86efac"><span>${esc(P.cliente)} · Propuesta de energía solar</span><img src="logo-color.png" alt="SOLART" style="filter:brightness(0) invert(1)"><span>8</span></div></section>`);
+
+  // 9. Qué incluye
+  sl.push(`<section class="slide">
+    <div class="kicker">Qué incluye</div>
+    <h2>Todo listo para <em>generar desde el primer día</em></h2>
+    <div class="incluye">
+      <div><i>☀️</i><div><b>${fN(s.mod)} paneles JA Solar de 645 W</b><span>Bifaciales, con 25 años de garantía de generación.</span></div></div>
+      <div><i>⚡</i><div><b>Inversores ${esc(marcaInv)}</b><span>${s.inv} equipos de ${fN(s.kwac / s.inv)} kW con monitoreo de la producción.</span></div></div>
+      <div><i>🔁</i><div><b>Medidor bidireccional</b><span>Para que CFE le reconozca la energía que genera.</span></div></div>
+      <div><i>🛠️</i><div><b>Operación y mantenimiento</b><span>El primer año ya está incluido en el precio.</span></div></div>
+      ${P.bc ? `<div><i>🔋</i><div><b>Banco de capacitores</b><span>Corrige el factor de potencia y evita cargos de CFE.</span></div></div>` : ''}
+      <div><i>📐</i><div><b>Cálculo con sus números reales</b><span>Tarifas vigentes de CFE para su división y la radiación solar de su ciudad.</span></div></div>
+    </div>
+    ${pie(9)}</section>`);
+
+  // 10. Próximos pasos
+  sl.push(`<section class="slide">
+    <div class="kicker">Siguientes pasos</div>
+    <h2>Así arrancamos</h2>
+    <div class="pasos">
+      <div><b>Visita técnica</b><span>Revisamos su techo y su instalación eléctrica.</span></div>
+      <div><b>Propuesta final</b><span>Ingeniería confirma el diseño y el precio.</span></div>
+      <div><b>Contrato</b><span>De contado o con financiamiento.</span></div>
+      <div><b>Instalación</b><span>Nuestro equipo instala la planta.</span></div>
+      <div><b>Interconexión</b><span>Medidor bidireccional y arranque con CFE.</span></div>
+      <div><b>Monitoreo</b><span>Seguimos la producción de su planta.</span></div>
+    </div>
+    <div class="cta">
+      <div class="txt"><b>El primer paso es la visita técnica</b><span>${P.vend?.n ? 'Su asesor: ' + esc(P.vend.n) + (tel ? ' · ' + esc(P.vend.tel) : '') : 'Su asesor SOLART le acompaña en todo el proceso.'}</span></div>
+      ${wa ? `<a class="btn-cta" href="${wa}" target="_blank" rel="noopener">Agendar por WhatsApp</a>` : ''}
+      ${tel ? `<a class="btn-cta sec" href="tel:${tel}">Llamar</a>` : ''}
+    </div>
+    <p class="supuestos">Propuesta ${esc(String(P.modo || '').toLowerCase())}, con tipo de cambio de $${(pr.tc || 0).toFixed(2)} MXN/USD, vigente 10 días. Sujeta a visita técnica y a la capacidad de interconexión disponible.
+      La proyección a 25 años supone que la tarifa de CFE sube el porcentaje elegido cada año y que los paneles pierden ${DEGRADACION * 100}% de generación al año.</p>
+    ${pie(10)}</section>`);
+
+  const marco = document.getElementById('marco');
+  marco.innerHTML = sl.join('');
+  total = sl.length;
+  document.getElementById('puntos').innerHTML = sl.map((_, i) => `<i onclick="ir(${i})"></i>`).join('');
+  document.title = `Propuesta SOLART — ${P.cliente}`;
+  refrescar();
+}
+
+// ── Interacción ───────────────────────────────────────────────────────
+function elegirPago(k) { estado.modo = k; refrescar(); }
+function cambiarEsc(v) { estado.esc = v / 100; refrescar(); }
+function refrescar() {
+  const pr = proyeccion(), ahMes = P.ah / 12;
+  document.querySelectorAll('#chips-pago .chip').forEach(c => c.classList.toggle('on', c.dataset.k === estado.modo));
+  const op = pr.op;
+  document.getElementById('balanza').innerHTML = op.k === 'contado'
+    ? `<div class="cifra oscura"><b>${fM(P.pr.iva)}</b><span>pago único</span></div><div class="cifra verde"><b>${fM(ahMes)}</b><span>que deja de pagarle a CFE cada mes</span></div>`
+    : `<div class="cifra oscura"><b>${fM(op.mens)}</b><span>mensualidad durante ${op.meses / 12} años${op.eng ? ' · enganche de ' + fM(P.pr.iva * op.eng) : ''}</span></div><div class="cifra verde"><b>${fM(ahMes)}</b><span>que deja de pagarle a CFE cada mes</span></div>`;
+  const sobra = ahMes - op.mens;
+  document.getElementById('veredicto').innerHTML = op.k === 'contado'
+    ? `Recupera su inversión en <b>${P.pr.roi.toFixed(1)} años</b>; con el beneficio fiscal, en <b>${P.pr.roiBf.toFixed(1)}</b>. Después, todo lo que genera es ahorro.`
+    : sobra >= 0
+      ? `<b>La mensualidad se paga sola:</b> el ahorro es mayor que la mensualidad y le sobran <b>${fM(sobra)} al mes</b> desde el primer recibo.`
+      : `El ahorro cubre el <b>${Math.round(ahMes / op.mens * 100)}%</b> de la mensualidad desde el primer mes, y al terminar de pagar todo el ahorro es suyo.`;
+  const g = document.getElementById('g25'); if (g) g.innerHTML = graf25(pr);
+  document.getElementById('t-final').textContent = fM(pr.final);
+  document.getElementById('v-esc').textContent = Math.round(estado.esc * 100) + '%';
+  document.getElementById('t-modo').textContent = '· ' + op.n;
+  document.getElementById('cifras25').innerHTML =
+    `<div class="cifra verde"><b>${fM(pr.ahorroTot)}</b><span>de ahorro en recibos en 25 años</span></div>` +
+    `<div class="cifra oro"><b>${pr.recupera == null ? 'Más de 25' : pr.recupera === 0 ? 'Desde el mes 1' : 'Año ' + pr.recupera.toFixed(1)}</b><span>en que el proyecto ya se pagó solo</span></div>` +
+    `<div class="cifra rojo"><b>${fM(pr.cfe)}</b><span>que le pagaría a CFE sin SOLART</span></div>`;
+  const c = document.getElementById('cfe25');
+  if (c) { c.dataset.cuenta = cfe25(); c.textContent = fM(cfe25()); }
+}
+
+function animar(sl) {
+  sl.querySelectorAll('.r-fill').forEach(b => { b.style.width = '0'; requestAnimationFrame(() => setTimeout(() => b.style.width = b.dataset.w + '%', 60)); });
+  sl.querySelectorAll('.anillo').forEach(a => { a.style.strokeDashoffset = 314.16; setTimeout(() => a.style.strokeDashoffset = a.dataset.off, 80); });
+  sl.querySelectorAll('[data-cuenta]').forEach(el => {
+    const fin = +el.dataset.cuenta, t0 = performance.now(), dur = 1400;
+    const paso = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fM(fin * e); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+}
+
+function ir(i) {
+  if (!total) return;
+  actual = Math.max(0, Math.min(total - 1, i));
+  document.querySelectorAll('.slide').forEach((s, k) => { s.classList.toggle('activa', k === actual); s.classList.toggle('antes', k < actual); });
+  document.querySelectorAll('#puntos i').forEach((p, k) => p.classList.toggle('on', k === actual));
+  document.getElementById('progreso').style.width = ((actual + 1) / total * 100) + '%';
+  animar(document.querySelectorAll('.slide')[actual]);
+  history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/&?s=\d+/, '') + '&s=' + (actual + 1));
+}
+function pantallaCompleta() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+}
+const esMovil = () => matchMedia('(max-width: 760px)').matches;
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir(actual + 1); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir(actual - 1); }
+  if (e.key === 'Home') ir(0); if (e.key === 'End') ir(total - 1);
+  if (e.key.toLowerCase() === 'f') pantallaCompleta();
+});
+let x0 = null;
+document.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive:true });
+document.addEventListener('touchend', e => { if (x0 == null || esMovil()) return; const d = e.changedTouches[0].clientX - x0;
+  if (Math.abs(d) > 50) ir(actual + (d < 0 ? 1 : -1)); x0 = null; });
+
+(async () => {
+  try { P = await leerPayload(); } catch (e) { P = null; }
+  const carga = document.getElementById('carga');
+  if (!P) { carga.innerHTML = 'Esta liga no trae una propuesta.<br>Pídale a su asesor SOLART que se la envíe de nuevo.'; return; }
+  carga.remove();
+  construir();
+  document.getElementById('nav').style.display = '';
+  if (esMovil()) {
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { animar(en.target); io.unobserve(en.target); } }), { threshold:.35 });
+    document.querySelectorAll('.slide').forEach(s => io.observe(s));
+  } else {
+    const s = +new URLSearchParams(location.hash.slice(1)).get('s') || 1;
+    ir(s - 1);
+  }
+})();
+</script>
+</body>
+</html>
