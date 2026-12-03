@@ -204,7 +204,7 @@
     if (!E.cerrado) {
       decir('b', '¡Listo, ' + d.nombre.split(' ')[0] + '! Ya tengo lo necesario.');
       decir('b', c[0] === 'ROJO' ? 'Un asesor revisa tu caso y te dice con honestidad si podemos ayudarte.' :
-        'El siguiente paso es tu recibo de CFE: con él te decimos cuánto ahorras, cuánto cuesta y en cuánto tiempo se paga. Mándalo por WhatsApp y avanzamos hoy mismo.');
+        'El siguiente paso es tu recibo de CFE: con él te decimos cuánto ahorras, cuánto cuesta y en cuánto tiempo se paga. Mándalo por WhatsApp y un asesor te atiende.');
       E.cerrado = true;
     }
     var txt = 'Hola, soy ' + d.nombre + (d.empresa ? ' de ' + d.empresa : '') + '. Platiqué con el asistente de la página y quiero mi propuesta de energía solar.\n' +
