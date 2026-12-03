@@ -145,13 +145,14 @@ function pintar() {
   if (!SEC || !SECTORES[SEC]) { pintarIndice(app); return; }
   const S = SECTORES[SEC];
   document.title = `Energía solar para ${S.n.toLowerCase()} — SOLART`;
-  const propios = S.casos && S.casos.length;
-  const casos = propios ? S.casos : SECTORES.general.casos;
+  // Con menos de 3 casos del sector se completa con los generales y el título lo dice.
+  const propios = (S.casos || []).length >= 3;
+  const casos = (S.casos || []).concat(SECTORES.general.casos.filter(g => !(S.casos || []).some(c => c.join() === g.join()))).slice(0, 3);
   app.innerHTML = `<div class="hoja">
     <div class="hero"><div class="foto"></div><div class="velo"></div>
       <div class="top"><img class="logo" src="logo-color.png" alt="SOLART"><span class="web">www.solart.mx</span></div>
       <div class="sector">${esc(S.n)}</div>
-      <h1>${esc(S.tag)}</h1>
+      <h1${S.tag.length > 58 ? ' style="font-size:29px;max-width:560px"' : ''}>${esc(S.tag)}</h1>
       <p>Convierta su techo en una planta de energía y deje de depender del recibo de CFE.</p>
       <div class="usos">${(S.usos || []).map(u => `<span>${esc(u)}</span>`).join('')}</div>
     </div>
