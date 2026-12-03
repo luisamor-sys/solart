@@ -32,7 +32,7 @@
   .intro p { margin-top:8px; color:#dbeafe; font-size:15px; max-width:640px; }
   .intro .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
   .intro .chips a { background:rgba(255,255,255,.14); color:#fff; text-decoration:none; font-size:13px; font-weight:700; padding:7px 13px; border-radius:30px; }
-  .aqui { display:none; background:var(--oro-cl); border:1.5px solid var(--oro); border-radius:14px; padding:12px 16px; margin-top:14px; font-size:14.5px; font-weight:600; }
+  .aqui { display:none; color:#111827; background:var(--oro-cl); border:1.5px solid var(--oro); border-radius:14px; padding:12px 16px; margin-top:14px; font-size:14.5px; font-weight:600; }
   .aqui.on { display:block; }
 
   .paso, .bloque { background:#fff; border-radius:18px; padding:22px 24px; margin-top:16px; box-shadow:0 2px 10px rgba(26,26,46,.06); scroll-margin-top:84px; }
@@ -337,8 +337,10 @@ function ubicar() {
   const a = document.getElementById('aqui');
   a.innerHTML = `📍 ${nombre ? 'Tu negociación está en <b>' + esc(nombre) + '</b>. ' : ''}Te toca el <a href="#paso-${n}">paso ${n}: ${esc(PASOS[n - 1].t)}</a>.`;
   a.classList.add('on');
-  setTimeout(() => sec.scrollIntoView({ block:'start' }), 150);
+  saltar(sec);
 }
+// El contenido se pinta con JS, así que el salto al paso se hace después de pintar (sin animación).
+function saltar(el) { if (el) setTimeout(() => el.scrollIntoView({ block:'start', behavior:'instant' }), 200); }
 
 // Resaltar en el menú el paso que se está leyendo.
 function seguirLectura() {
@@ -350,6 +352,7 @@ function seguirLectura() {
 }
 
 pintar(); ubicar(); seguirLectura();
+if (location.hash.length > 1 && !new URLSearchParams(location.search).get('etapa')) saltar(document.getElementById(location.hash.slice(1)));
 </script>
 </body>
 </html>
