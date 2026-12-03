@@ -371,3 +371,9 @@ Al terminar crea el prospecto con `crm.lead.add` (`TITLE WEB_<empresa>_<COLOR>`,
 perfil en `COMMENTS`, UTM de la URL) una sola vez por conversación y ofrece WhatsApp con el perfil ya escrito, así el
 contacto no se pierde si Bitrix falla. La conversación se guarda 7 días en `localStorage.solart_bot_v1`.
 Ojo: un prospecto nuevo dispara los robots de Bitrix (correos automáticos); no probar con datos falsos fuera del modo prueba.
+
+## Sitio de prueba del sitio web (`sitio-prueba/`)
+- `sitio-prueba/index.html`: propuesta de portada nueva para www.solart.mx, publicada en `app.solart.mx/sitio-prueba/` con `noindex`. NO es productivo; Webflow (sitio `64810c0330f7e2c50d2847db`) no se toca hasta que lo aprueben.
+- Reutiliza logos, certificaciones, video, cifras y casos del sitio actual (CDN de Webflow), `sectores.js`, `motor-propuesta.js` + `datos-propuesta.json` (calculadora pública) y `bot-solart.js` en modo prueba.
+- Supuestos de la calculadora web por validar: reparto GDMTH 30/60/10, TC 17.5, FP 95, cobertura 100 %, división tarifaria más común del estado.
+- `sitio-prueba/revision.html`: comparativo con competidores, problemas del sitio productivo y plan de cambios en Webflow.
