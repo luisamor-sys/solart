@@ -209,7 +209,7 @@
     }
     var txt = 'Hola, soy ' + d.nombre + (d.empresa ? ' de ' + d.empresa : '') + '. Platiqué con el asistente de la página y quiero mi propuesta de energía solar.\n' +
       resumen(d).slice(1).join('\n') + (d.tipo === 'casa' ? '' : '\nEn seguida les mando mi recibo de CFE.');
-    cta('💬 Mandar mi recibo por WhatsApp', ligaWA(txt));
+    cta(c[0] === 'ROJO' ? '💬 Escribir a SOLART por WhatsApp' : '💬 Mandar mi recibo por WhatsApp', ligaWA(txt));
     if (d.sector && d.tipo !== 'casa') cta('📄 Ver cómo ayudamos a tu sector', BASE + 'onepager.html?s=' + d.sector, true);
     guardar(); registrar();
   }
