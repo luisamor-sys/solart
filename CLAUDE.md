@@ -358,3 +358,16 @@ buscador. El contenido son los arreglos `PASOS`, `DUDAS`, `QUIEN` y `REGLAS` del
 negociaciones; `PISTAS_PROSPECTO` por nombre para prospectos); así lo llama el enlace "¿Qué hago en esta etapa?" de
 `front-cambiar-etapa.html`. Accesos: tarjeta en Inicio y liga "Guía de venta" en los menús laterales. Si se agrega
 una etapa en Bitrix, agregar su `STAGE_ID` al paso que corresponda.
+
+## Asistente web / bot (`bot-solart.js`, dic-2026)
+
+Widget de chat autocontenido para la página web: `<script src="https://app.solart.mx/bot-solart.js" defer></script>`
+(`data-wa`, `data-abierto="1"`, `data-prueba="1"` o `?botprueba=1`). Demo: `bot.html` (siempre en modo prueba).
+**No usa IA** (el proxy de Anthropic sigue sin desplegar): es un flujo guiado definido en `PASOS` (motivo → empresa/casa →
+giro → recibo mensual → inmueble → quién decide → ciudad → nombre → empresa → teléfono → correo) con dudas frecuentes
+por palabras clave en `DUDAS`. `calificar()` aplica el semáforo del playbook (ROJO: casa o renta con contrato corto;
+AMARILLO: recibo < $50,000 o desconocido, inmueble desconocido o renta larga, no decide; VERDE: lo demás).
+Al terminar crea el prospecto con `crm.lead.add` (`TITLE WEB_<empresa>_<COLOR>`, `STATUS_ID NEW`, `SOURCE_ID WEB`,
+perfil en `COMMENTS`, UTM de la URL) una sola vez por conversación y ofrece WhatsApp con el perfil ya escrito, así el
+contacto no se pierde si Bitrix falla. La conversación se guarda 7 días en `localStorage.solart_bot_v1`.
+Ojo: un prospecto nuevo dispara los robots de Bitrix (correos automáticos); no probar con datos falsos fuera del modo prueba.
