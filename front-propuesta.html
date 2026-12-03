@@ -28,6 +28,12 @@
   .btn-oro { background: #d8ae3f; color: #fff; }
   .btn-verde { background: #15803d; color: #fff; }
   .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pres { margin-top: 16px; border: 1.5px solid #f2c94c; background: #fffbea; border-radius: 12px; padding: 14px 16px; }
+  .pres-t { font-size: 14px; font-weight: 900; color: #0f1b2b; }
+  .pres-s { font-size: 12px; color: #6b7280; margin-top: 3px; line-height: 1.5; }
+  .pres-f { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pres-f label { font-size: 12px; font-weight: 800; color: #374151; }
+  .pres-f select { padding: 7px 10px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .kpi { background: #fff; border: 1.5px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; }
   .kpi .v { font-size: 21px; font-weight: 900; color: #006099; line-height: 1.15; }
@@ -280,6 +286,7 @@
     catch (e) { r = { ok: false, error: e.message }; }
     RES = r;
     pintarResultado(r);
+    if (r.ok) { document.getElementById('pres-sector').value = detectarSector(r.cliente); prepararPresentacion(); }
     document.getElementById('resultado').scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -311,7 +318,7 @@
         ' · el precio ya incluye O&M del primer año, medidor bidireccional' + (r.kvarBanco ? ' y banco de capacitores' : '') + '.</div>' +
         '<div class="kpis">' +
           '<div class="kpi"><div class="v">' + s.kwpDc.toLocaleString('es-MX') + ' kWp</div><div class="l">' + s.nModulos + ' módulos de 645 W</div></div>' +
-          '<div class="kpi"><div class="v">' + s.nInversores + '× ' + s.kwAc + ' kW</div><div class="l">' + s.modeloInversor + '</div></div>' +
+          '<div class="kpi"><div class="v">' + s.nInversores + '× ' + Math.round(s.kwAc / s.nInversores) + ' kW</div><div class="l">' + s.modeloInversor + '</div></div>' +
           '<div class="kpi verde"><div class="v">' + Math.round(s.cobertura * 100) + '%</div><div class="l">de su energía cubierta</div></div>' +
           '<div class="kpi verde"><div class="v">' + fMill(ahorroMes) + '</div><div class="l">ahorro cada mes</div></div>' +
           '<div class="kpi oro"><div class="v">' + fMill(p.precioMxnIva) + '</div><div class="l">inversión con IVA</div></div>' +
@@ -325,6 +332,18 @@
           '<button class="btn btn-sec" onclick="verRecibo()">🧾 Recibo simulado</button>' +
         '</div>' +
         '<div id="msg-guardar" style="font-size:12.5px;font-weight:700;margin-top:8px"></div>' +
+        '<div class="pres">' +
+          '<div class="pres-t">🎬 Presentación web para el cliente</div>' +
+          '<div class="pres-s">Una liga que el cliente abre en su celular o que proyectas en la junta: sus números, su sector y un simulador de pago. No necesita usuario ni instalar nada.</div>' +
+          '<div class="pres-f"><label>Sector del cliente</label><select id="pres-sector" onchange="prepararPresentacion()">' +
+            PRES_SECTORES.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div>' +
+          '<div class="acciones">' +
+            '<button class="btn btn-oro" onclick="abrirPresentacion()">🎬 Abrir presentación</button>' +
+            '<button class="btn btn-sec" onclick="copiarPresentacion()">🔗 Copiar liga</button>' +
+            '<button class="btn btn-sec" onclick="whatsPresentacion()">💬 Enviar por WhatsApp</button>' +
+          '</div>' +
+          '<div id="pres-msg" style="font-size:12px;font-weight:700;margin-top:8px;color:#15803d"></div>' +
+        '</div>' +
       '</div>' +
 
       '<div class="tarjeta">' +
@@ -426,6 +445,86 @@
       '&roi=' + (RES.roi.roiAnios || RES.precio.roiSimple).toFixed(2) +
       '&energia=' + Math.round(RES.sistema.cobertura * 100);
     window.open(q, '_blank');
+  }
+
+  // ── Presentación web para el cliente (presentacion.html) ─────────────────
+  // Los datos viajan comprimidos en la liga; la presentación no consulta el CRM.
+  var PRES_SECTORES = [['general', 'Empresa (general)'], ['plasticos', 'Plásticos y empaque'], ['alimentos', 'Alimentos y bebidas'],
+    ['automotriz', 'Autopartes / automotriz'], ['manufactura', 'Manufactura e industria'], ['logistica', 'Logística y almacenes'],
+    ['agro', 'Agroindustria'], ['hotel', 'Hotelería y turismo'], ['club', 'Clubes y espacios recreativos'], ['salud', 'Salud'],
+    ['educacion', 'Educación'], ['comercio', 'Comercio']];
+  var PRES_LIGA = '', VEND_TEL = null;
+
+  function detectarSector(nombre) {
+    var n = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var reglas = [
+      ['plasticos', /plast|inyec|empaque|envase|polim|termo|pet\b/], ['alimentos', /aliment|bebida|lacte|carn|panader|tortill|refresc|cervec|embotell|granja avic|molin/],
+      ['automotriz', /auto|motriz|motor|arnes|exhaust|llanta|benteler|ghsp|delfingen/], ['hotel', /hotel|resort|posada|hostal/],
+      ['club', /club|campanario|golf|deportiv|salon|gimnas|gym/], ['logistica', /logist|almacen|bodega|transport|paquet|yusen|cedis/],
+      ['agro', /agro|agric|invernadero|rancho|campo|ganad|empacadora/], ['salud', /hospital|clinica|medic|salud|farmac|laborator/],
+      ['educacion', /colegio|escuela|universidad|instituto|campus/], ['comercio', /tienda|plaza|super|comercial|ferret|mueble|abarrot/],
+      ['manufactura', /industri|manufactur|metal|acero|fundic|maquin|litograf|textil|quimic/]];
+    for (var i = 0; i < reglas.length; i++) if (reglas[i][1].test(n)) return reglas[i][0];
+    return 'general';
+  }
+
+  function telVendedor() {
+    if (VEND_TEL !== null) return Promise.resolve(VEND_TEL);
+    var id = (USUARIO && USUARIO.id) || (DEAL && DEAL.ASSIGNED_BY_ID);
+    if (!id) return Promise.resolve(VEND_TEL = '');
+    return bx('user.get', { ID: id }).then(function (r) {
+      var u = (r.result || [])[0] || {};
+      VEND_TEL = String(u.PERSONAL_MOBILE || u.WORK_PHONE || u.PERSONAL_PHONE || '').replace(/\D/g, '').slice(-10);
+      return VEND_TEL;
+    }).catch(function () { return VEND_TEL = ''; });
+  }
+
+  function prepararPresentacion() {
+    if (!RES || !RES.ok) return Promise.resolve('');
+    PRES_LIGA = '';
+    var r = RES, s = r.sistema, p = r.precio, bf = r.beneficioFiscal || {};
+    return telVendedor().then(function (tel) {
+      var hoy = new Date();
+      var P = {
+        v: 1, cliente: r.cliente || 'su empresa', ubic: r.ubicacion, tarifa: r.tarifa,
+        fecha: hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0'),
+        modo: r.modo, sector: v('pres-sector') || 'general',
+        vend: { n: (USUARIO && USUARIO.nombre) || '', tel: tel || '' },
+        s: { kwp: s.kwpDc, mod: s.nModulos, inv: s.nInversores, invM: s.modeloInversor, kwac: s.kwAc, gen: Math.round(s.generacionAnualKwh), cob: +s.cobertura.toFixed(4) },
+        fs: Math.round(r.facturaSinProm), fc: Math.round(r.facturaConProm), ah: Math.round(r.ahorroAnualMxn), bc: r.bancoCapacitores ? 1 : 0,
+        pr: { iva: Math.round(p.precioMxnIva), sin: Math.round(p.precioMxn), tc: p.tc, roi: +p.roiSimple.toFixed(2), roiBf: +(bf.retornoAnios || p.roiConBf || 0).toFixed(2),
+          isr: Math.round(bf.bfIsr || 0), ivaAcr: Math.round(bf.iva || 0), costoReal: Math.round(bf.costoReal || p.precioMxn),
+          m4: Math.round(p.mensualidad4a || 0), eng4: +(p.enganche4a || 0).toFixed(4),
+          esc: (p.escenarios || []).map(function (e) { return [e.anios, Math.round(e.mensualidad)]; }) },
+        meses: (r.detalleMeses || []).map(function (m) {
+          return [m.periodo || (MESES[(m.mes || 1) - 1].charAt(0).toUpperCase() + MESES[(m.mes || 1) - 1].slice(1)), Math.round(m.sin), Math.round(m.con), Math.round(m.genKwh)];
+        })
+      };
+      var bytes = new TextEncoder().encode(JSON.stringify(P));
+      var b64 = function (u8) {
+        var bin = ''; for (var i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      };
+      var base = location.href.replace(/[^\/]*([?#].*)?$/, '') + 'presentacion.html#p=';
+      if (typeof CompressionStream === 'undefined') return PRES_LIGA = base + 'j.' + b64(bytes);
+      var flujo = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      return new Response(flujo).arrayBuffer().then(function (buf) { return PRES_LIGA = base + 'z.' + b64(new Uint8Array(buf)); });
+    });
+  }
+  function conLiga(fn) { if (PRES_LIGA) fn(PRES_LIGA); else prepararPresentacion().then(function (l) { if (l) fn(l); }); }
+  function abrirPresentacion() { conLiga(function (l) { window.open(l, '_blank'); }); }
+  function copiarPresentacion() {
+    conLiga(function (l) {
+      var ok = function () { document.getElementById('pres-msg').textContent = '✓ Liga copiada. Pégala en WhatsApp o en un correo.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(ok, function () { prompt('Copia la liga:', l); });
+      else prompt('Copia la liga:', l);
+    });
+  }
+  function whatsPresentacion() {
+    conLiga(function (l) {
+      var txt = 'Hola, le comparto la propuesta de energía solar de SOLART para ' + (RES.cliente || 'su empresa') + '. Puede verla aquí: ' + l;
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    });
   }
 
   // ── Propuesta imprimible para el cliente ─────────────────────────────────
