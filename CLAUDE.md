@@ -334,3 +334,16 @@ vendedor en sesión (teléfono vía `user.get`).
   (0–10 %, default 5 %) con o sin beneficio fiscal; la proyección a 25 años degrada 0.5 %/año.
 - Los números son los del motor; la presentación no recalcula precio ni ahorro. Si cambia el motor, basta
   regenerar la liga.
+
+## One pager por sector (`onepager.html`, dic-2026)
+
+Hoja pública de una página (carta al imprimir, adaptable en celular) por sector: `onepager.html?s=<sector>`;
+sin `s` muestra el índice. `&a=Nombre&t=10dígitos` pone al asesor y su WhatsApp; sin eso usa el WhatsApp general
+(`WA_OFICIAL`). El formulario no guarda nada: arma el mensaje (empresa, ciudad, rango de recibo, nombre) y abre
+WhatsApp. No lleva webhook ni consulta el CRM. Con sesión de la app en el navegador aparece una barra (no se
+imprime) para elegir sector, capturar el WhatsApp propio (`localStorage.solart_tel`) y copiar la liga personalizada.
+
+Los textos por sector viven en `sectores.js` (compartido con `presentacion.html`): `n`, `tag`, `dolores`, `esg`,
+`usos` y `casos` ([kWp, % energía, años de retorno] de propuestas reales del corte de cuentas prioritarias, sin
+nombre). Sector sin casos propios muestra los de `general`. Accesos: tarjeta en `front-home.html` y botón en el
+panel de presentación de `front-propuesta.html`.

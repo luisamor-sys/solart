@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energía solar para su empresa — SOLART</title>
+<meta name="description" content="Genere su propia energía y baje su recibo de CFE. Propuesta sin costo con los números de su empresa.">
+<link rel="icon" href="logo-color.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --azul:#006099; --noche:#0f1b2b; --oro:#f2c94c; --oro-osc:#b8901f; --verde:#16a34a; --gris:#6b7280; --fondo:#e9eef4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--fondo); color:#111827; -webkit-font-smoothing:antialiased; }
+
+  /* barra interna (solo equipo SOLART con sesión; no se imprime) */
+  .barra { display:none; background:var(--noche); color:#e2e8f0; padding:10px 16px; font-size:13px; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .barra.on { display:flex; }
+  .barra select, .barra input { padding:7px 10px; border-radius:8px; border:1px solid #334155; background:#162638; color:#fff; font-family:inherit; font-size:13px; }
+  .barra input { width:130px; }
+  .barra button { background:var(--oro); color:var(--noche); border:none; border-radius:8px; padding:8px 12px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; }
+  .barra button.sec { background:#1f3650; color:#fff; }
+  .barra .ok { color:#86efac; font-weight:700; }
+
+  .hoja { width:816px; max-width:100%; min-height:1056px; margin:18px auto; background:#fff; box-shadow:0 10px 40px rgba(15,27,43,.18); display:flex; flex-direction:column; overflow:hidden; }
+
+  .hero { position:relative; background:var(--noche); color:#fff; padding:30px 44px 32px; }
+  .hero .foto { position:absolute; inset:0; background:url('promo-solar.jpg') center/cover no-repeat; }
+  .hero .velo { position:absolute; inset:0; background:linear-gradient(100deg, rgba(5,15,28,.95) 0%, rgba(5,15,28,.84) 48%, rgba(5,15,28,.35) 100%); }
+  .hero > * { position:relative; }
+  .hero .top { display:flex; justify-content:space-between; align-items:center; position:relative; }
+  .hero .logo { height:30px; filter:brightness(0) invert(1); }
+  .hero .web { font-size:12px; color:#cbd5e1; font-weight:700; letter-spacing:.04em; }
+  .hero .sector { margin-top:34px; font-size:11.5px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; color:var(--oro); }
+  .hero h1 { font-size:35px; line-height:1.06; font-weight:900; letter-spacing:-.025em; margin-top:8px; max-width:520px; }
+  .hero p { font-size:15px; line-height:1.5; color:#dbe3ec; margin-top:12px; max-width:470px; }
+  .usos { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+  .usos span { font-size:11.5px; font-weight:700; border:1px solid rgba(255,255,255,.35); border-radius:30px; padding:4px 11px; color:#fff; }
+
+  .cuerpo { padding:24px 44px 0; flex:1; display:flex; flex-direction:column; gap:20px; }
+  .tit { font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:var(--azul); display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+  .tit::before { content:''; width:22px; height:3px; background:var(--oro); border-radius:2px; }
+
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  .lista { list-style:none; display:grid; gap:9px; }
+  .lista li { font-size:13.2px; line-height:1.45; color:#374151; padding-left:22px; position:relative; }
+  .lista li::before { content:''; position:absolute; left:0; top:5px; width:9px; height:9px; border-radius:50%; background:var(--oro); box-shadow:0 0 0 3px #fbf3dc; }
+  .lista.ok li::before { content:'✓'; background:var(--verde); color:#fff; box-shadow:none; width:15px; height:15px; top:2px; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .lista li b { color:#111827; }
+
+  .casos { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .caso { background:#f6f8fb; border-radius:14px; padding:14px 16px; }
+  .caso .k { font-size:11px; font-weight:800; color:var(--gris); text-transform:uppercase; letter-spacing:.08em; }
+  .caso .v { font-size:27px; font-weight:900; letter-spacing:-.02em; color:var(--azul); margin-top:4px; line-height:1; }
+  .caso .v small { font-size:13px; font-weight:800; }
+  .caso .d { font-size:12px; color:#374151; margin-top:7px; line-height:1.45; }
+  .caso .d b { color:var(--verde); }
+  .nota { font-size:10.5px; color:#9ca3af; margin-top:7px; line-height:1.45; }
+
+  .pasos { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; counter-reset:p; }
+  .pasos div { position:relative; padding-left:34px; }
+  .pasos div::before { counter-increment:p; content:counter(p); position:absolute; left:0; top:0; width:24px; height:24px; border-radius:50%; background:var(--azul); color:#fff; font-weight:900; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .pasos div:first-child::before { background:var(--oro); color:var(--noche); }
+  .pasos b { display:block; font-size:12.8px; font-weight:800; }
+  .pasos span { display:block; font-size:11.5px; color:var(--gris); line-height:1.4; margin-top:2px; }
+
+  .cta { margin-top:auto; background:var(--noche); color:#fff; padding:22px 44px 24px; display:grid; grid-template-columns:1fr auto; gap:26px; align-items:center; }
+  .cta h3 { font-size:21px; font-weight:900; letter-spacing:-.01em; line-height:1.2; }
+  .cta p { font-size:12.5px; color:#cbd5e1; margin-top:6px; line-height:1.5; }
+  .form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .form input, .form select { padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#162638; color:#fff; font-family:inherit; font-size:13px; min-width:0; }
+  .form input::placeholder { color:#94a3b8; }
+  .der { display:flex; flex-direction:column; gap:8px; align-items:stretch; min-width:210px; }
+  .btn-wa { background:#25d366; color:#04240f; text-decoration:none; font-weight:900; font-size:15px; border-radius:30px; padding:13px 20px; text-align:center; border:none; cursor:pointer; font-family:inherit; }
+  .contacto { font-size:12.5px; color:#cbd5e1; text-align:center; line-height:1.6; }
+  .contacto b { color:#fff; font-size:15px; display:block; }
+
+  /* índice de sectores */
+  .indice { max-width:900px; margin:30px auto; padding:0 18px; }
+  .indice h1 { font-size:26px; font-weight:900; }
+  .indice p { color:var(--gris); margin-top:6px; font-size:14px; }
+  .grid-sec { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:18px; }
+  .grid-sec a { background:#fff; border-radius:14px; padding:16px 18px; text-decoration:none; color:inherit; box-shadow:0 2px 10px rgba(15,27,43,.07); border-left:5px solid var(--oro); }
+  .grid-sec a b { display:block; font-size:15px; font-weight:800; color:var(--azul); }
+  .grid-sec a span { display:block; font-size:12.5px; color:var(--gris); margin-top:4px; line-height:1.4; }
+
+  @media (max-width: 700px) {
+    .hoja { margin:0; min-height:auto; box-shadow:none; }
+    .hero { padding:22px 20px 26px; } .hero h1 { font-size:29px; } .hero .sector { margin-top:24px; }
+    .cuerpo { padding:22px 20px 0; gap:22px; }
+    .dos { grid-template-columns:1fr; gap:22px; }
+    .lista li { font-size:14.5px; }
+    .casos { grid-template-columns:1fr; } .pasos { grid-template-columns:1fr; gap:14px; } .pasos b { font-size:14.5px; } .pasos span { font-size:13px; }
+    .cta { grid-template-columns:1fr; padding:22px 20px 26px; margin-top:24px; gap:16px; } .form { grid-template-columns:1fr; } .form input, .form select { font-size:16px; padding:11px; }
+    .solo-papel { display:none; }
+  }
+  @media print {
+    @page { size: letter; margin:0; }
+    body { background:#fff; }
+    .barra { display:none !important; }
+    .hoja { margin:0; box-shadow:none; width:8.5in; height:11in; min-height:0; }
+    .form, .btn-wa { display:none; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="barra" id="barra">
+  <b>Solo tú ves esta barra</b>
+  <select id="b-sector" onchange="cambiarSector(this.value)"></select>
+  <input id="b-tel" placeholder="Tu WhatsApp (10 dígitos)" inputmode="numeric" oninput="guardarTel(this.value)">
+  <button onclick="copiarLiga()">🔗 Copiar liga con mis datos</button>
+  <button class="sec" onclick="mandarWhats()">💬 Enviar por WhatsApp</button>
+  <button class="sec" onclick="window.print()">PDF / imprimir</button>
+  <span class="ok" id="b-msg"></span>
+</div>
+<div id="app"></div>
+
+<script src="sectores.js?v=1"></script>
+<script>
+/* One pager digital por sector — SOLART
+   onepager.html            → índice de sectores
+   onepager.html?s=plasticos → one pager del sector
+   &a=Nombre&t=4421234567   → asesor y WhatsApp al que llegan los contactos (opcional)
+   Página pública: no consulta el CRM ni lleva llaves. */
+const WA_OFICIAL = '5525024722';      // WhatsApp general de SOLART (el mismo del playbook)
+const q = new URLSearchParams(location.search);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+let SEC = q.get('s');
+const ASESOR = (q.get('a') || '').slice(0, 60);
+const TEL = (q.get('t') || '').replace(/\D/g, '').slice(-10) || WA_OFICIAL;
+const fTel = t => t.replace(/(\d{2,3})(\d{3,4})(\d{4})$/, '$1 $2 $3');
+
+const BENEFICIOS = [
+  ['Un recibo más bajo', 'La energía que genera su techo es energía que deja de comprarle a CFE.'],
+  ['Se paga con su propio ahorro', 'De contado o financiado; calculamos la opción en la que la mensualidad se cubre con lo que deja de pagar de luz.'],
+  ['Beneficio fiscal', 'La inversión es deducible y el IVA acreditable. Su contador lo confirma para su empresa.'],
+  ['Un costo de energía estable', 'Su planta produce durante décadas, sin depender de los ajustes de tarifa.']
+];
+
+function pintar() {
+  const app = document.getElementById('app');
+  if (!SEC || !SECTORES[SEC]) { pintarIndice(app); return; }
+  const S = SECTORES[SEC];
+  document.title = `Energía solar para ${S.n.toLowerCase()} — SOLART`;
+  const propios = S.casos && S.casos.length;
+  const casos = propios ? S.casos : SECTORES.general.casos;
+  app.innerHTML = `<div class="hoja">
+    <div class="hero"><div class="foto"></div><div class="velo"></div>
+      <div class="top"><img class="logo" src="logo-color.png" alt="SOLART"><span class="web">www.solart.mx</span></div>
+      <div class="sector">${esc(S.n)}</div>
+      <h1>${esc(S.tag)}</h1>
+      <p>Convierta su techo en una planta de energía y deje de depender del recibo de CFE.</p>
+      <div class="usos">${(S.usos || []).map(u => `<span>${esc(u)}</span>`).join('')}</div>
+    </div>
+    <div class="cuerpo">
+      <div class="dos">
+        <div><div class="tit">Lo que hoy le cuesta</div><ul class="lista">${S.dolores.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div><div class="tit">Lo que cambia con SOLART</div><ul class="lista ok">${BENEFICIOS.map(b => `<li><b>${b[0]}.</b> ${b[1]}</li>`).join('')}</ul></div>
+      </div>
+      <div>
+        <div class="tit">${propios ? 'Propuestas reales en su sector' : 'Propuestas reales para empresas como la suya'}</div>
+        <div class="casos">${casos.slice(0, 3).map(c => `<div class="caso">
+          <div class="k">Planta de ${c[0].toLocaleString('es-MX')} kWp</div>
+          <div class="v">${c[2].toFixed(1)} <small>años para recuperar la inversión</small></div>
+          <div class="d">Genera <b>${c[1] >= 100 ? 'toda' : 'el ' + c[1] + '% de'}</b> la energía que consume la empresa.</div></div>`).join('')}</div>
+        <div class="nota">Cifras de propuestas elaboradas por SOLART para empresas reales, sin nombre por confidencialidad. Cada resultado depende del consumo, la tarifa y el techo disponible.</div>
+      </div>
+      <div>
+        <div class="tit">Así de sencillo</div>
+        <div class="pasos">
+          <div><b>Envíenos su recibo</b><span>Con un recibo de CFE basta para empezar.</span></div>
+          <div><b>Reciba su propuesta</b><span>Con sus números: ahorro, inversión y tiempo de retorno.</span></div>
+          <div><b>Visita técnica</b><span>Revisamos su techo y su instalación eléctrica.</span></div>
+          <div><b>Instalación y arranque</b><span>Instalamos y gestionamos la interconexión con CFE.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cta">
+      <div>
+        <h3>¿Cuánto puede ahorrar su empresa?</h3>
+        <p>Pida su propuesta sin costo. <span class="solo-papel">Escríbanos por WhatsApp y envíe una foto de su recibo de CFE.</span></p>
+        <div class="form">
+          <input id="f-emp" placeholder="Nombre de su empresa" autocomplete="organization">
+          <input id="f-cd" placeholder="Ciudad" autocomplete="address-level2">
+          <select id="f-rec"><option value="">¿Cuánto paga de luz al mes?</option><option>Menos de $50,000</option><option>$50,000 a $150,000</option><option>$150,000 a $500,000</option><option>Más de $500,000</option></select>
+          <input id="f-nom" placeholder="Su nombre" autocomplete="name">
+        </div>
+      </div>
+      <div class="der">
+        <button class="btn-wa" onclick="pedir()">💬 Pedir mi propuesta</button>
+        <div class="contacto">${ASESOR ? esc(ASESOR) + ' · asesor SOLART' : 'WhatsApp SOLART'}<b>${fTel(TEL)}</b>www.solart.mx</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pintarIndice(app) {
+  app.innerHTML = `<div class="indice"><h1>One pagers por sector</h1><p>Elige el sector del prospecto. Cada one pager se puede mandar como liga o guardar en PDF.</p>
+    <div class="grid-sec">${Object.keys(SECTORES).map(k => `<a href="?s=${k}${q.get('a') ? '&a=' + encodeURIComponent(q.get('a')) : ''}${q.get('t') ? '&t=' + encodeURIComponent(q.get('t')) : ''}"><b>${esc(SECTORES[k].n)}</b><span>${esc(SECTORES[k].tag)}</span></a>`).join('')}</div></div>`;
+}
+
+// El formulario no guarda nada: arma el mensaje y abre WhatsApp con el asesor.
+function pedir() {
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const S = SECTORES[SEC];
+  let m = `Hola${ASESOR ? ' ' + ASESOR.split(' ')[0] : ''}, quiero una propuesta de energía solar`;
+  if (g('f-emp')) m += ` para ${g('f-emp')}`;
+  m += ` (${S.n.toLowerCase()})`;
+  if (g('f-cd')) m += ` en ${g('f-cd')}`;
+  m += '.';
+  if (g('f-rec')) m += ` Pagamos de luz: ${g('f-rec').toLowerCase()} al mes.`;
+  if (g('f-nom')) m += ` Soy ${g('f-nom')}.`;
+  const n = TEL.length === 10 ? '52' + TEL : TEL;
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, '_blank');
+}
+
+// ── Barra del equipo (solo con sesión de la app en este navegador) ─────
+let YO = null;
+try { YO = JSON.parse(localStorage.getItem('solart_user') || 'null'); } catch (e) {}
+function ligaMia() {
+  const t = (localStorage.getItem('solart_tel') || '').replace(/\D/g, '').slice(-10);
+  const p = new URLSearchParams();
+  if (SEC && SECTORES[SEC]) p.set('s', SEC);
+  if (YO?.nombre) p.set('a', YO.nombre);
+  if (t.length === 10) p.set('t', t);
+  return location.origin + location.pathname + '?' + p.toString();
+}
+function guardarTel(v) { localStorage.setItem('solart_tel', v.replace(/\D/g, '').slice(-10)); }
+function cambiarSector(k) { location.search = '?s=' + k; }
+function aviso(t) { const e = document.getElementById('b-msg'); e.textContent = t; setTimeout(() => e.textContent = '', 4000); }
+function copiarLiga() {
+  const l = ligaMia();
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(l).then(() => aviso('✓ Liga copiada'), () => prompt('Copia la liga:', l));
+  else prompt('Copia la liga:', l);
+}
+function mandarWhats() {
+  const S = SECTORES[SEC] || SECTORES.general;
+  window.open('https://wa.me/?text=' + encodeURIComponent(`Le comparto cómo ayuda SOLART a empresas de ${S.n.toLowerCase()} a bajar su recibo de luz: ${ligaMia()}`), '_blank');
+}
+if (YO && YO.id && !q.get('a') && !q.get('t')) {
+  document.getElementById('barra').classList.add('on');
+  const sel = document.getElementById('b-sector');
+  sel.innerHTML = '<option value="">Elegir sector…</option>' + Object.keys(SECTORES).map(k => `<option value="${k}" ${k === SEC ? 'selected' : ''}>${esc(SECTORES[k].n)}</option>`).join('');
+  document.getElementById('b-tel').value = localStorage.getItem('solart_tel') || '';
+}
+pintar();
+</script>
+</body>
+</html>
