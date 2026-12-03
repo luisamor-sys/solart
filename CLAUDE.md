@@ -316,3 +316,21 @@ Lee `GUIA-DANI.md`: instalación, clonado fuera de OneDrive, flujo de publicaci�
 - Vendedores nuevos (12-nov-2026): Alejandro García (id 434, alejandro.garcia@solart.mx) y Christian Chávez (id 436,
   christian.chavez@solart.mx), departamento comercial (3), PIN 1234 en la app. Ojo: "christian" en `solart.py` ahora es
   Christian Chávez; Christian González (44) está inactivo.
+
+
+## Presentación web para el cliente (`presentacion.html`, dic-2026)
+
+Presentación de 10 láminas (16:9 en pantalla, apilada en celular, una lámina por hoja al imprimir/PDF) que el
+vendedor genera desde `front-propuesta.html` después de calcular: panel "🎬 Presentación web para el cliente"
+(abrir, copiar liga, enviar por WhatsApp). No consulta Bitrix ni pide usuario: todos los datos viajan en la liga,
+`presentacion.html#p=z.<JSON comprimido deflate-raw en base64url>` (`j.` = sin comprimir). El JSON lo arma
+`prepararPresentacion()` a partir de `RES` (salida de `MotorSolar.cotizarProyecto`), el sector elegido y el
+vendedor en sesión (teléfono vía `user.get`).
+
+- Mensajes por sector en `SECTORES` (título de portada, 3 dolores y frase de impacto): plasticos, alimentos,
+  automotriz, manufactura, logistica, agro, hotel, club, salud, educacion, comercio, general. El cotizador
+  sugiere el sector por el nombre del cliente (`detectarSector`) y el vendedor lo puede cambiar.
+- Interactivo: forma de pago (contado / 3, 4, 5 años sin enganche / 4 años con enganche) y alza anual de CFE
+  (0–10 %, default 5 %) con o sin beneficio fiscal; la proyección a 25 años degrada 0.5 %/año.
+- Los números son los del motor; la presentación no recalcula precio ni ahorro. Si cambia el motor, basta
+  regenerar la liga.
