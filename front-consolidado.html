@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="acceso.js?v=1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base de datos comercial — SOLART</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  body { background:#f1f5f9; color:#111827; padding:18px 14px 60px; }
+  .wrap { max-width:1200px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  h1 { font-size:20px; font-weight:900; }
+  .sub { font-size:12px; color:#6b7280; }
+  .volver { background:#f3f4f6; border:1px solid #e5e7eb; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; color:#374151; text-decoration:none; }
+  .controles { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+  .controles input, .controles select { border:1.5px solid #e5e7eb; border-radius:10px; padding:9px 12px; font-size:13px; background:#fff; }
+  .controles input { flex:1; min-width:200px; }
+  .btn-rifa { background:linear-gradient(100deg,#d8ae3f,#c99a2e); color:#1a1a2e; border:none; border-radius:10px; padding:10px 18px; font-size:14px; font-weight:900; cursor:pointer; }
+  .chips-o { display:flex; gap:6px; }
+  .chip-o { border:1.5px solid #e5e7eb; background:#fff; border-radius:20px; padding:7px 12px; font-size:12px; font-weight:700; color:#6b7280; cursor:pointer; }
+  .chip-o.on { border-color:#006099; background:#eef6fb; color:#006099; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  th { background:#006099; color:#fff; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; padding:9px 8px; text-align:left; white-space:nowrap; cursor:pointer; }
+  td { font-size:12px; padding:8px; border-bottom:1px solid #f3f4f6; vertical-align:top; }
+  tr:hover td { background:#f8fafc; cursor:pointer; }
+  .tag { font-size:9.5px; font-weight:800; border-radius:20px; padding:2px 8px; white-space:nowrap; }
+  .t-bx { background:#eef6fb; color:#006099; } .t-pd { background:#fef3c7; color:#92400e; } .t-md { background:#f3e8ff; color:#7c3aed; }
+  .t-od { background:#e0f2fe; color:#075985; }
+  .comp { font-weight:800; }
+  .c-alta { color:#15803d; } .c-media { color:#d97706; } .c-baja { color:#dc2626; }
+  .tabla-wrap { overflow-x:auto; border-radius:14px; }
+  .pag { display:flex; gap:8px; justify-content:center; margin-top:14px; align-items:center; font-size:12px; color:#6b7280; }
+  .pag button { border:1px solid #e5e7eb; background:#fff; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+  /* modal */
+  .ov { display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:100; align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; }
+  .modal { background:#fff; border-radius:16px; max-width:640px; width:100%; padding:18px 20px; }
+  .m-tit { font-size:16px; font-weight:900; margin-bottom:2px; }
+  .m-cerrar { float:right; background:#f3f4f6; border:none; border-radius:8px; width:30px; height:30px; font-size:15px; cursor:pointer; }
+  .m-fila { display:flex; gap:8px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #f8fafc; }
+  .m-fila b { width:170px; color:#6b7280; flex-shrink:0; }
+  /* rifa */
+  .slot { text-align:center; padding:10px 0; }
+  .carrete { background:#0f172a; border-radius:14px; height:64px; overflow:hidden; position:relative; margin:12px auto; max-width:520px; border:3px solid #d8ae3f; }
+  .cinta { position:absolute; left:0; right:0; transition:top 3.2s cubic-bezier(.15,.85,.25,1); }
+  .cinta div { height:64px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; font-weight:900; padding:0 14px; white-space:nowrap; overflow:hidden; }
+  @media print { .no-print { display:none !important; } }
+  .fila-filtros td { padding: 4px 6px; background: #f8fafc; }
+  .col-f { width: 100%; min-width: 54px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px 6px; font-size: 11px; box-sizing: border-box; }
+  .flecha { font-size: 9px; }
+  .cuerpo-flex { display:flex; gap:14px; align-items:flex-start; }
+  #lateral { width:225px; flex-shrink:0; background:#fff; border:1.5px solid #e5e7eb; border-radius:14px; padding:6px 12px 12px; position:sticky; top:10px; max-height:92vh; overflow-y:auto; }
+  #lateral details { border-bottom:1px solid #f3f4f6; padding:8px 0; }
+  #lateral details:last-child { border-bottom:none; }
+  #lateral summary { font-size:12.5px; font-weight:800; color:#111827; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  #lateral summary::after { content:'▾'; color:#9ca3af; font-size:10px; }
+  #lateral details[open] summary::after { content:'▴'; }
+  .fop { display:flex; align-items:center; gap:7px; padding:4px 0; font-size:12px; color:#374151; cursor:pointer; }
+  .fop input { accent-color:#006099; }
+  .fop .cnt { margin-left:auto; font-size:11px; color:#9ca3af; font-weight:700; }
+  .fop.off { opacity:.45; }
+  .rango { display:flex; gap:6px; margin-top:6px; }
+  .rango input { width:50%; border:1px solid #e5e7eb; border-radius:8px; padding:5px 7px; font-size:11.5px; box-sizing:border-box; }
+  .btn-limpiar { width:100%; margin-top:10px; background:#f3f4f6; border:1px solid #e5e7eb; border-radius:8px; padding:7px; font-size:11.5px; font-weight:800; color:#374151; cursor:pointer; }
+  @media (max-width:860px) { .cuerpo-flex { flex-direction:column; } #lateral { width:100%; position:static; max-height:none; box-sizing:border-box; } }
+  .sub-prio { margin: 2px 0 8px 9px; padding: 4px 0 4px 12px; border-left: 2px solid #fcd34d; }
+  .sub-prio .sub-tit { font-size: 10px; font-weight: 800; color: #b45309; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+  .sub-prio .fop { font-size: 11.5px; padding: 3px 0; }
+  #lateral details.mas-f { border-bottom: none; padding: 2px 0 0; }
+  #lateral details.mas-f > summary { font-size: 11px; font-weight: 700; color: #9ca3af; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>🗃️ Base de datos comercial de SOLART <span style="font-size:14px;font-weight:700;color:#6b7280">(potenciales clientes)</span></h1>
+      <div class="sub" id="sub-info">Cargando…</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a href="front-panorama.html" style="background:#0b1b2b;color:#f5c042;border:none;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;text-decoration:none">🥧 Panorama</a>
+      <button onclick="vistaVendedores()" style="background:#006099;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;cursor:pointer">👥 Detalle por vendedor</button>
+      <button id="btn-dup" onclick="vistaDuplicados()" style="background:#7c2d12;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;cursor:pointer;display:none">🔍 Posibles duplicados</button>
+      <button class="btn-rifa" onclick="abrirRifa()">🎰 Rifa de proyectos</button>
+      <a class="volver" href="front-ingenieria.html">← Volver al panel</a>
+    </div>
+  </div>
+  <div class="controles">
+    <input id="buscar" placeholder="Buscar empresa, proyecto o contacto…" oninput="pinta(1)">
+    <select id="f-orden" onchange="pinta(1)">
+      <option value="prioridad">Orden: prioridad</option>
+      <option value="seleccion">⭐ Orden: selección de leads</option>
+      <option value="completitud">Más completos</option>
+      <option value="usd">Mayor valor USD</option>
+      <option value="reciente">Contacto más reciente</option>
+    </select>
+  </div>
+  <div id="totales" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0"></div>
+  <div class="cuerpo-flex">
+  <aside id="lateral"></aside>
+  <div style="flex:1;min-width:0">
+  <div class="tabla-wrap">
+    <table>
+      <thead><tr>
+        <th onclick="sortCol('origen')" style="cursor:pointer">Origen <span class="flecha" data-c="origen"></span></th>
+        <th onclick="sortCol('empresa')" style="cursor:pointer">Empresa <span class="flecha" data-c="empresa"></span></th>
+        <th onclick="sortCol('proyecto')" style="cursor:pointer">Proyecto <span class="flecha" data-c="proyecto"></span></th>
+        <th onclick="sortCol('contacto')" style="cursor:pointer">Contacto <span class="flecha" data-c="contacto"></span></th>
+        <th onclick="sortCol('kwp')" style="cursor:pointer">kWp <span class="flecha" data-c="kwp"></span></th>
+        <th onclick="sortCol('precio')" style="cursor:pointer">Precio <span class="flecha" data-c="precio"></span></th>
+        <th onclick="sortCol('precioUSD')" style="cursor:pointer">USD <span class="flecha" data-c="precioUSD"></span></th>
+        <th onclick="sortCol('retorno')" style="cursor:pointer">Retorno <span class="flecha" data-c="retorno"></span></th>
+        <th onclick="sortCol('energia')" style="cursor:pointer">% Energía <span class="flecha" data-c="energia"></span></th>
+        <th onclick="sortCol('ultContacto')" style="cursor:pointer">Últ. contacto <span class="flecha" data-c="ultContacto"></span></th>
+        <th onclick="sortCol('dueno')" style="cursor:pointer">Vendedor <span class="flecha" data-c="dueno"></span></th>
+        <th onclick="sortCol('estado')" style="cursor:pointer">Estado <span class="flecha" data-c="estado"></span></th>
+        <th onclick="sortCol('completitud')" style="cursor:pointer">Datos <span class="flecha" data-c="completitud"></span></th>
+        <th style="background:#faf5ff;color:#6b21a8">kWp Monday</th>
+        <th style="background:#faf5ff;color:#6b21a8">% en. Monday</th>
+        <th style="background:#faf5ff;color:#6b21a8">USD Monday</th>
+        <th style="background:#ecfeff;color:#0e7490">kWp OneDrive</th>
+        <th style="background:#ecfeff;color:#0e7490">% en. OneDrive</th>
+        <th style="background:#ecfeff;color:#0e7490">USD OneDrive</th>
+      </tr>
+      <tr class="fila-filtros">
+        <td></td>
+        <td><input class="col-f" oninput="setColF('empresa',this.value)" placeholder="filtrar…"></td>
+        <td><input class="col-f" oninput="setColF('proyecto',this.value)" placeholder="filtrar…"></td>
+        <td><input class="col-f" oninput="setColF('contacto',this.value)" placeholder="filtrar…"></td>
+        <td><input class="col-f" type="number" oninput="setColF('kwp',this.value)" placeholder="mín"></td>
+        <td><input class="col-f" type="number" oninput="setColF('precio',this.value)" placeholder="mín"></td>
+        <td><input class="col-f" type="number" oninput="setColF('precioUSD',this.value)" placeholder="mín"></td>
+        <td><input class="col-f" type="number" oninput="setColF('retorno',this.value)" placeholder="máx"></td>
+        <td><input class="col-f" type="number" oninput="setColF('energia',this.value)" placeholder="mín"></td>
+        <td><input class="col-f" oninput="setColF('ultContacto',this.value)" placeholder="ej. 2026"></td>
+        <td><input class="col-f" oninput="setColF('dueno',this.value)" placeholder="filtrar…"></td>
+        <td></td>
+        <td><input class="col-f" type="number" oninput="setColF('completitud',this.value)" placeholder="mín"></td>
+        <td colspan="3" style="background:#faf5ff;font-size:10px;color:#6b21a8;font-weight:700;text-align:center">lo que decía Monday</td>
+        <td colspan="3" style="background:#ecfeff;font-size:10px;color:#0e7490;font-weight:700;text-align:center">lo que dice la propuesta en OneDrive</td>
+      </tr></thead>
+      <tbody id="cuerpo"></tbody>
+    </table>
+  </div>
+  <div class="pag" id="pag"></div>
+  </div>
+  </div>
+</div>
+
+<!-- modal detalle -->
+<div class="ov" id="ov-det" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" id="m-det"></div>
+</div>
+
+<!-- modal rifa -->
+<div class="ov" id="ov-rifa" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <button class="m-cerrar" onclick="document.getElementById('ov-rifa').style.display='none'">✕</button>
+    <div class="m-tit">🎰 Rifa de proyectos</div>
+    <div style="font-size:12px;color:#6b7280;margin-bottom:12px">Proyectos abiertos del histórico que hoy no tiene nadie. Gira, y el que salga se asigna al vendedor: se crea en Bitrix a su nombre con todos los datos.</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:12px;font-weight:800">Vendedor:</label>
+      <select id="rifa-vend" style="flex:1;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px;font-size:13px"></select>
+      <button class="btn-rifa" id="btn-girar" onclick="girar()">🎰 GIRAR</button>
+    </div>
+    <div class="slot">
+      <div class="carrete"><div class="cinta" id="cinta"><div>— gira para descubrir tu proyecto —</div></div></div>
+      <div id="rifa-res" style="display:none">
+        <div id="rifa-info" style="font-size:12.5px;color:#374151;background:#f8fafc;border-radius:12px;padding:10px 14px;text-align:left;margin-bottom:10px"></div>
+        <button id="btn-asignar" onclick="asignar()" style="background:#15803d;color:#fff;border:none;border-radius:10px;padding:11px 22px;font-size:14px;font-weight:900;cursor:pointer">✅ Asignarlo — crear en Bitrix</button>
+        <button onclick="girar()" style="background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;border-radius:10px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer">↻ Girar de nuevo</button>
+      </div>
+    </div>
+    <div id="rifa-msg" style="font-size:12px;text-align:center;margin-top:6px"></div>
+  </div>
+</div>
+
+<script>
+  const WEBHOOK = 'https://bx.interno/7d1f8783/';
+  const VENDEDORES = [
+    { id: 44, n: 'Christian González' }, { id: 48, n: 'Samuel Capuano' },
+    { id: 296, n: 'Alberto Atilano Taylor' }, { id: 356, n: 'Moises Jimenez' },
+    { id: 8, n: 'Daniel González' }, { id: 434, n: 'Alejandro García' }, { id: 436, n: 'Christian Chávez' },
+  ];
+  let DATA = [], pagina = 1, seleccionRifa = null;
+  // Filtros laterales (multi-selección estilo buscador de vuelos)
+  const F = { origen: new Set(), estado: new Set(), esp: new Set(), dueno: new Set(), pipeline: new Set(), etapa: new Set(), tipo: new Set(), usdMin:'', usdMax:'', kwMin:'', kwMax:'', enMin:'', compMin:'' };
+  const POR_PAG = 60;
+  const fUSD = n => n ? '$' + Math.round(n).toLocaleString('es-MX') : '—';
+  const asignados = new Set(JSON.parse(localStorage.getItem('rifa_asignados') || '[]'));
+
+  // Engancha a cada registro del CRM el detalle extraído de OneDrive (propuestas
+  // en PowerPoint y hojas de cálculo) usando el id del CRM, que es cruce exacto.
+  // Los clientes que SOLO existen en las propuestas entran como filas nuevas.
+  function enlazarOneDrive(uni) {
+    const porId = new Map();
+    // El consolidado trae ficha de TODOS los clientes, también de los que no
+    // tienen nada en OneDrive: solo interesan los que sí traen material.
+    (uni.clientes || []).forEach(c => {
+      if (c.idCRM && (c.nPropuestas > 0 || c.excel || c.carpeta)) porId.set(c.idCRM, c);
+    });
+    let enganchados = 0, pendientes = 0;
+    // Las columnas principales muestran SOLO lo que hay en el CRM; lo de OneDrive va en sus
+    // propias columnas, para que las diferencias se vean. No se rellena ningún hueco.
+    const colgar = (r, c) => { r.od = c; r.odRelleno = {}; };
+    DATA.forEach(r => {
+      const c = porId.get(r.id);
+      if (!c) return;
+      colgar(r, c); enganchados++;
+      if (c.pendienteDescarga) pendientes++;
+    });
+    // Si el material quedó en un registro repetido (Pipedrive ya existente en Bitrix), que se vea en la fila de Bitrix
+    const claveEmp = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/\b(s\.?a\.?p\.?i\.?|s\.?a\.?|de\s+c\.?v\.?|s\.?\s*de\s*r\.?l\.?|s\.?c\.?|sapi|cv|srl)\b/g, ' ')
+      .replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const bitrixPorClave = new Map();
+    DATA.filter(r => r.origen === 'bitrix').forEach(r => {
+      [r.empresa, r.proyecto].forEach(x => { const k = claveEmp(x); if (k.length >= 3 && !bitrixPorClave.has(k)) bitrixPorClave.set(k, r); });
+    });
+    let traspasados = 0;
+    DATA.filter(r => r.od && r.origen !== 'bitrix' && r.enBitrix).forEach(r => {
+      const gemelo = bitrixPorClave.get(claveEmp(r.empresa)) || bitrixPorClave.get(claveEmp(r.proyecto));
+      if (gemelo && !gemelo.od) { colgar(gemelo, r.od); gemelo.odViaRepetido = r.id; traspasados++; }
+    });
+    if (traspasados) console.info('[onedrive] material traspasado a su fila de Bitrix:', traspasados);
+    const CAMPOS_OD = ['kwp','pctEnergia','precioUSD','precioMXN','retornoAnios','ahorroAnual','tarifa','ubicacion','ultimaFecha','rpu'];
+    let huerfanos = 0;
+    (uni.clientes || []).filter(c => !c.idCRM && (c.nPropuestas > 0 || c.excel || c.carpeta)).forEach(c => {
+      huerfanos++;
+      if (c.pendienteDescarga) pendientes++;
+      DATA.push({
+        id: 'OD-' + huerfanos, origen: 'onedrive', bitrixId: null,
+        empresa: c.cliente, proyecto: c.cliente, contacto: null, tel: null, email: null,
+        descripcion: c.situacion || null,
+        kwp: c.kwp || null, precio: c.precioMXN || null, moneda: 'MXN',
+        precioUSD: c.precioUSD || null, retorno: c.retornoAnios || null,
+        energia: c.pctEnergia != null ? String(c.pctEnergia) : null,
+        ultContacto: c.ultimaFecha || null, estado: 'abierto', dueno: '',
+        pipeline: 'Propuestas OneDrive', etapa: null, enBitrix: false, od: c,
+        completitud: CAMPOS_OD.filter(k => c[k]).length
+      });
+    });
+    return { enganchados, huerfanos, pendientes };
+  }
+
+  Promise.all([
+    fetch('consolidado.json?v=' + Date.now()).then(r => r.json()),
+    // Si todavía no se ha generado, la página sigue funcionando sin él
+    fetch('consolidado-unico.json?v=' + Date.now()).then(r => r.json()).catch(() => null)
+  ]).then(([d, uni]) => {
+    DATA = d.registros;
+    const od = uni ? enlazarOneDrive(uni) : { enganchados: 0, huerfanos: 0, pendientes: 0 };
+    const nBx = DATA.filter(r => r.origen === 'bitrix').length;
+    const nDup = DATA.filter(esDuplicado).length;
+    const nPd = DATA.filter(r => r.origen === 'pipedrive').length - nDup;
+    const nMdy = DATA.filter(r => r.origen === 'monday').length;
+    const nComp = DATA.filter(r => r.monday && r.origen !== 'monday').length;
+    document.getElementById('sub-info').textContent =
+      `${(DATA.length - nDup).toLocaleString()} clientes distintos · Bitrix ${nBx} · Pipedrive ${nPd} · Monday ${nMdy}` +
+      (nDup ? ` · ${nDup} repetidos (se cuentan una vez)` : '') +
+      (nComp ? ` · ${nComp} con ficha de Monday para comparar` : '') +
+      (od.enganchados ? ` · 📁 ${od.enganchados} con material en OneDrive` : '') +
+      (od.huerfanos ? ` · 🆕 ${od.huerfanos} con propuesta pero sin registro en el CRM` : '') +
+      (od.pendientes ? ` · ⏳ ${od.pendientes} con carpeta en la nube sin descargar (ficha parcial)` : '') +
+      ` · actualizado ${d.generado.replace('T',' ').substring(0,16)}`;
+    document.getElementById('rifa-vend').innerHTML = VENDEDORES.map(v => `<option value="${v.id}">${v.n}</option>`).join('');
+    renderLateral();
+    pinta(1);
+  });
+
+  window.togF = (grupo, val, on) => { on ? F[grupo].add(val) : F[grupo].delete(val); if (grupo === 'esp' && val === 'sel' && on) document.getElementById('f-orden').value = 'seleccion'; pinta(1); };
+  window.filtrarVend = txt => {
+    const q = String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    let visibles = 0;
+    document.querySelectorAll('#lista-vend .fop').forEach(l => {
+      const n = l.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const marcado = l.querySelector('input').checked;
+      const ok = !q || n.indexOf(q) >= 0 || marcado;
+      l.style.display = ok ? '' : 'none';
+      if (ok) visibles++;
+    });
+    const vacio = document.getElementById('vend-vacio');
+    if (vacio) vacio.style.display = visibles ? 'none' : 'block';
+  };
+  window.setRango = (campo, val) => { F[campo] = val; pinta(1); };
+  window.limpiarF = () => {
+    ['origen','estado','esp','dueno','pipeline','etapa','tipo'].forEach(g => F[g].clear());
+    ['usdMin','usdMax','kwMin','kwMax','enMin','compMin'].forEach(c => F[c] = '');
+    document.querySelectorAll('#lateral input[type=checkbox]').forEach(c => c.checked = false);
+    document.querySelectorAll('#lateral input[type=number]').forEach(c => c.value = '');
+    const bv = document.getElementById('busca-vend');
+    if (bv) { bv.value = ''; filtrarVend(''); }
+    pinta(1);
+  };
+  const ESPECIALES = [ ['sel','⭐ Selección de leads (híbrido)'], ['prio','🎯 Prioridad (150+ kWp y 50%+)'], ['prio_cp','🟢 Completas (con precio)'], ['prio_sp','🟡 Falta precio'], ['prio_se','🔵 Falta % de energía'], ['prio_sc','🔴 Falta contacto'], ['prio_od','📁 Con datos en OneDrive'], ['dudoso','⚠️ Dato dudoso'],
+    ['conprop','📁 Con propuesta descargada'], ['sincrm','🆕 Propuesta sin registro en CRM'], ['pendiente','⏳ Carpeta sin descargar'],
+    ['conmdy','🟣 Tiene ficha en Monday'], ['nocuadra','⚖️ No cuadra con Monday'], ['nocuadraod','⚖️ No cuadra con OneDrive'], ['enbx','🔁 Repetidos con Bitrix'] ];
+  // "Con propuesta" = hay material ya descargado (PDF de propuesta u hoja de cálculo).
+  // Una carpeta que solo existe en la nube va aparte, en "Carpeta sin descargar".
+  const tieneProp = r => !!(r.od && (r.od.nPropuestas > 0 || r.od.excel));
+  const cumpleEsp = (r, e) => e === 'sel' ? esSeleccion(r) : e === 'prio' ? esPrio(r)
+    : e === 'prio_cp' ? clasePrio(r) === 'conprecio' : e === 'prio_sp' ? clasePrio(r) === 'sinprecio' : e === 'prio_se' ? clasePrio(r) === 'sinenergia' : e === 'prio_sc' ? clasePrio(r) === 'sincontacto' : e === 'prio_od' ? esPrio(r) && odTieneDatos(r)
+    : e === 'dudoso' ? sospechoso(r)
+    : e === 'conprop' ? tieneProp(r) : e === 'sincrm' ? r.origen === 'onedrive'
+    : e === 'pendiente' ? !!(r.od && r.od.pendienteDescarga)
+    : e === 'conmdy' ? !!r.monday : e === 'nocuadra' ? noCuadra(r) : e === 'nocuadraod' ? noCuadraOD(r) : esDuplicado(r);
+  // Aplica todos los filtros laterales, con opción de saltarse un grupo (para los conteos por opción)
+  function pasaF(r, saltar) {
+    if (saltar !== 'origen' && F.origen.size && !F.origen.has(r.origen)) return false;
+    if (saltar !== 'estado' && F.estado.size && !F.estado.has(r.estado)) return false;
+    if (saltar !== 'esp' && F.esp.size && !(() => { const sel = [...F.esp], subs = sel.filter(e => e.startsWith('prio_') && e !== 'prio_od'), otros = sel.filter(e => !e.startsWith('prio_') || e === 'prio_od');
+      return otros.every(e => cumpleEsp(r, e)) && (!subs.length || subs.some(e => cumpleEsp(r, e))); })()) return false;
+    if (saltar !== 'dueno' && F.dueno.size && !F.dueno.has(r.dueno || 'Sin vendedor')) return false;
+    if (saltar !== 'tipo' && F.tipo.size && !(r.tipo || ['Sin tipo']).some(t => F.tipo.has(t)) && !(F.tipo.has('Sin tipo') && !(r.tipo || []).length)) return false;
+    if (saltar !== 'pipeline' && F.pipeline.size && !F.pipeline.has((r.pipeline || 'Sin embudo').replace(/'/g, ''))) return false;
+    if (saltar !== 'etapa' && F.etapa.size && !F.etapa.has((r.etapa || 'Sin etapa').replace(/'/g, ''))) return false;
+    const usd = parseFloat(r.precioUSD) || 0, kw = parseFloat(r.kwp) || 0, en = parseFloat(r.energia) || 0;
+    if (F.usdMin !== '' && usd < parseFloat(F.usdMin)) return false;
+    if (F.usdMax !== '' && usd > parseFloat(F.usdMax)) return false;
+    if (F.kwMin !== '' && kw < parseFloat(F.kwMin)) return false;
+    if (F.kwMax !== '' && kw > parseFloat(F.kwMax)) return false;
+    if (F.enMin !== '' && en < parseFloat(F.enMin)) return false;
+    if (F.compMin !== '' && (r.completitud || 0) < parseFloat(F.compMin)) return false;
+    return true;
+  }
+  // ── Comparativo con Monday (allá solo se hacían propuestas) ──
+  const difiere = (a, b) => {
+    a = parseFloat(a) || 0; b = parseFloat(b) || 0;
+    return a > 0 && b > 0 && Math.abs(a - b) / Math.max(a, b) > 0.10;
+  };
+  const noCuadra = r => {
+    const m = r.monday; if (!m || r.origen === 'monday') return false;
+    return difiere(m.kwp, r.kwp) || difiere(m.precioUSD, r.precioUSD) || difiere(m.energia, r.energia);
+  };
+  function celdasMonday(r) {
+    const m = r.monday;
+    if (!m) return '<td colspan="3" style="background:#fafafa;color:#d1d5db;font-size:10.5px;text-align:center">sin ficha en Monday</td>';
+    const cel = (val, actual, fmt) => {
+      if (val == null || val === '') return '<td style="background:#faf5ff;color:#d1d5db">—</td>';
+      const mal = difiere(val, actual);
+      return '<td class="num" style="background:#faf5ff;font-weight:' + (mal ? '800' : '600') +
+        ';color:' + (mal ? '#dc2626' : '#6b21a8') + '">' + fmt(val) + (mal ? ' ⚠️' : '') + '</td>';
+    };
+    return cel(m.kwp, r.kwp, x => Math.round(x).toLocaleString('es-MX')) +
+           cel(m.energia, r.energia, x => Math.round(x) + '%') +
+           cel(m.precioUSD, r.precioUSD, x => '$' + Math.round(x).toLocaleString('es-MX'));
+  }
+
+  // ── Comparativo con OneDrive (lo que dicen las propuestas vs lo capturado en el CRM) ──
+  // Si el dato del CRM se rellenó desde OneDrive, no hay con qué comparar: se muestra como "sin dato en CRM".
+  const baseOD = (r, campo) => r[campo];
+  // OJO: los campos sueltos del archivo de OneDrive (od.kwp, od.precioUSD…) traen copiado el valor del CRM.
+  // Lo que de verdad dice OneDrive está en od.propuestas[] (leído de cada infografía) y, si la carpeta
+  // no se ha descargado, en od.carpeta (kW que dice el nombre de la subcarpeta).
+  function odDatos(r) {
+    const c = r.od; if (!c) return null;
+    const props = (c.propuestas || []).filter(p => p && (p.kwp || p.precioUSD || p.pctEnergia));
+    if (props.length) {
+      const orden = props.slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      // Un cliente puede tener varios SITIOS (subcarpetas "01_CLUB / Propuesta…", "02_Carcamo / …"):
+      // el CRM suele traer el total, así que se compara contra la suma de la última propuesta de cada sitio.
+      const sitioDe = p => { const k = String(p.carpeta || ''); return k.includes(' / ') ? k.split(' / ')[0].trim() : ''; };
+      const porSitio = new Map();
+      orden.forEach(p => { const st = sitioDe(p); if (st && !porSitio.has(st)) porSitio.set(st, p); });
+      const sitios = [...porSitio.values()].filter(p => p.precioUSD).map(p => {
+        if (p.kwp != null) return p;
+        const q = orden.find(x => sitioDe(x) === sitioDe(p) && x.kwp != null);
+        return q ? { ...p, kwp: q.kwp } : p;
+      });
+      if (porSitio.size >= 2 && sitios.length >= 2) {
+        const sum = k => sitios.every(p => p[k] != null) ? sitios.reduce((t, p) => t + (+p[k] || 0), 0) : null;
+        const ens = sitios.map(p => p.pctEnergia).filter(x => x != null);
+        return { fuente: 'suma', n: props.length, sitios: sitios.map(p => ({ sitio: sitioDe(p), fecha: p.fecha, usd: p.precioUSD, kwp: p.kwp })),
+          archivo: sitios.map(sitioDe).join(' + '), fecha: sitios[0].fecha,
+          kwp: sum('kwp'), pctEnergia: ens.length && ens.every(x => x === ens[0]) ? ens[0] : null,
+          precioUSD: sum('precioUSD'), precioMXN: sum('precioMXN'), retornoAnios: null,
+          ahorroAnual: sum('ahorroAnual'), tarifa: sitios[0].tarifa, tipoCambio: sitios[0].tipoCambio };
+      }
+      const p = orden[0];
+      // Si a la infografía más reciente no se le pudo leer el kW o el %, se toma de la anterior que sí lo traiga
+      // (o del nombre de la carpeta), y se deja dicho de dónde salió.
+      const respaldo = (k) => { const q = orden.find(x => x[k] != null && x[k] !== ''); return q ? { v: q[k], de: `de "${q.archivo || ''}" (${q.fecha || 's/f'})` } : null; };
+      const notas = [];
+      let kwp = p.kwp, pct = p.pctEnergia;
+      if (kwp == null) { const rk = respaldo('kwp'); if (rk) { kwp = rk.v; notas.push('kW ' + rk.de); } else if (c.carpeta && c.carpeta.kwp) { kwp = c.carpeta.kwp; notas.push('kW del nombre de la carpeta'); } }
+      if (pct == null) { const re = respaldo('pctEnergia'); if (re) { pct = re.v; notas.push('% ' + re.de); } }
+      return { fuente: 'propuesta', n: props.length, archivo: p.archivo, fecha: p.fecha || p.fechaTexto, notas,
+        kwp, pctEnergia: pct, precioUSD: p.precioUSD, precioMXN: p.precioMXN,
+        retornoAnios: p.retornoAnios, ahorroAnual: p.ahorroAnual, tarifa: p.tarifa, tipoCambio: p.tipoCambio };
+    }
+    const k = c.carpeta;
+    if (k && (k.kwp || k.pctEnergia)) {
+      return { fuente: 'carpeta', n: k.nPropuestas || 0, archivo: k.nombre, fecha: k.ultimaFecha,
+        kwp: k.kwp, pctEnergia: k.pctEnergia, precioUSD: null, precioMXN: null, retornoAnios: null, ahorroAnual: null, tarifa: null };
+    }
+    return null;
+  }
+  const odTieneDatos = r => !!odDatos(r);
+  const noCuadraOD = r => {
+    if (!r.od || r.origen === 'onedrive') return false;
+    const d = odDatos(r); if (!d) return false;
+    return difiere(d.kwp, r.kwp) || difiere(d.precioUSD, r.precioUSD) ||
+           difiere(d.pctEnergia, r.energia) || difiere(d.retornoAnios, r.retorno);
+  };
+  function celdasOneDrive(r) {
+    const c = r.od, d = odDatos(r);
+    if (!c || r.origen === 'onedrive' || !d) return '<td colspan="3" style="background:#fafafa;color:#d1d5db;font-size:10.5px;text-align:center">' + (c && c.pendienteDescarga ? 'carpeta sin descargar' : 'sin propuesta en OneDrive') + '</td>';
+    const titulo = (d.fuente === 'suma' ? `Suma de la última propuesta de cada sitio: ${d.archivo}` : d.fuente === 'propuesta' ? `De la infografía ${d.archivo || ''} (${d.fecha || 's/f'})${d.n > 1 ? ' · la más reciente de ' + d.n : ''}` : `Del nombre de la subcarpeta "${d.archivo || ''}" (carpeta sin descargar)`) + (d.notas && d.notas.length ? ' · ' + d.notas.join(' · ') : '');
+    const cel = (val, actual, fmt) => {
+      if (val == null || val === '') return '<td style="background:#ecfeff;color:#d1d5db" title="' + titulo + '">—</td>';
+      const mal = difiere(val, actual);
+      return '<td class="num" title="' + titulo.replace(/"/g, '&quot;') + '" style="background:#ecfeff;font-weight:' + (mal ? '800' : '600') +
+        ';color:' + (mal ? '#dc2626' : '#0e7490') + '">' + fmt(val) + (mal ? ' ⚠️' : '') + (d.fuente === 'carpeta' ? ' <span style="font-size:9px;color:#9ca3af">📂</span>' : '') + '</td>';
+    };
+    return cel(d.kwp, r.kwp, x => Math.round(x).toLocaleString('es-MX')) +
+           cel(d.pctEnergia, r.energia, x => Math.round(x) + '%') +
+           cel(d.precioUSD, r.precioUSD, x => '$' + Math.round(x).toLocaleString('es-MX'));
+  }
+
+  // ── ⭐ Selección de leads (filtro híbrido): primero filtros eliminatorios, luego puntaje ponderado ──
+  const SEL_ETAPA = { '11_Firma de Contrato':1, '10_Generación y obtención de documentos para contrato':.95, 'Espera anticipo':.95, '9_SI VERBAL (Cierre)':.9,
+    'Revision financiera ERICK_V2':.85, '7_Propuesta Final (SI VERBAL)':.75, 'Propuesta financiera':.65, '6_Evaluación Interna':.6, '5_Propuesta Formal':.5,
+    '4_Visita Técnica':.4, '3_Se agendo/presento propuesta inicial':.3, '2_Propuesta Preliminar':.15, '1_Generación de propuesta':.08, '04_Contacto comercial inicial':.1,
+    'CONTRATO POR LLEGAR (CPLL)/CONTRATO FIRMADO':.85, 'PRESENTACIÓN DE PROPUESTA':.35, 'CONSTRUCCIÓN DE PROPUESTA':.2, 'SEGUIMIENTO':.15, 'CON DATOS':.1 };
+  const SEL_PESO = { etapa:.15, recencia:.20, valor:.20, retorno:.20, cobertura:.15, propuesta:.10 };
+  const diasSinContacto = r => { const t = Date.parse(String(r.ultContacto || '').slice(0, 10)); return isNaN(t) ? 9999 : Math.round((Date.now() - t) / 86400000); };
+  // Devuelve null si no pasa los filtros eliminatorios; si pasa, { score, partes, motivo }
+  function seleccionDe(r) {
+    if (r.estado !== 'abierto' || esDuplicado(r) || sospechoso(r)) return null;
+    const kw = parseFloat(r.kwp) || 0, en = parseFloat(r.energia) || 0, usd = parseFloat(r.precioUSD) || 0, ret = parseFloat(r.retorno) || 0;
+    const d = diasSinContacto(r), nP = (r.od && r.od.nPropuestas) || 0;
+    if (!tieneContacto(r)) return { fuera: 'sin teléfono ni correo' };
+    if (d > 180) return { fuera: 'más de 180 días sin contacto' };
+    if (kw < 150) return { fuera: 'menos de 150 kWp' };
+    if (usd < 1000 && !nP) return { fuera: 'sin precio ni propuesta' };
+    const partes = { etapa: SEL_ETAPA[r.etapa] || 0, recencia: d <= 30 ? 1 : d <= 90 ? .7 : .4, valor: Math.min(usd, 600000) / 600000,
+      retorno: ret <= 0 ? .5 : Math.max(0, Math.min(1, (7 - ret) / 4)), cobertura: en ? Math.min(en, 100) / 100 : .5, propuesta: Math.min(nP, 3) / 3 };
+    const score = Object.keys(SEL_PESO).reduce((t, k) => t + partes[k] * SEL_PESO[k], 0);
+    return { score, partes, dias: d, nP };
+  }
+  const esSeleccion = r => { const s = seleccionDe(r); return !!(s && s.score != null); };
+  const scoreSel = r => { const s = seleccionDe(r); return s && s.score != null ? s.score : -1; };
+
+  // Un proyecto de Pipedrive cuya empresa ya existe en Bitrix es el MISMO cliente: no se cuenta dos veces
+  const esDuplicado = r => (r.origen !== 'bitrix' && !!r.enBitrix) || DUP_OCULTOS.has(r.id);
+
+  // ── Posibles duplicados (duplicados.json, generado por detectar_duplicados.py) ──
+  let DUPS = null;
+  const DUP_DEC = (() => { try { return JSON.parse(localStorage.getItem('dup_decisiones') || '{}'); } catch { return {}; } })();
+  const DUP_OCULTOS = new Set();
+  const dupClave = p => p.a + '|' + p.b;
+  function dupRecalcularOcultos() {
+    DUP_OCULTOS.clear();
+    if (!DUPS) return;
+    const byId = new Map(DATA.map(r => [r.id, r]));
+    DUPS.pares.forEach(p => {
+      if (DUP_DEC[dupClave(p)] !== 'mismo') return;
+      const a = byId.get(p.a), b = byId.get(p.b); if (!a || !b) return;
+      // Se queda el de Bitrix; si ambos son del mismo sistema, el más completo
+      const pierde = a.origen === 'bitrix' && b.origen !== 'bitrix' ? b : b.origen === 'bitrix' && a.origen !== 'bitrix' ? a
+        : (a.completitud || 0) >= (b.completitud || 0) ? b : a;
+      DUP_OCULTOS.add(pierde.id);
+    });
+  }
+  fetch('duplicados.json?v=' + Date.now()).then(r => r.json()).then(d => {
+    DUPS = d; dupRecalcularOcultos();
+    const btn = document.getElementById('btn-dup');
+    const pend = d.pares.filter(p => !dupDecision(p)).length;
+    btn.textContent = `🔍 Posibles duplicados · ${pend.toLocaleString()}`; btn.style.display = '';
+    if (DUP_OCULTOS.size && typeof pinta === 'function') pinta(1);
+  }).catch(() => {});
+
+  let dupFiltro = { nivel: 'alta', estado: 'pendientes', q: '' };
+  const dupDecision = p => DUP_DEC[dupClave(p)] || (p.nivel === 'otro servicio' ? 'otro' : null);
+  window.dupSet = (k, v) => { dupFiltro[k] = v; vistaDuplicados(); };
+  function vistaDuplicados() {
+    if (!DUPS) return;
+    const byId = new Map(DATA.map(r => [r.id, r]));
+    const lista = DUPS.pares.filter(p => {
+      const dec = dupDecision(p);
+      if (dupFiltro.nivel !== 'todas' && p.nivel !== dupFiltro.nivel) return false;
+      if (dupFiltro.estado === 'pendientes' && dec) return false;
+      if (dupFiltro.estado === 'mismo' && dec !== 'mismo') return false;
+      if (dupFiltro.estado === 'distinto' && dec !== 'distinto') return false;
+      if (dupFiltro.estado === 'otro' && dec !== 'otro') return false;
+      if (dupFiltro.q) { const t = ((byId.get(p.a) || {}).empresa + ' ' + (byId.get(p.b) || {}).empresa).toLowerCase(); if (!t.includes(dupFiltro.q)) return false; }
+      return byId.has(p.a) && byId.has(p.b);
+    });
+    const chip = (k, v, t) => `<button onclick="dupSet('${k}','${v}')" style="border:1px solid ${dupFiltro[k] === v ? '#7c2d12' : '#e5e7eb'};background:${dupFiltro[k] === v ? '#7c2d12' : '#fff'};color:${dupFiltro[k] === v ? '#fff' : '#374151'};border-radius:20px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer">${t}</button>`;
+    const tag = r => `<span class="tag ${r.origen === 'bitrix' ? 't-bx' : r.origen === 'monday' ? 't-md' : r.origen === 'onedrive' ? 't-od' : 't-pd'}">${r.origen.toUpperCase()}</span>`;
+    const nPend = DUPS.pares.filter(p => !dupDecision(p)).length, nMismo = DUPS.pares.filter(p => dupDecision(p) === 'mismo').length, nDist = DUPS.pares.filter(p => dupDecision(p) === 'distinto').length, nOtro = DUPS.pares.filter(p => dupDecision(p) === 'otro').length;
+    document.getElementById('m-det').innerHTML = `
+      <button class="m-cerrar" onclick="document.getElementById('ov-det').style.display='none'">✕</button>
+      <div class="m-tit">🔍 Posibles duplicados</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Pares de registros que comparten señales (teléfono, correo, RPU, nombre, kWp y vendedor, precio…). Sospecha <b>alta</b> = 4 puntos o más. Si los dos registros son del mismo cliente pero de <b>servicios distintos</b> (FV, SC, BESS), no es duplicado: se clasifican solos como "otro servicio" y los dos siguen contando. Al confirmar un duplicado, uno deja de contarse (se queda el de Bitrix o el más completo). Nada se borra: la decisión se guarda en este navegador.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        ${chip('nivel','alta','🔴 Sospecha alta')}${chip('nivel','media','🟠 Media')}${chip('nivel','otro servicio','🔀 Otro servicio')}${chip('nivel','todas','Todas')}
+        <span style="width:8px"></span>
+        ${chip('estado','pendientes','Por revisar ' + nPend)}${chip('estado','mismo','✔ Duplicado ' + nMismo)}${chip('estado','otro','🔀 Mismo cliente, otro servicio ' + nOtro)}${chip('estado','distinto','✖ Distintos ' + nDist)}
+        <input placeholder="buscar empresa…" value="${dupFiltro.q}" oninput="dupFiltro.q=this.value.toLowerCase();clearTimeout(window._dq);window._dq=setTimeout(vistaDuplicados,350)" style="margin-left:auto;border:1.5px solid #e5e7eb;border-radius:8px;padding:6px 9px;font-size:12px;min-width:160px">
+      </div>
+      <div style="font-size:11px;color:#6b7280;margin-bottom:6px">${lista.length.toLocaleString()} pares · toca uno para compararlos</div>
+      <div style="max-height:60vh;overflow-y:auto">
+      ${lista.slice(0, 300).map((p, i) => { const a = byId.get(p.a), b = byId.get(p.b); const dec = dupDecision(p);
+        const tp = r => (r.tipo || []).map(t => `<span class="tag" style="background:#e0f2fe;color:#075985">${t}</span>`).join('');
+        return `<div onclick="vistaParDup(${DUPS.pares.indexOf(p)})" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:6px;cursor:pointer;background:${dec === 'mismo' ? '#f0fdf4' : dec === 'otro' ? '#eff6ff' : dec === 'distinto' ? '#f9fafb' : '#fff'}">
+          <div style="font-size:16px;font-weight:900;color:${p.nivel === 'alta' ? '#b91c1c' : p.nivel === 'otro servicio' ? '#1d4ed8' : '#c2410c'};width:34px;text-align:center" title="puntos">${p.puntos}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:700;color:#111827">${tag(a)}${tp(a)} ${a.empresa || a.proyecto || a.id} <span style="color:#9ca3af;font-weight:400">↔</span> ${tag(b)}${tp(b)} ${b.empresa || b.proyecto || b.id}</div>
+            <div style="font-size:11px;color:#6b7280;margin-top:2px">${p.senales.join(' · ')}</div>
+          </div>
+          <div style="font-size:11px;font-weight:800;white-space:nowrap;color:${dec === 'mismo' ? '#15803d' : dec === 'otro' ? '#1d4ed8' : dec === 'distinto' ? '#6b7280' : '#b45309'}">${dec === 'mismo' ? '✔ duplicado' : dec === 'otro' ? '🔀 otro servicio' : dec === 'distinto' ? '✖ distintos' : 'por revisar'}</div>
+        </div>`; }).join('') || '<div style="font-size:12px;color:#9ca3af">Nada que revisar con estos filtros.</div>'}
+      ${lista.length > 300 ? `<div style="font-size:11px;color:#9ca3af;margin-top:6px">Se muestran 300 de ${lista.length}; usa el buscador para acotar.</div>` : ''}
+      </div>`;
+    document.getElementById('ov-det').style.display = 'flex';
+  }
+  function vistaParDup(ix) {
+    const p = DUPS.pares[ix]; const byId = new Map(DATA.map(r => [r.id, r]));
+    const a = byId.get(p.a), b = byId.get(p.b); if (!a || !b) return;
+    const dec = dupDecision(p);
+    const f = (r, k, fmt) => { const v = r[k]; return (v == null || v === '' || v === 0) ? '<span style="color:#d1d5db">—</span>' : (fmt ? fmt(v) : v); };
+    const campos = [['Origen', r => r.origen.toUpperCase() + ' · ' + r.id], ['Tipo de proyecto', r => (r.tipo || []).length ? r.tipo.join(' + ') : '<span style="color:#d1d5db">—</span>'], ['Empresa', r => f(r, 'empresa')], ['Proyecto', r => f(r, 'proyecto')],
+      ['Contacto', r => f(r, 'contacto')], ['Teléfono', r => f(r, 'tel')], ['Correo', r => f(r, 'email')],
+      ['kWp', r => f(r, 'kwp', x => (+x).toLocaleString('es-MX'))], ['Precio USD', r => f(r, 'precioUSD', x => '$' + Math.round(x).toLocaleString('es-MX'))],
+      ['% energía', r => f(r, 'energia', x => x + '%')], ['Vendedor', r => f(r, 'dueno')], ['Vendedores anteriores', r => (r.duenosAnteriores || []).length ? r.duenosAnteriores.join(', ') : '<span style="color:#d1d5db">—</span>'], ['Estado', r => f(r, 'estado')], ['Etapa', r => f(r, 'etapa')],
+      ['Último contacto', r => f(r, 'ultContacto')], ['Datos capturados', r => (r.completitud || 0) + '/10']];
+    const igual = (x, y) => x && y && x === y;
+    document.getElementById('m-det').innerHTML = `
+      <button class="m-cerrar" onclick="document.getElementById('ov-det').style.display='none'">✕</button>
+      <button onclick="vistaDuplicados()" style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;margin-bottom:8px">← Volver a la lista</button>
+      <div class="m-tit">¿Son el mismo cliente?</div>
+      <div style="font-size:12px;color:#374151;margin-bottom:10px"><b style="color:${p.nivel === 'alta' ? '#b91c1c' : '#c2410c'}">${p.puntos} puntos · sospecha ${p.nivel}</b> · ${p.senales.join(' · ')}</div>
+      <div style="overflow-x:auto"><table style="box-shadow:none">
+        <tr><th>Dato</th><th>A</th><th>B</th></tr>
+        ${campos.map(([t, g]) => { const va = g(a), vb = g(b); const same = igual(va, vb) && !va.includes('color:#d1d5db') && t !== 'Datos capturados';
+          return `<tr${same ? ' style="background:#fef3c7"' : ''}><td style="font-weight:700;color:#6b7280">${t}${same ? ' <span title="coincide">⚑</span>' : ''}</td><td>${va}</td><td>${vb}</td></tr>`; }).join('')}
+      </table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button onclick="dupDecidir(${ix},'mismo')" style="flex:1;background:${dec === 'mismo' ? '#15803d' : '#fff'};color:${dec === 'mismo' ? '#fff' : '#15803d'};border:2px solid #15803d;border-radius:10px;padding:11px;font-size:13px;font-weight:900;cursor:pointer">✔ Es el mismo cliente</button>
+        <button onclick="dupDecidir(${ix},'otro')" style="flex:1;background:${dec === 'otro' ? '#1d4ed8' : '#fff'};color:${dec === 'otro' ? '#fff' : '#1d4ed8'};border:2px solid #1d4ed8;border-radius:10px;padding:11px;font-size:13px;font-weight:900;cursor:pointer">🔀 Mismo cliente, otro servicio</button>
+        <button onclick="dupDecidir(${ix},'distinto')" style="flex:1;background:${dec === 'distinto' ? '#374151' : '#fff'};color:${dec === 'distinto' ? '#fff' : '#374151'};border:2px solid #9ca3af;border-radius:10px;padding:11px;font-size:13px;font-weight:900;cursor:pointer">✖ Son distintos</button>
+        ${dec ? `<button onclick="dupDecidir(${ix},null)" style="background:#fff;color:#6b7280;border:1px solid #e5e7eb;border-radius:10px;padding:11px 14px;font-size:12px;font-weight:700;cursor:pointer">Deshacer</button>` : ''}
+      </div>
+      ${p.nivel === 'otro servicio' ? '<div style="font-size:11.5px;color:#1d4ed8;font-weight:700;margin-top:8px">🔀 Clasificado solo: mismo cliente con servicios distintos (' + p.tipos[0].join('+') + ' vs ' + p.tipos[1].join('+') + '). Los dos siguen contando.</div>' : ''}
+      <div style="font-size:11px;color:#9ca3af;margin-top:8px">Si confirmas que es duplicado, se oculta ${(a.origen === 'bitrix') !== (b.origen === 'bitrix') ? 'el que no es de Bitrix' : 'el que tiene menos datos'} para que el cliente cuente una sola vez. Puedes deshacerlo cuando quieras.</div>`;
+    document.getElementById('ov-det').style.display = 'flex';
+  }
+  window.dupDecidir = (ix, dec) => {
+    const p = DUPS.pares[ix];
+    if (dec) DUP_DEC[dupClave(p)] = dec; else delete DUP_DEC[dupClave(p)];
+    try { localStorage.setItem('dup_decisiones', JSON.stringify(DUP_DEC)); } catch {}
+    dupRecalcularOcultos(); pinta(1);
+    const pend = DUPS.pares.filter(q => !dupDecision(q)).length;
+    document.getElementById('btn-dup').textContent = `🔍 Posibles duplicados · ${pend.toLocaleString()}`;
+    vistaDuplicados();
+  };
+  function baseQ() {
+    const q = (document.getElementById('buscar').value || '').toLowerCase();
+    let arr = DATA.filter(r => !q || [r.empresa, r.proyecto, r.contacto, r.dueno].join(' ').toLowerCase().includes(q));
+    if (!F.esp.has('enbx')) arr = arr.filter(r => !esDuplicado(r));
+    if (window._soloDudosos) arr = arr.filter(sospechoso);
+    for (const [c, v] of Object.entries(colF)) {
+      if (!v) continue;
+      if (NUM_MIN.includes(c)) arr = arr.filter(r => (parseFloat(r[c]) || 0) >= parseFloat(v));
+      else if (c === 'retorno') arr = arr.filter(r => r.retorno && parseFloat(r.retorno) <= parseFloat(v));
+      else arr = arr.filter(r => String(r[c] || '').toLowerCase().includes(v));
+    }
+    return arr;
+  }
+  // Construye el panel lateral una sola vez; los conteos se refrescan en cada pinta()
+  function renderLateral() {
+    const cb = (g, v, txt) => `<label class="fop" data-g="${g}" data-v="${v}"><input type="checkbox" onchange="togF('${g}','${v}',this.checked)"> ${txt} <span class="cnt"></span></label>`;
+    const duenos = {};
+    DATA.forEach(r => { const d = r.dueno || 'Sin vendedor'; duenos[d] = (duenos[d] || 0) + 1; });
+    const listaD = Object.entries(duenos).sort((a, b) => b[1] - a[1]);
+    document.getElementById('lateral').innerHTML = `
+      <details open><summary>Origen</summary>
+        ${cb('origen','bitrix','Bitrix')}${cb('origen','pipedrive','Pipedrive')}${cb('origen','monday','Monday')}${cb('origen','onedrive','📁 OneDrive')}
+      </details>
+      <details open><summary>Estado</summary>
+        ${cb('estado','abierto','🟢 Abiertos')}${cb('estado','ganado','🏆 Ganados')}${cb('estado','perdido','❌ Perdidos')}
+      </details>
+      <details open><summary>Tipo de proyecto</summary>
+        ${[['FV','☀️ FV · fotovoltaico'],['SC','🔌 SC · suministro calificado'],['BESS','🔋 BESS · baterías'],['MANT','🛠️ Mantenimiento'],['Sin tipo','Sin tipo capturado']].map(([v, t]) => cb('tipo', v, t)).join('')}
+      </details>
+      <details open><summary>Especiales</summary>
+        ${cb('esp', 'sel', ESPECIALES.find(([x]) => x === 'sel')[1])}
+        <div style="font-size:10px;color:#9ca3af;margin:-2px 0 8px 24px;line-height:1.4">Entran solo abiertos con contacto, ≤180 días sin hablar, ≥150 kWp y precio o propuesta. Puntaje: etapa 15 % · recencia 20 % · valor 20 % · retorno 20 % · cobertura 15 % · propuesta 10 %.</div>
+        ${cb('esp', 'prio', ESPECIALES.find(([x]) => x === 'prio')[1])}
+        <div class="sub-prio">
+          <div class="sub-tit">De esas prioridades:</div>
+          ${ESPECIALES.filter(([x]) => x.startsWith('prio_') && x !== 'prio_od').map(([x, tx]) => cb('esp', x, tx)).join('')}
+          <div class="sub-tit" style="margin-top:6px">Y además:</div>
+          ${cb('esp', 'prio_od', '📁 Con datos en OneDrive')}
+        </div>
+        <details class="mas-f"><summary>Más filtros (revisión de datos)</summary>
+          ${ESPECIALES.filter(([x]) => x !== 'prio' && !x.startsWith('prio_')).map(([x, tx]) => cb('esp', x, tx)).join('')}
+        </details>
+      </details>
+      <details><summary>Embudo / pipeline</summary>
+        <div style="max-height:230px;overflow-y:auto;margin-top:4px">
+          ${['bitrix','pipedrive','monday','onedrive'].map(o => {
+            const props = [...new Set(DATA.filter(r => r.origen === o).map(r => r.pipeline || 'Sin embudo'))].sort();
+            if (!props.length) return '';
+            return `<div style="font-size:10px;font-weight:800;color:#9ca3af;text-transform:uppercase;margin:6px 0 2px">${o}</div>` +
+              props.map(p => cb('pipeline', p.replace(/'/g, ''), p)).join('');
+          }).join('')}
+        </div>
+      </details>
+      <details><summary>Etapa</summary>
+        <div style="max-height:230px;overflow-y:auto;margin-top:4px">
+          ${['bitrix','pipedrive','monday','onedrive'].map(o => {
+            const ets = [...new Set(DATA.filter(r => r.origen === o).map(r => r.etapa || 'Sin etapa'))].sort();
+            if (!ets.length) return '';
+            return `<div style="font-size:10px;font-weight:800;color:#9ca3af;text-transform:uppercase;margin:6px 0 2px">${o}</div>` +
+              ets.map(e => cb('etapa', e.replace(/'/g, ''), e)).join('');
+          }).join('')}
+        </div>
+      </details>
+      <details><summary>Vendedor</summary>
+        <input class="col-f" id="busca-vend" placeholder="Buscar vendedor…" oninput="filtrarVend(this.value)" style="margin:6px 0 4px">
+        <div style="max-height:210px;overflow-y:auto" id="lista-vend">
+          ${listaD.map(([d]) => cb('dueno', d.replace(/'/g, ''), d)).join('')}
+        </div>
+        <div id="vend-vacio" style="display:none;font-size:11px;color:#9ca3af;padding:4px 0">Nadie con ese nombre.</div>
+      </details>
+      <details><summary>Precio (USD)</summary>
+        <div class="rango">
+          <input type="number" placeholder="mín" oninput="setRango('usdMin',this.value)">
+          <input type="number" placeholder="máx" oninput="setRango('usdMax',this.value)">
+        </div>
+      </details>
+      <details><summary>Tamaño (kWp)</summary>
+        <div class="rango">
+          <input type="number" placeholder="mín" oninput="setRango('kwMin',this.value)">
+          <input type="number" placeholder="máx" oninput="setRango('kwMax',this.value)">
+        </div>
+      </details>
+      <details><summary>% Energía</summary>
+        <div class="rango"><input type="number" placeholder="mín %" oninput="setRango('enMin',this.value)"></div>
+      </details>
+      <details><summary>Calidad de datos</summary>
+        <div class="rango"><input type="number" min="0" max="10" placeholder="mín /10" oninput="setRango('compMin',this.value)"></div>
+      </details>
+      <button class="btn-limpiar" onclick="limpiarF()">Limpiar filtros</button>`;
+  }
+  // Conteos por opción (con los demás filtros aplicados, como el buscador de vuelos)
+  function pintaConteos() {
+    const base = baseQ();
+    document.querySelectorAll('#lateral .fop').forEach(l => {
+      const g = l.dataset.g, v = l.dataset.v;
+      let arr = base.filter(r => pasaF(r, g));
+      if (g === 'esp' && v === 'enbx') arr = DATA.filter(r => pasaF(r, 'esp'));
+      const n = g === 'origen' ? arr.filter(r => r.origen === v).length
+        : g === 'estado' ? arr.filter(r => r.estado === v).length
+        : g === 'esp' ? arr.filter(r => cumpleEsp(r, v)).length
+        : g === 'tipo' ? arr.filter(r => v === 'Sin tipo' ? !(r.tipo || []).length : (r.tipo || []).includes(v)).length
+        : g === 'pipeline' ? arr.filter(r => (r.pipeline || 'Sin embudo').replace(/'/g, '') === v).length
+        : g === 'etapa' ? arr.filter(r => (r.etapa || 'Sin etapa').replace(/'/g, '') === v).length
+        : arr.filter(r => (r.dueno || 'Sin vendedor').replace(/'/g, '') === v).length;
+      l.querySelector('.cnt').textContent = n.toLocaleString();
+      l.classList.toggle('off', !n);
+    });
+  }
+
+  const colF = {};
+  window.setColF = (c, v) => { colF[c] = String(v || '').trim().toLowerCase(); pinta(1); };
+  let ordCol = null, ordDir = -1;
+  window.sortCol = c => {
+    if (ordCol === c) ordDir = -ordDir; else { ordCol = c; ordDir = -1; }
+    document.querySelectorAll('.flecha').forEach(f => f.textContent = f.dataset.c === ordCol ? (ordDir < 0 ? '▼' : '▲') : '');
+    pinta(1);
+  };
+  const NUM_MIN = ['kwp', 'precio', 'precioUSD', 'energia', 'completitud'];
+  // Dato dudoso: kWp o precio fuera de toda proporción (error de captura, ej. monto tecleado en el campo kWp)
+  const sospechoso = r => (parseFloat(r.kwp) || 0) > 20000 || (parseFloat(r.precio) || 0) > 100000000;
+  // Prioridad (misma regla del tablero de vendedores): el proyecto debe ser grande —150+ kW—
+  // Y cubrir al menos la mitad de la energía del cliente. Si no sabemos el %, el tamaño manda.
+  // Se marca por tamaño y % de energía sin importar el estado: los ganados y perdidos
+  // también cuentan (el filtro de Estado sirve para acotarlos).
+  const esPrio = r => {
+    if (sospechoso(r)) return false;
+    const kw = parseFloat(r.kwp) || 0;
+    if (kw < 150) return false;
+    const en = parseFloat(r.energia) || 0;
+    return en === 0 || en >= 50;   // en === 0 = dato no capturado
+  };
+  // Las prioridades se separan en tres: con precio (listas para cerrar), sin precio (falta cotizar)
+  // y sin contacto (no hay teléfono ni correo: primero hay que conseguir a quién llamar).
+  // Precio en USD del registro; un valor de relleno (ej. "$1 MXN") no cuenta como precio
+  const PRECIO_MIN_USD = 1000;
+  const usdDe = r => (parseFloat(r.precioUSD) || 0) || ((parseFloat(r.precio) || 0) / (r.moneda === 'USD' ? 1 : 17.22));
+  const tienePrecio = r => usdDe(r) >= PRECIO_MIN_USD;
+  const precioRelleno = r => usdDe(r) > 0 && usdDe(r) < PRECIO_MIN_USD;
+  const tieneContacto = r => !!(String(r.tel || '').trim() || String(r.email || '').trim());
+  const tieneEnergia = r => (parseFloat(r.energia) || 0) > 0;
+  // Una sola clase por proyecto, según el primer dato que le falte: contacto → % de energía → precio
+  const clasePrio = r => !esPrio(r) ? '' : !tieneContacto(r) ? 'sincontacto' : !tieneEnergia(r) ? 'sinenergia' : tienePrecio(r) ? 'conprecio' : 'sinprecio';
+  const ORDEN_PRIO = { conprecio: 4, sinprecio: 3, sinenergia: 2, sincontacto: 1, '': 0 };
+  function filtrados() {
+    let arr = baseQ().filter(r => pasaF(r, null));
+    if (ordCol) {
+      const num = [...NUM_MIN, 'retorno'].includes(ordCol);
+      // ordDir -1 = descendente (primer clic), 1 = ascendente
+      arr.sort((a, b) => num
+        ? ((parseFloat(a[ordCol]) || 0) - (parseFloat(b[ordCol]) || 0)) * ordDir
+        : String(a[ordCol] || '').localeCompare(String(b[ordCol] || '')) * ordDir);
+    } else {
+      const ord = document.getElementById('f-orden').value;
+      if (ord === 'seleccion') arr.sort((a,b) => scoreSel(b) - scoreSel(a) || ((parseFloat(b.precioUSD)||0) - (parseFloat(a.precioUSD)||0)));
+      else if (ord === 'usd') arr.sort((a,b) => (b.precioUSD||0) - (a.precioUSD||0));
+      else if (ord === 'reciente') arr.sort((a,b) => String(b.ultContacto||'').localeCompare(String(a.ultContacto||'')));
+      else if (ord === 'completitud') arr.sort((a,b) => b.completitud - a.completitud || (b.precioUSD||0) - (a.precioUSD||0));
+      else arr.sort((a,b) => (sospechoso(a) - sospechoso(b)) || (ORDEN_PRIO[clasePrio(b)] - ORDEN_PRIO[clasePrio(a)]) || ((parseFloat(b.kwp)||0) - (parseFloat(a.kwp)||0)) || ((parseFloat(b.energia)||0) - (parseFloat(a.energia)||0)));
+    }
+    return arr;
+  }
+
+  function pinta(p) {
+    pagina = p || pagina;
+    const arr = filtrados();
+    const ini = (pagina-1) * POR_PAG;
+    document.getElementById('cuerpo').innerHTML = arr.slice(ini, ini + POR_PAG).map((r, i) => {
+      const tag = r.origen === 'bitrix' ? '<span class="tag t-bx">BITRIX</span>' : r.origen === 'monday' ? '<span class="tag t-md">MONDAY</span>'
+        : r.origen === 'onedrive' ? '<span class="tag t-od">ONEDRIVE</span>' : '<span class="tag t-pd">PIPEDRIVE</span>';
+      const nProp = r.od ? (r.od.nPropuestas || 0) : 0;
+      const cc = r.completitud >= 7 ? 'c-alta' : r.completitud >= 4 ? 'c-media' : 'c-baja';
+      return `<tr onclick="detalle('${r.id}')">
+        <td>${tag}${(() => { const sl = seleccionDe(r); return sl && sl.score != null ? ` <span class="tag" style="background:#fef9c3;color:#854d0e" title="selección de leads: ${Object.entries(sl.partes).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ')}">⭐ ${sl.score.toFixed(2)}</span>` : ''; })()}${(r.tipo || []).map(t => ` <span class="tag" style="background:#e0f2fe;color:#075985" title="tipo de proyecto">${t}</span>`).join('')}${sospechoso(r) ? ' <span class="tag" style="background:#fee2e2;color:#991b1b">⚠️ DATO DUDOSO</span>' : ''}${({ conprecio: ' <span class="tag" style="background:#dcfce7;color:#15803d" title="Prioridad con precio y contacto: lista para trabajarse">🎯 PRIORIDAD · CON PRECIO</span>', sinprecio: ' <span class="tag" style="background:#fef3c7;color:#92400e" title="Prioridad por tamaño, pero falta cotizar">🎯 PRIORIDAD · SIN PRECIO</span>', sinenergia: ' <span class="tag" style="background:#e0e7ff;color:#3730a3" title="Entra por tamaño, pero no sabemos qué % de su energía cubrimos">🎯 PRIORIDAD · SIN % DE ENERGÍA</span>', sincontacto: ' <span class="tag" style="background:#fee2e2;color:#991b1b" title="Prioridad por tamaño, pero no hay teléfono ni correo">🎯 PRIORIDAD · SIN CONTACTO</span>' })[clasePrio(r)] || ''}${r.enBitrix ? ' <span class="tag t-bx">ya en BX</span>' : ''}${nProp ? ` <span class="tag t-od" title="propuestas en OneDrive">📁 ${nProp}</span>` : ''}${r.od && r.od.pendienteDescarga ? ' <span class="tag" style="background:#fef9c3;color:#854d0e" title="la carpeta está en la nube pero los archivos no se han descargado">⏳ sin descargar</span>' : ''}${asignados.has(r.id) ? ' <span class="tag" style="background:#dcfce7;color:#15803d">rifado</span>' : ''}</td>
+        <td style="font-weight:700;max-width:200px">${r.empresa || '—'}</td>
+        <td style="max-width:180px">${r.proyecto || '—'}</td>
+        <td>${r.contacto || '—'}</td>
+        <td>${r.kwp ? r.kwp.toLocaleString() : '—'}</td>
+        <td>${precioRelleno(r) ? `<span style="color:#b45309" title="Precio de relleno: no es una cotización real">$${Math.round(r.precio || r.precioUSD).toLocaleString()} ${r.moneda||''} ⚠️</span>`
+          : r.precio ? '$' + Math.round(r.precio).toLocaleString() + ' ' + (r.moneda||'')
+          : r.precioUSD ? '$' + Math.round(r.precioUSD).toLocaleString() + ' USD' : '—'}</td>
+        <td style="font-weight:700;color:#006099">${fUSD(r.precioUSD)}</td>
+        <td>${r.retorno ? r.retorno + ' años' : '—'}</td>
+        <td>${r.energia ? r.energia + '%' : '—'}</td>
+        <td>${r.ultContacto || '—'}</td>
+        <td style="max-width:130px;font-size:11px;color:#6b7280" title="${(r.duenosAnteriores || []).length ? 'Antes: ' + r.duenosAnteriores.join(', ') : ''}">${r.dueno || '—'}${(r.duenosAnteriores || []).length ? ` <span style="color:#b45309" title="antes: ${r.duenosAnteriores.join(', ')}">🔁</span><div style="font-size:10px;color:#9ca3af">antes: ${r.duenosAnteriores.join(', ')}</div>` : ''}</td>
+        <td>${r.estado === 'ganado' ? '🏆' : r.estado === 'perdido' ? '❌' : '🟢'} ${r.estado}</td>
+        <td class="comp ${cc}">${r.completitud}/10</td>
+        ${celdasMonday(r)}
+        ${celdasOneDrive(r)}
+      </tr>`;
+    }).join('') || '<tr><td colspan="19" style="text-align:center;color:#9ca3af;padding:20px">Sin resultados.</td></tr>';
+    const tot = Math.max(1, Math.ceil(arr.length / POR_PAG));
+    const limpios = arr.filter(r => !sospechoso(r));
+    const nDud = arr.length - limpios.length;
+    const sumUSD = limpios.reduce((t, r) => t + (parseFloat(r.precioUSD) || 0), 0);
+    const sumKW  = limpios.reduce((t, r) => t + (parseFloat(r.kwp) || 0), 0);
+    const cajita = (icono, valor, etiqueta, color, click) => `
+      <div ${click ? `onclick="${click}"` : ''} style="flex:1;min-width:150px;background:${window._soloDudosos && click ? '#fef2f2' : '#fff'};border:1.5px solid ${window._soloDudosos && click ? '#fecaca' : '#e5e7eb'};border-radius:12px;padding:10px 14px;${click ? 'cursor:pointer' : ''}">
+        <div style="font-size:19px;font-weight:900;color:${color}">${icono} ${valor}</div>
+        <div style="font-size:10.5px;color:#9ca3af;font-weight:700">${etiqueta}</div>
+      </div>`;
+    window.toggleDudosos = () => { window._soloDudosos = !window._soloDudosos; pinta(1); };
+    const hayFiltro = !!(document.getElementById('buscar').value || Object.values(colF).some(x => x) ||
+      F.origen.size || F.estado.size || F.esp.size || F.dueno.size || F.pipeline.size || F.etapa.size || F.tipo.size ||
+      [F.usdMin, F.usdMax, F.kwMin, F.kwMax, F.enMin, F.compMin].some(x => x !== ''));
+    document.getElementById('totales').innerHTML =
+      cajita('📁', arr.length.toLocaleString(), hayFiltro ? 'proyectos (con tus filtros)' : 'proyectos en total', '#111827') +
+      cajita('💵', '$' + (sumUSD/1e6).toFixed(1) + ' M USD', window._soloDudosos ? '⚠️ viendo solo los dudosos · toca para volver' : 'valor total' + (nDud ? ` · sin ${nDud} ⚠️ dudosos — toca para verlos` : ''), '#006099', (nDud || window._soloDudosos) ? 'toggleDudosos()' : '') +
+      cajita('⚡', Math.round(sumKW).toLocaleString() + ' kWp', 'capacidad total', '#b45309');
+    pintaConteos();
+    document.getElementById('pag').innerHTML = `
+      <button onclick="pinta(${Math.max(1,pagina-1)})">←</button>
+      página ${pagina} de ${tot} · ${arr.length.toLocaleString()} proyectos ·
+      <b>Σ: ⚡ ${Math.round(sumKW).toLocaleString()} kWp · 💵 $${(sumUSD/1e6).toFixed(1)} M USD</b>
+      <button onclick="pinta(${Math.min(tot,pagina+1)})">→</button>`;
+  }
+
+  // Ficha de lo que se extrajo del archivo de OneDrive: la propuesta más completa,
+  // el histórico de revisiones y lo que aporta la hoja de cálculo de costos.
+  function bloqueOneDrive(r) {
+    const c = r.od;
+    if (!c || (!c.nPropuestas && !c.excel && !c.carpeta)) return '';
+    const cp = c.carpeta;
+    const mx = n => n ? '$' + Math.round(n).toLocaleString('es-MX') : '—';
+    const dato = (k, v) => v == null || v === '' ? '' : `<div style="font-size:12px"><span style="color:#6b7280">${k}:</span> <b>${v}</b></div>`;
+    const props = (c.propuestas || []).slice(0, 8).map(p => `
+      <tr><td style="font-size:11px">${p.fecha || '—'}</td>
+          <td style="font-size:11px;max-width:200px">${p.carpeta || p.archivo || '—'}</td>
+          <td class="num" style="font-size:11px">${p.kwp ? Math.round(p.kwp) + ' kWp' : '—'}</td>
+          <td class="num" style="font-size:11px">${p.pctEnergia ? p.pctEnergia + '%' : '—'}</td>
+          <td class="num" style="font-size:11px">${p.precioUSD ? fUSD(p.precioUSD) : '—'}</td></tr>`).join('');
+    const e = c.excel;
+    return `
+      <div style="margin-top:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px">
+        <div style="font-size:11px;font-weight:800;color:#075985;text-transform:uppercase;margin-bottom:8px">
+          📁 Archivo de OneDrive${c.nPropuestas ? ' · ' + c.nPropuestas + ' propuesta' + (c.nPropuestas > 1 ? 's' : '') : ''}${e ? ' · ' + e.archivos + ' hojas de cálculo' : ''}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px;margin-bottom:8px">
+          ${dato('Tamaño', c.kwp ? Math.round(c.kwp).toLocaleString('es-MX') + ' kWp' : null)}
+          ${dato('% de energía', c.pctEnergia ? c.pctEnergia + '%' : null)}
+          ${dato('Tarifa', c.tarifa)}
+          ${dato('Precio USD', c.precioUSD ? fUSD(c.precioUSD) : null)}
+          ${dato('Precio MXN', c.precioMXN ? mx(c.precioMXN) + (c.tcEstimado ? ' <span style="font-weight:400;color:#9ca3af">(convertido a ' + c.tipoCambio + ')</span>' : '') : null)}
+          ${dato('Ahorro anual', c.ahorroAnual ? mx(c.ahorroAnual) : null)}
+          ${dato('Retorno', c.retornoAnios ? c.retornoAnios + ' años' : null)}
+          ${dato('Ubicación', c.ubicacion)}
+          ${dato('RPU', c.rpu)}
+          ${e ? dato('Costo por W', e.costoPorW ? e.costoPorW + ' USD/W' : null) : ''}
+          ${e ? dato('Tasa / enganche', e.tasaAnual ? Math.round(e.tasaAnual * 100) + '% · ' + Math.round((e.enganche || 0) * 100) + '%' : null) : ''}
+        </div>
+        ${props ? `<table style="box-shadow:none;margin-top:4px">
+          <tr><th style="background:none;color:#075985">Fecha</th><th style="background:none;color:#075985">Propuesta</th>
+              <th style="background:none;color:#075985;text-align:right">kWp</th><th style="background:none;color:#075985;text-align:right">%</th>
+              <th style="background:none;color:#075985;text-align:right">USD</th></tr>${props}
+        </table>${c.nPropuestas > 8 ? `<div style="font-size:11px;color:#9ca3af;margin-top:4px">…y ${c.nPropuestas - 8} más</div>` : ''}` : ''}
+        ${e && e.tipos ? `<div style="font-size:11px;color:#6b7280;margin-top:6px">Hojas: ${Object.entries(e.tipos).map(([k, v]) => v + ' ' + k).join(' · ')}</div>` : ''}
+        ${cp ? `<div style="margin-top:8px;background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:10px">
+          <div style="font-size:11.5px;color:#854d0e;font-weight:800">⏳ Carpeta en la nube sin descargar — ficha parcial</div>
+          <div style="font-size:11.5px;color:#713f12;margin-top:4px">Los datos de arriba salen de los <b>nombres de carpeta</b> (${cp.subcarpetas} subcarpetas${cp.nPropuestas ? ', ' + cp.nPropuestas + ' propuesta' + (cp.nPropuestas > 1 ? 's' : '') : ''}${cp.visitaTecnica ? ', con visita técnica' : ''}). El detalle completo aparecerá cuando OneDrive vuelva a iniciar sesión y baje los archivos.</div>
+          ${cp.estructura && cp.estructura.length ? `<div style="font-size:11px;color:#6b7280;margin-top:6px;font-family:monospace">${cp.estructura.join(' · ')}${cp.subcarpetas > cp.estructura.length ? ' · …' : ''}</div>` : ''}
+        </div>` : ''}
+        ${r.origen === 'onedrive' ? '<div style="font-size:11.5px;color:#9a3412;font-weight:700;margin-top:8px">🆕 Este cliente tiene propuesta trabajada pero no existe en el CRM: no hay contacto registrado ni dueño asignado.</div>' : ''}
+      </div>`;
+  }
+
+  function detalle(id) {
+    const r = DATA.find(x => x.id === id); if (!r) return;
+    const fila = (k, v) => v ? `<div class="m-fila"><b>${k}</b><span>${v}</span></div>` : `<div class="m-fila"><b>${k}</b><span style="color:#d1d5db">— por poblar</span></div>`;
+    document.getElementById('m-det').innerHTML = `
+      <button class="m-cerrar" onclick="document.getElementById('ov-det').style.display='none'">✕</button>
+      <div class="m-tit">${r.empresa || r.proyecto || r.id}</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Origen: ${r.origen.toUpperCase()} · ${r.id}${r.dueno ? ' · Vendedor: ' + r.dueno : ''}</div>
+      ${fila('Nombre del proyecto', r.proyecto)}
+      ${fila('Empresa', r.empresa)}
+      ${fila('Contacto', r.contacto ? r.contacto + (r.tel ? ' · 📱 ' + r.tel : '') + (r.email ? ' · ✉️ ' + r.email : '') : null)}
+      ${fila('Situación', r.descripcion)}
+      ${fila('Tamaño (kWp)', r.kwp ? r.kwp.toLocaleString() + ' kWp' : null)}
+      ${fila('Precio', precioRelleno(r) ? '$' + Math.round(r.precio || r.precioUSD).toLocaleString() + ' ' + (r.moneda||'') + ' ⚠️ precio de relleno, falta cotizar' : r.precio ? '$' + Math.round(r.precio).toLocaleString() + ' ' + r.moneda : r.precioUSD ? '$' + Math.round(r.precioUSD).toLocaleString() + ' USD' : null)}
+      ${fila('Precio USD', r.precioUSD ? fUSD(r.precioUSD) : null)}
+      ${fila('Retorno', r.retorno ? r.retorno + ' años' : null)}
+      ${fila('% Energía cubierta', r.energia ? r.energia + '%' : null)}
+      ${fila('Último contacto', r.ultContacto)}
+      ${(() => { const sl = seleccionDe(r); if (!sl) return ''; return sl.score != null
+          ? `<div class="m-fila"><b>⭐ Selección de leads</b><span><b>${sl.score.toFixed(2)}</b> · ${Object.entries(sl.partes).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ')}</span></div>`
+          : `<div class="m-fila"><b>⭐ Selección de leads</b><span style="color:#9ca3af">no entra: ${sl.fuera}</span></div>`; })()}
+      ${fila('Vendedores anteriores', (r.duenosAnteriores || []).length ? r.duenosAnteriores.join(', ') : null)}
+      ${fila('Tipo de proyecto', (r.tipo || []).length ? r.tipo.join(' + ') : null)}
+      ${fila('Estado', r.estado)}
+      ${bloqueOneDrive(r)}
+      ${r.od && r.origen !== 'onedrive' && odTieneDatos(r) ? `
+      <div style="margin-top:12px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:12px;padding:12px">
+        <div style="font-size:11px;font-weight:800;color:#0e7490;text-transform:uppercase;margin-bottom:4px">📁 CRM vs propuesta en OneDrive${r.odViaRepetido ? ' <span style="font-weight:600;text-transform:none;color:#6b7280">· material encontrado en su registro repetido de Pipedrive</span>' : ''}</div>
+        ${(() => { const d = odDatos(r); return `<div style="font-size:11px;color:#6b7280;margin-bottom:8px">${d.fuente === 'suma'
+          ? `El cliente tiene <b>${d.sitios.length} sitios</b> en su carpeta; se compara contra la <b>suma de la última propuesta de cada uno</b>: ${d.sitios.map(x => `${x.sitio} $${Math.round(x.usd).toLocaleString('es-MX')} (${x.fecha || 's/f'})`).join(' · ')}.`
+          : d.fuente === 'propuesta'
+          ? `Leído de la infografía <b>${d.archivo || ''}</b>${d.fecha ? ' (' + d.fecha + ')' : ''}${d.n > 1 ? `, la más reciente de ${d.n} propuestas en la carpeta` : ''}.${d.notas && d.notas.length ? ` <span style="color:#b45309">No se pudo leer todo de esa infografía: ${d.notas.join('; ')}.</span>` : ''}`
+          : `La carpeta <b>${d.archivo || ''}</b> aún no se descarga: el tamaño se toma del nombre de su subcarpeta${d.n ? ` (tiene ${d.n} propuesta${d.n > 1 ? 's' : ''} por bajar)` : ''}.`}</div>`; })()}
+        <table style="box-shadow:none">
+          <tr><th style="background:none;color:#0e7490">Dato</th><th style="background:none;color:#0e7490;text-align:right">En el CRM</th><th style="background:none;color:#0e7490;text-align:right">En OneDrive</th></tr>
+          ${(() => { const d = odDatos(r); return [['Tamaño (kWp)', r.kwp, d.kwp, x => Math.round(x).toLocaleString('es-MX')],
+             ['% de energía', r.energia, d.pctEnergia, x => Math.round(x) + '%'],
+             ['Precio USD', r.precioUSD, d.precioUSD, x => '$' + Math.round(x).toLocaleString('es-MX')],
+             ['Precio MXN', r.moneda === 'MXN' ? r.precio : null, d.precioMXN, x => '$' + Math.round(x).toLocaleString('es-MX')],
+             ['Retorno (años)', r.retorno, d.retornoAnios, x => (+x).toFixed(1)],
+             ['Ahorro anual MXN', null, d.ahorroAnual, x => '$' + Math.round(x).toLocaleString('es-MX')],
+             ['Tarifa', null, d.tarifa, x => x]]; })()
+            .filter(f => (f[1] != null && f[1] !== '') || (f[2] != null && f[2] !== ''))
+            .map(f => `<tr><td>${f[0]}</td>
+              <td class="num">${f[1] != null && f[1] !== '' ? f[3](f[1]) : '<span style="color:#9ca3af">sin dato en CRM</span>'}</td>
+              <td class="num" style="font-weight:700;color:${difiere(f[2], f[1]) ? '#dc2626' : '#0e7490'}">${f[2] != null && f[2] !== '' ? f[3](f[2]) : '—'}${difiere(f[2], f[1]) ? ' ⚠️' : ''}</td></tr>`).join('')}
+        </table>
+        ${noCuadraOD(r) ? '<div style="font-size:11.5px;color:#991b1b;font-weight:700;margin-top:8px">⚠️ El CRM y la propuesta no dicen lo mismo: confirma cuál es el dato bueno y actualiza el CRM.</div>'
+          : '<div style="font-size:11px;color:#15803d;font-weight:700;margin-top:8px">✓ Lo que hay en el CRM coincide con la propuesta.</div>'}
+      </div>` : ''}
+      ${r.monday ? `
+      <div style="margin-top:12px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:12px">
+        <div style="font-size:11px;font-weight:800;color:#6b21a8;text-transform:uppercase;margin-bottom:8px">🟣 Ficha de Monday${r.monday.tablero ? ' · ' + r.monday.tablero : ''}</div>
+        <table style="box-shadow:none">
+          <tr><th style="background:none;color:#6b21a8">Dato</th><th style="background:none;color:#6b21a8;text-align:right">En la base</th><th style="background:none;color:#6b21a8;text-align:right">En Monday</th></tr>
+          ${[['Tamaño (kWp)', r.kwp, r.monday.kwp, x => Math.round(x).toLocaleString('es-MX')],
+             ['% de energía', r.energia, r.monday.energia, x => Math.round(x) + '%'],
+             ['Precio USD', r.precioUSD, r.monday.precioUSD, x => '$' + Math.round(x).toLocaleString('es-MX')],
+             ['Módulos', null, r.monday.modulos, x => Math.round(x).toLocaleString('es-MX')],
+             ['Tarifa', null, r.monday.tarifa, x => x]]
+            .filter(f => (f[1] != null && f[1] !== '') || (f[2] != null && f[2] !== ''))
+            .map(f => `<tr><td>${f[0]}</td>
+              <td class="num">${f[1] != null && f[1] !== '' ? f[3](f[1]) : '—'}</td>
+              <td class="num" style="font-weight:700;color:${difiere(f[2], f[1]) ? '#dc2626' : '#6b21a8'}">${f[2] != null && f[2] !== '' ? f[3](f[2]) : '—'}${difiere(f[2], f[1]) ? ' ⚠️' : ''}</td></tr>`).join('')}
+        </table>
+        ${r.monday.dueno ? `<div style="font-size:11px;color:#6b7280;margin-top:6px">Lo llevaba: <b>${r.monday.dueno}</b>${r.monday.fecha ? ' · última edición ' + r.monday.fecha : ''}</div>` : ''}
+        ${r.monday.nota ? `<div style="font-size:11.5px;color:#374151;margin-top:6px;font-style:italic">"${r.monday.nota}"</div>` : ''}
+        ${noCuadra(r) ? '<div style="font-size:11.5px;color:#991b1b;font-weight:700;margin-top:8px">⚠️ Los números no coinciden: confirma cuál es el bueno antes de usarlos con el cliente.</div>' : ''}
+      </div>` : ''}
+      <div style="font-size:11px;color:#6b7280;margin-top:10px">Completitud: <b>${r.completitud}/10 campos</b>${r.origen !== 'bitrix' && !r.enBitrix && r.estado === 'abierto' ? ' · elegible para la 🎰 rifa' : ''}</div>
+      ${r.bitrixId ? `<a href="https://crm-solart.bitrix24.mx/crm/deal/details/${r.bitrixId}/" target="_blank" style="display:inline-block;margin-top:10px;background:#006099;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:800;text-decoration:none">Abrir en Bitrix ↗</a>` : ''}`;
+    document.getElementById('ov-det').style.display = 'flex';
+  }
+
+  // ── VISTA POR VENDEDOR ──
+  // Roster del excel de RH: quién sigue y quién no
+  const ASESORES = {
+    vigente: ['SAMUEL CAPUANO','CHRISTIAN GONZALEZ','CHIRISTIAN GONZALEZ','ALBERTO ATILANO','MOISES JIMENEZ','ARTURO LOPEZ','VICENTE ARTURO LOPEZ'],
+    externo: ['MIGUEL GARCIA','RODRIGO LUNA','JAVIER CANSECO'],
+  };
+  const normN = x => String(x||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  function estatusAsesor(nombre) {
+    const n = normN(nombre);
+    if (!n) return '—';
+    const toks = n.split(/\s+/).filter(Boolean);
+    const hit = lista => lista.some(a => { const t = a.split(/\s+/); return t.every(x => n.includes(x)) || toks.slice(0,2).every(x => a.includes(x)); });
+    if (hit(ASESORES.vigente)) return 'vigente';
+    if (hit(ASESORES.externo)) return 'externo';
+    return 'no vigente';
+  }
+  function vistaVendedores() {
+    const por = {};
+    DATA.forEach(r => {
+      const d = r.dueno || 'Sin vendedor';
+      por[d] = por[d] || { total: 0, abiertos: 0, ganados: 0, perdidos: 0, comp: 0, tel: 0, mail: 0 };
+      const p = por[d];
+      p.total++; p.comp += r.completitud;
+      p[r.estado === 'ganado' ? 'ganados' : r.estado === 'perdido' ? 'perdidos' : 'abiertos']++;
+      if (r.tel) p.tel++;
+      if (r.email) p.mail++;
+    });
+    const lista = Object.entries(por).map(([n, p]) => ({ n, ...p, prom: p.comp / p.total, estatus: estatusAsesor(n) }))
+      .sort((a, b) => b.total - a.total);
+    const tagE = v => v.total >= 10
+      ? '<span class="tag" style="background:#dcfce7;color:#15803d">BBDD COMPLETA</span>'
+      : '<span class="tag" style="background:#fee2e2;color:#991b1b">BBDD INCOMPLETA</span>';
+    const cComp = x => x >= 7 ? 'c-alta' : x >= 4 ? 'c-media' : 'c-baja';
+    document.getElementById('m-det').innerHTML = `
+      <button class="m-cerrar" onclick="document.getElementById('ov-det').style.display='none'">✕</button>
+      <div class="m-tit">👥 Proyectos por vendedor</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Cuántos proyectos tiene cada quien (histórico + vivo) y qué tan calificados están sus datos (promedio de los 10 atributos). Toca un vendedor para ver sus proyectos.</div>
+      <div style="overflow-x:auto"><table style="box-shadow:none">
+        <thead><tr><th>Vendedor</th><th>BBDD</th><th>Total</th><th>🟢</th><th>🏆</th><th>❌</th><th>Calif.</th><th>📱 tel</th><th>✉️ email</th></tr></thead>
+        <tbody>
+        ${lista.map(v => `<tr onclick="filtrarPorDueno('${v.n.replace(/'/g, '')}')">
+          <td style="font-weight:700">${v.n}</td>
+          <td>${tagE(v)}</td>
+          <td style="font-weight:800">${v.total}</td>
+          <td>${v.abiertos}</td><td>${v.ganados}</td><td>${v.perdidos}</td>
+          <td class="comp ${cComp(v.prom)}">${v.prom.toFixed(1)}/10</td>
+          <td>${Math.round(v.tel / v.total * 100)}%</td>
+          <td>${Math.round(v.mail / v.total * 100)}%</td>
+        </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    document.getElementById('ov-det').style.display = 'flex';
+  }
+  function filtrarPorDueno(n) {
+    document.getElementById('ov-det').style.display = 'none';
+    document.getElementById('buscar').value = n;
+    pinta(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── RIFA ──
+  function poolRifa() {
+    return DATA.filter(r => r.origen !== 'bitrix' && r.estado === 'abierto' && !r.enBitrix && !asignados.has(r.id) && r.empresa);
+  }
+  function abrirRifa() {
+    document.getElementById('ov-rifa').style.display = 'flex';
+    document.getElementById('rifa-msg').textContent = poolRifa().length.toLocaleString() + ' proyectos en el pozo 🎁';
+  }
+  function girar() {
+    const pool = poolRifa();
+    if (!pool.length) { document.getElementById('rifa-msg').textContent = 'Ya no hay proyectos en el pozo.'; return; }
+    seleccionRifa = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('rifa-res').style.display = 'none';
+    const cinta = document.getElementById('cinta');
+    const nombres = [];
+    for (let i = 0; i < 24; i++) nombres.push(pool[Math.floor(Math.random() * pool.length)].empresa);
+    nombres.push(seleccionRifa.empresa);
+    cinta.style.transition = 'none'; cinta.style.top = '0px';
+    cinta.innerHTML = nombres.map(n => `<div>${n}</div>`).join('');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      cinta.style.transition = 'top 3.2s cubic-bezier(.15,.85,.25,1)';
+      cinta.style.top = (-(nombres.length - 1) * 64) + 'px';
+    }));
+    document.getElementById('btn-girar').disabled = true;
+    setTimeout(() => {
+      document.getElementById('btn-girar').disabled = false;
+      const r = seleccionRifa;
+      document.getElementById('rifa-info').innerHTML = `
+        <b style="font-size:14px">🎉 ${r.empresa}</b> ${r.proyecto ? '· ' + r.proyecto : ''}<br>
+        ${r.contacto ? '👤 ' + r.contacto + (r.tel ? ' · 📱 ' + r.tel : '') + '<br>' : ''}
+        ${r.kwp ? '⚡ ' + r.kwp.toLocaleString() + ' kWp · ' : ''}${r.precioUSD ? '💵 ' + fUSD(r.precioUSD) + ' USD · ' : ''}${r.energia ? '🔋 ' + r.energia + '% · ' : ''}🕐 últ. contacto: ${r.ultContacto || 'sin registro'}${r.dueno ? '<br>🧑 Lo llevaba (' + r.origen + '): <b>' + r.dueno + '</b>' : ''}
+        ${r.descripcion ? '<br>📝 ' + r.descripcion.slice(0, 180) : ''}`;
+      document.getElementById('rifa-res').style.display = 'block';
+    }, 3400);
+  }
+  async function asignar() {
+    const r = seleccionRifa; if (!r) return;
+    const vid = document.getElementById('rifa-vend').value;
+    const vn = VENDEDORES.find(v => String(v.id) === String(vid))?.n || '';
+    const btn = document.getElementById('btn-asignar');
+    btn.disabled = true; btn.textContent = 'Creando en Bitrix…';
+    try {
+      const fields = {
+        TITLE: `${r.contacto || 'ND'}_${r.empresa}_${vn}_${r.proyecto || r.empresa}_FOTOVOLTAICO`,
+        CATEGORY_ID: 0, STAGE_ID: 'PREPARATION', CURRENCY_ID: 'MXN',
+        ASSIGNED_BY_ID: vid, CREATED_BY_ID: vid,
+        UF_CRM_1741392978542: r.proyecto || r.empresa,
+        COMMENTS: `Proyecto recuperado del histórico ${r.origen.toUpperCase()} (${r.id}) vía 🎰 rifa.\n` +
+          (r.dueno ? `Vendedor anterior en ${r.origen}: ${r.dueno}\n` : '') +
+          (r.descripcion ? 'Situación: ' + r.descripcion + '\n' : '') +
+          (r.tel ? 'Tel contacto: ' + r.tel + '\n' : '') +
+          (r.ultContacto ? 'Último contacto registrado: ' + r.ultContacto : '')
+      };
+      if (r.kwp) fields.UF_CRM_1741208352117 = r.kwp;
+      if (r.energia) fields.UF_CRM_1753209254287 = r.energia;
+      if (r.precioUSD) fields.OPPORTUNITY = Math.round(r.precioUSD * 17.22);
+      const res = await fetch(WEBHOOK + 'crm.deal.add.json', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields })
+      });
+      const data = await res.json();
+      if (!data.result) throw new Error(data.error_description || 'Error');
+      asignados.add(r.id);
+      localStorage.setItem('rifa_asignados', JSON.stringify([...asignados]));
+      document.getElementById('rifa-msg').innerHTML = `✅ <b>${r.empresa}</b> asignado a <b>${vn}</b> — ya está en su Bitrix y en su Mi día. <a href="https://crm-solart.bitrix24.mx/crm/deal/details/${data.result}/" target="_blank">Ver ↗</a>`;
+      document.getElementById('rifa-res').style.display = 'none';
+      pinta();
+    } catch(e) {
+      document.getElementById('rifa-msg').textContent = 'Error al crear: ' + e.message;
+    } finally {
+      btn.disabled = false; btn.textContent = '✅ Asignarlo — crear en Bitrix';
+    }
+  }
+</script>
+</body>
+</html>

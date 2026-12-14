@@ -1,0 +1,25 @@
+.DS_Store
+solart-propuestas*/
+# Materia prima extraida de OneDrive (32 MB y 186 MB): se quedan locales
+propuestas-historico.json
+excels-historico.json
+tmp/
+output/
+extraer_*.log
+resumen-carpetas-onedrive.md
+# ── Interno: NO va al sitio público (desde 14-dic-2026) ──
+_respaldo/
+CLAUDE.md
+GUIA-DANI.md
+.claude/
+*.py
+*.ps1
+*.gs
+!appscript/Codigo.gs
+bitrix24-*.md
+playbook-crm-solart.md
+playbook-solart-v2.html
+consolidado.json
+consolidado-unico.json
+duplicados.json
+cuentas-prioritarias.json

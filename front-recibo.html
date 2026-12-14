@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="acceso.js?v=1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recibo simulado — SOLART</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+  .flyer, .flyer * { font-family:'Montserrat',-apple-system,sans-serif !important; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  body { background:#f1f5f9; color:#111827; }
+  .wrap { max-width:900px; margin:0 auto; padding:20px 14px 60px; }
+
+  /* ── FORMULARIO ── */
+  .form-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:20px; margin-bottom:24px; }
+  .form-tit { font-size:16px; font-weight:800; margin-bottom:4px; }
+  .form-sub { font-size:12px; color:#6b7280; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+  .campo label { display:block; font-size:11px; font-weight:700; color:#6b7280; margin-bottom:3px; }
+  .campo input { width:100%; border:1.5px solid #e5e7eb; border-radius:8px; padding:8px 10px; font-size:13px; outline:none; }
+  .campo input:focus { border-color:#0369a1; }
+  .seccion-form { font-size:11px; font-weight:800; color:#0369a1; text-transform:uppercase; letter-spacing:.04em; margin:16px 0 8px; grid-column:1/-1; }
+  .btn-gen { width:100%; background:#16a34a; color:#fff; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:800; cursor:pointer; margin-top:16px; }
+  .btn-pdf { width:100%; max-width:750px; display:block; margin-left:auto; margin-right:auto; background:#1a1a2e; color:#fff; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:800; cursor:pointer; margin:14px 0 0; }
+
+  /* ── RECIBO ── */
+  .recibo { background:#fff; border:1px solid #e5e7eb; border-radius:4px; padding:24px 22px; display:none; max-width:750px; margin:0 auto; }
+  .r-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .r-emisor { text-align:right; font-size:9px; color:#374151; line-height:1.5; }
+  .r-emisor b { font-size:10px; }
+  .cfe-linea { height:3px; background:#00874a; border-radius:2px; margin:10px 0 14px; }
+  .r-pago { text-align:right; }
+  .r-pago .lbl { font-size:11px; font-weight:700; color:#374151; }
+  .r-pago .monto { font-size:34px; font-weight:900; color:#111827; line-height:1.1; }
+  .r-pago .letras { font-size:8.5px; color:#6b7280; text-transform:uppercase; }
+  .barcode { height:38px; margin:14px auto 4px; max-width:520px;
+    background: repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 4px,#111 4px 5px,#fff 5px 9px,#111 9px 12px,#fff 12px 14px,#111 14px 15px,#fff 15px 19px); }
+  .barcode-num { text-align:center; font-size:9px; letter-spacing:3px; color:#111827; font-variant-numeric:tabular-nums; }
+  .promo { position:relative; border-radius:12px; overflow:hidden; margin-top:10px; min-height:150px; display:flex; align-items:flex-end; }
+  .promo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .promo .cover { position:absolute; inset:0; background:linear-gradient(180deg,rgba(15,42,68,.15) 30%,rgba(15,42,68,.88)); }
+  .promo .txt { position:relative; padding:12px 14px; color:#fff; }
+  .promo .txt .t1 { font-size:15px; font-weight:900; letter-spacing:.02em; }
+  .promo .txt .t2 { font-size:10.5px; opacity:.95; margin-top:2px; line-height:1.4; }
+  .promo .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .promo .chips span { font-size:9px; font-weight:800; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); border-radius:20px; padding:3px 8px; }
+  .nivel { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:12px 14px; margin:0 0 14px; }
+  .nivel .tit { font-size:10.5px; font-weight:800; color:#374151; margin-bottom:14px; }
+  .nivel .barra { position:relative; height:14px; border-radius:20px; background:linear-gradient(90deg,#16a34a,#84cc16,#facc15,#f97316,#dc2626); }
+  .nivel .marca { position:absolute; top:-7px; transform:translateX(-50%); text-align:center; }
+  .nivel .marca .pin { width:4px; height:28px; border-radius:2px; margin:0 auto; }
+  .nivel .marca .lbl { font-size:8.5px; font-weight:900; white-space:nowrap; margin-top:2px; }
+  .nivel { }
+  .r-logo { padding:0; }
+  .r-logo img { height:74px; display:block; }
+  .r-banner { background:#00874a; color:#fff; font-size:13px; font-weight:800; padding:8px 16px; border-radius:6px; letter-spacing:.03em; }
+  .r-cols { display:grid; grid-template-columns:1fr 1.1fr; gap:14px; }
+  .r-cliente { background:#f3f4f6; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+  .r-cliente .n { font-size:14px; font-weight:800; }
+  .r-cliente .d { font-size:11.5px; color:#374151; margin-top:2px; line-height:1.5; white-space:pre-line; }
+  table.r-datos { width:100%; border-collapse:collapse; }
+  table.r-datos td { font-size:10.5px; padding:4px 8px; border-bottom:1px solid #e5e7eb; }
+  table.r-datos td.k { font-weight:800; color:#374151; white-space:nowrap; }
+  .r-verde { border:2px solid #16a34a; border-radius:10px; padding:14px 16px; text-align:center; margin-bottom:12px; }
+  .r-verde .t { font-size:11px; font-weight:800; color:#15803d; letter-spacing:.05em; }
+  .r-verde .m { font-size:38px; font-weight:900; color:#15803d; margin:4px 0; }
+  .r-verde .d { font-size:10.5px; font-weight:800; color:#374151; border-top:1px solid #bbf7d0; padding-top:6px; letter-spacing:.05em; }
+  .r-verde .nota { font-size:10.5px; color:#374151; margin-top:8px; text-align:left; }
+  .r-vs { display:grid; grid-template-columns:1fr auto 1fr; gap:0; align-items:stretch; margin-bottom:12px; border-radius:10px; overflow:hidden; }
+  .r-vs .lado { padding:12px 10px; text-align:center; }
+  .r-vs .rojo { background:#fee2e2; border:2px solid #dc2626; color:#991b1b; }
+  .r-vs .verdeb { background:#dcfce7; border:2px solid #16a34a; color:#14532d; }
+  .r-vs .tt { font-size:10px; font-weight:800; letter-spacing:.03em; }
+  .r-vs .mm { font-size:26px; font-weight:900; margin:4px 0 2px; }
+  .r-vs .ss { font-size:9.5px; font-weight:700; opacity:.9; }
+  .r-vs .circulo { background:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; color:#374151; padding:0 8px; font-size:13px; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; }
+  .r-franja { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:10px 14px; margin:14px 0; flex-wrap:wrap; }
+  .r-franja .a { font-size:12px; font-weight:800; color:#374151; }
+  .r-franja .pct { font-size:22px; font-weight:900; color:#15803d; }
+  .r-franja .mens { font-size:20px; font-weight:900; color:#dc2626; }
+  .r-tabla-tit { background:#15803d; color:#fff; font-size:11px; font-weight:800; padding:7px 12px; border-radius:6px 6px 0 0; letter-spacing:.04em; display:flex; justify-content:space-between; }
+  table.r-conceptos { width:100%; border-collapse:collapse; border:1px solid #e5e7eb; }
+  table.r-conceptos td { font-size:11px; padding:6px 12px; border-bottom:1px solid #f3f4f6; }
+  table.r-conceptos td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  table.r-conceptos tr.bold td { font-weight:800; }
+  .r-total { background:#15803d; color:#fff; display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:0 0 6px 6px; }
+  .r-total .t { font-size:12px; font-weight:800; }
+  .r-total .t small { display:block; font-size:9px; font-weight:600; opacity:.85; }
+  .r-total .m { background:#fff; color:#15803d; font-size:20px; font-weight:900; border-radius:6px; padding:4px 14px; }
+  .r-resumen { border:1px solid #bbf7d0; border-radius:8px; overflow:hidden; margin-top:12px; }
+  .r-resumen .h { background:#15803d; color:#fff; font-size:11px; font-weight:800; padding:7px 12px; display:flex; justify-content:space-between; }
+  .r-resumen .fila { display:flex; justify-content:space-between; font-size:11.5px; padding:7px 12px; border-bottom:1px solid #f0fdf4; }
+  .r-resumen .fila b.v { color:#15803d; }
+  .r-aviso { display:flex; gap:12px; align-items:center; border:2px solid #dc2626; border-radius:10px; padding:12px 16px; margin-top:16px; }
+  .r-aviso .icono { font-size:26px; }
+  .r-aviso .rojo-t { font-size:12px; font-weight:900; color:#dc2626; }
+  .r-aviso .txt { font-size:11px; color:#374151; }
+  .r-aviso .grande { font-size:24px; font-weight:900; color:#dc2626; white-space:nowrap; }
+  .r-aviso .grande small { display:block; font-size:10px; color:#374151; font-weight:600; }
+  .r-pie { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e5e7eb; margin-top:16px; padding-top:12px; font-size:9.5px; color:#6b7280; flex-wrap:wrap; }
+  @media (max-width:640px){ .r-cols{grid-template-columns:1fr} }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background:#fff; }
+    .no-print { display:none !important; }
+    .wrap { max-width:none; padding:0; }
+    .recibo { border:none; padding:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="form-card no-print" id="form-card">
+    <div class="form-tit">🧾 Generar recibo simulado</div>
+    <div class="form-sub">Los datos de arriba salen del recibo CFE del cliente; los de abajo, de la propuesta de ingeniería. Todo lo demás se calcula solo. Los campos con <span style="color:#16a34a;font-weight:800">✓ de Bitrix</span> se precargaron de la negociación — verifícalos antes de generar.</div>
+    <div class="grid">
+      <div class="seccion-form">Cliente</div>
+      <div class="campo" style="grid-column:1/-1"><label>Nombre / Empresa</label><input id="f-nombre" placeholder="Ej. DISTRIBUIDORA RODIN"></div>
+      <div class="campo" style="grid-column:1/-1"><label>Dirección (una línea por renglón)</label><input id="f-dir" placeholder="Ej. Buena Suerte 51, Los Olivos, Tláhuac, CDMX"></div>
+      <div class="seccion-form">Datos del recibo CFE</div>
+      <div class="campo"><label>Total del recibo CFE ($/mes) — el "TOTAL A PAGAR" que viene en el recibo</label><input id="f-total" type="text" inputmode="numeric" oninput="fmtDinero(this)" placeholder="Ej. 222,970"></div>
+      <div class="campo"><label>% de energía que cubrimos</label><input id="f-pctenergia" placeholder="Ej. 100%"></div>
+      <div class="campo" style="display:none"><label>Periodo</label><input id="f-periodo"></div>
+      <div class="seccion-form">De la propuesta de ingeniería</div>
+      <div class="campo"><label>Pago mensual CON SOLART ($)</label><input id="f-consolart" type="text" inputmode="numeric" oninput="fmtDinero(this)" placeholder="Ej. 20,329"></div>
+      <div class="campo"><label>Inversión del proyecto ($)</label><input id="f-inversion" type="text" inputmode="numeric" oninput="fmtDinero(this)" placeholder="Ej. 10,986,788"></div>
+      <div class="campo"><label>Capacidad instalada (kWp)</label><input id="f-kwp" type="number" step="0.01" placeholder="Ej. 625"></div>
+      <div class="campo"><label>Generación mensual (kWh)</label><input id="f-kwh" type="number" step="1" placeholder="Ej. 81,035"></div>
+      <div class="campo"><label>Retorno de inversión (años) — si lo dejas vacío se calcula solo</label><input id="f-roi" type="number" step="0.1" placeholder="Ej. 2.5"></div>
+      <div class="campo"><label>Cliente desde (mes/año del primer recibo que vieron)</label><input id="f-desde" type="month"></div>
+      <div class="campo"><label>WhatsApp de contacto (para el flyer, 10 dígitos)</label><input id="f-wa" type="tel" placeholder="Ej. 4461180361"></div>
+    </div>
+    <button class="btn-gen" onclick="generar()">⚡ Generar recibo</button>
+    <button class="btn-gen" style="background:#006099;margin-top:8px" onclick="mostrarDolar()">💵 Imagen para WhatsApp: "Hoy tu proyecto cuesta menos"</button>
+  </div>
+
+  <div class="recibo" id="recibo"></div>
+  <button class="btn-pdf no-print" id="btn-pdf" style="display:none" onclick="descargarPDF()">📄 Descargar PDF</button>
+  <button class="btn-pdf no-print" id="btn-flyer" style="display:none;background:#d8ae3f;color:#1a1a2e" onclick="alternarVista()">🎨 Ver versión flyer</button>
+  <button class="btn-pdf no-print" id="btn-wa" style="display:none;background:#25d366" onclick="enviarWA()">💬 Enviar por WhatsApp</button>
+  <button class="btn-pdf no-print" id="btn-editar" style="display:none;background:#f3f4f6;color:#374151" onclick="document.getElementById('form-card').style.display='block';window.scrollTo({top:0,behavior:'smooth'})">✏️ Editar datos</button>
+
+</div>
+
+<script>
+  const WEBHOOK = 'https://bx.interno/7d1f8783/';
+  const fMX = n => '$' + Math.round(n).toLocaleString('es-MX');
+  const fMX2 = n => Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Precargar desde la negociación si llega ?dealId=
+  (async () => {
+    const dealId = new URLSearchParams(location.search).get('dealId');
+    if (!dealId) return;
+    try {
+      const r = await fetch(WEBHOOK + 'crm.deal.get.json', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: dealId }) });
+      const d = (await r.json()).result;
+      if (!d) return;
+      // Marcar visualmente qué campos vienen de Bitrix
+      const marca = id => {
+        const lbl = document.getElementById(id)?.closest('.campo')?.querySelector('label');
+        if (lbl && !lbl.querySelector('.de-bx')) lbl.insertAdjacentHTML('beforeend', ' <span class="de-bx" style="color:#16a34a;font-weight:800">✓ de Bitrix</span>');
+      };
+      const pon = (id, val) => {
+        if (val === undefined || val === null || val === '') return;
+        const el = document.getElementById(id);
+        el.value = val;
+        if (el.getAttribute('oninput')) fmtDinero(el);
+        marca(id);
+      };
+      const partes = String(d.TITLE||'').split('_').map(x=>x.trim()).filter(Boolean);
+      const razonSocial = partes.find(p => /\b(S\.?A\.?|CV|SAPI|S DE RL|S\.C\.)\b/i.test(p));
+      pon('f-nombre', razonSocial || partes[1] || partes[0] || '');
+      // Inversión = Total de la negociación (OPPORTUNITY)
+      if (parseFloat(d.OPPORTUNITY)) pon('f-inversion', Math.round(parseFloat(d.OPPORTUNITY)));
+      if (d.UF_CRM_1741208352117) pon('f-kwp', d.UF_CRM_1741208352117);
+      if (d.UF_CRM_1758676152864) pon('f-roi', d.UF_CRM_1758676152864);
+      if (d.UF_CRM_1753209254287) pon('f-pctenergia', String(d.UF_CRM_1753209254287).includes('%') ? d.UF_CRM_1753209254287 : d.UF_CRM_1753209254287 + '%');
+      // Total del recibo CFE: se captura al convertir el prospecto
+      const montoRecibo = typeof d.UF_CRM_67A2ED1D84E1E === 'string' ? parseFloat(d.UF_CRM_67A2ED1D84E1E.split('|')[0]) : parseFloat(d.UF_CRM_67A2ED1D84E1E) || 0;
+      if (montoRecibo) pon('f-total', Math.round(montoRecibo));
+      // Pago con SOLART = recibo CFE - "Ahorro mensual CON SOLART" (campo de Bitrix)
+      const ahorroBx = typeof d.UF_CRM_1758675881434 === 'string' ? parseFloat(d.UF_CRM_1758675881434.split('|')[0]) : parseFloat(d.UF_CRM_1758675881434) || 0;
+      if (montoRecibo && ahorroBx && ahorroBx < montoRecibo) pon('f-consolart', Math.round(montoRecibo - ahorroBx));
+      // Cliente desde: cuando se creó la negociación
+      if (d.DATE_CREATE) pon('f-desde', String(d.DATE_CREATE).substring(0, 7));
+      if (d.COMPANY_ID) {
+        const rc = await fetch(WEBHOOK + 'crm.company.get.json', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: d.COMPANY_ID }) });
+        const c = (await rc.json()).result;
+        if (c?.ADDRESS) pon('f-dir', c.ADDRESS.replace(/\n/g, ', '));
+      }
+    } catch {}
+  })();
+
+  // Periodo por default: mes actual - mes siguiente
+  (() => {
+    const M = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+    const h = new Date();
+    const sig = new Date(h.getFullYear(), h.getMonth() + 1, 1);
+    document.getElementById('f-periodo').value = `${M[h.getMonth()]} - ${M[sig.getMonth()]} ${sig.getFullYear()}`;
+  })();
+
+  // Tipo de cambio del día (los equipos se cotizan en USD)
+  fetch('https://open.er-api.com/v6/latest/USD').then(r => r.json()).then(d => {
+    if (d?.rates?.MXN) window._tcHoy = d.rates.MXN;
+  }).catch(() => {});
+
+  window.fmtDinero = el => { let v = String(el.value); if (/^\$?[\d]+(\.\d+)$/.test(v.replace(/,/g, ''))) v = String(Math.round(parseFloat(v.replace(/[$,]/g, '')))); const d = v.replace(/[^\d]/g, ''); el.value = d ? '$' + Number(d).toLocaleString('es-MX') : ''; };
+  const v = id => document.getElementById(id).value;
+  const n = id => parseFloat(String(document.getElementById(id).value).replace(/[^\d.]/g, '')) || 0;
+
+  // Monto en letras (pesos m.n.) — estilo recibo CFE
+  function enLetras(num) {
+    num = Math.round(num);
+    const U = ['','UN','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISEIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE'];
+    const D = ['','','VEINTI','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+    const C = ['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+    const cientos = x => {
+      if (x === 0) return '';
+      if (x === 100) return 'CIEN';
+      let t = C[Math.floor(x/100)], r = x % 100, out = t ? t + ' ' : '';
+      if (r === 0) return out.trim();
+      if (r <= 20) return (out + U[r]).trim();
+      const d = Math.floor(r/10), u = r % 10;
+      if (d === 2) return (out + 'VEINTI' + (u ? U[u] : '')).replace('VEINTI ', 'VEINTE').trim();
+      return (out + D[d] + (u ? ' Y ' + U[u] : '')).trim();
+    };
+    if (num === 0) return 'CERO PESOS M.N.';
+    let out = '';
+    const mill = Math.floor(num / 1000000), miles = Math.floor((num % 1000000) / 1000), resto = num % 1000;
+    if (mill) out += (mill === 1 ? 'UN MILLON' : cientos(mill) + ' MILLONES') + ' ';
+    if (miles) out += (miles === 1 ? 'MIL' : cientos(miles) + ' MIL') + ' ';
+    if (resto) out += cientos(resto) + ' ';
+    return (out.trim() + ' PESOS M.N.').replace('UN PESOS', 'UN PESO');
+  }
+
+  function generar() {
+    const reciboActual = n('f-total');
+    const conSolart = n('f-consolart');
+    const inversion = n('f-inversion');
+    if (!reciboActual || !conSolart) { alert('Faltan los importes del recibo o el pago con SOLART.'); return; }
+    const ahorroMensual = reciboActual - conSolart;
+    if (ahorroMensual <= 0) { alert('El pago con SOLART es mayor o igual al recibo actual — revisa los importes.'); return; }
+    if (inversion > 0 && inversion < ahorroMensual * 6) {
+      const roiMeses = Math.round(inversion / ahorroMensual);
+      if (!confirm(`⚠️ La inversión capturada (${'$'+Math.round(inversion).toLocaleString('es-MX')}) parece baja: se recuperaría en ~${roiMeses} mes${roiMeses===1?'':'es'}. Los proyectos normalmente se recuperan en 2-5 años.\n\nRevisa que sea el monto TOTAL del proyecto (no un anticipo o mensualidad).\n\n¿Generar de todos modos?`)) return;
+    }
+    const reduccion = (ahorroMensual / reciboActual * 100).toFixed(1);
+    // Meses desde "cliente desde"
+    let meses = 0, desdeTxt = '';
+    if (v('f-desde')) {
+      const [ay, am] = v('f-desde').split('-').map(Number);
+      const hoy = new Date();
+      meses = Math.max(0, (hoy.getFullYear() - ay) * 12 + (hoy.getMonth() + 1 - am));
+      const MES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+      desdeTxt = `DESDE ${MES[am-1]} ${ay}`;
+    }
+    const acumulado = ahorroMensual * meses;
+    const roiManual = n('f-roi');
+    const recupAnios = roiManual ? roiManual.toFixed(1) : (inversion ? (inversion / (ahorroMensual * 12)).toFixed(1) : null);
+    const proy = a => a * 12 * ahorroMensual - inversion;
+    const anioRecup = roiManual ? Math.ceil(roiManual) : (inversion ? Math.ceil(inversion / (ahorroMensual * 12)) : 0);
+    const filaProy = (lbl, val) => `<tr><td>${lbl}</td><td class="num" style="font-weight:800;color:${val<0?'#dc2626':'#15803d'}">${val===0?'$0':fMX(val)}</td></tr>`;
+    const ahora = new Date();
+
+    document.getElementById('recibo').innerHTML = `
+      <div class="r-head">
+        <div class="r-logo"><img src="logo-color.png" alt="SOLART"></div>
+        <div class="r-emisor"><b>SOLART · Energía Fotovoltaica</b><br>www.solart.mx<br>Este documento es una simulación informativa<br>elaborada con base en tu recibo de CFE.</div>
+      </div>
+      <div class="cfe-linea"></div>
+      <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <div style="font-size:15px;font-weight:900;letter-spacing:.02em">${(v('f-nombre') || '—').toUpperCase()}</div>
+          <div style="font-size:10.5px;color:#374151;line-height:1.5;margin-top:2px">${v('f-dir')}</div>
+        </div>
+        <div class="r-pago">
+          <div class="lbl">TOTAL A PAGAR CON SOLART:</div>
+          <div class="monto">${fMX(conSolart)}</div>
+          <div class="letras">(${enLetras(conSolart)})</div>
+          <div style="font-size:9px;color:#00874a;font-weight:800;margin-top:2px">EN VEZ DE ${fMX(reciboActual)} SIN ENERGÍA SOLAR</div>
+        </div>
+      </div>
+      <div class="r-banner" style="display:block;text-align:center;margin-bottom:12px">ESTE PUDO SER TU RECIBO ESTE MES</div>
+      <div class="r-cols">
+        <div>
+          <div class="r-tabla-tit" style="border-radius:6px 6px 0 0"><span>ASÍ QUEDARÍA TU PROYECTO</span></div>
+          <table class="r-datos" style="border:1px solid #e5e7eb;border-top:none">
+            ${v('f-pctenergia') ? `<tr><td class="k">TU SISTEMA SOLAR CUBRIRÍA:</td><td style="font-weight:800;color:#d97706">${v('f-pctenergia')} de la luz que consumes</td></tr>` : ''}
+            ${v('f-periodo') ? `<tr><td class="k">PERIODO:</td><td style="color:#15803d;font-weight:800">${v('f-periodo')}</td></tr>` : ''}
+            ${recupAnios ? `<tr><td class="k">RECUPERAS TU INVERSIÓN EN:</td><td style="font-weight:800;color:#1b3a5c">${recupAnios} años</td></tr>` : ''}
+            <tr><td class="k">AHORRO CADA AÑO:</td><td style="font-weight:800;color:#15803d">${fMX(ahorroMensual*12)}</td></tr>
+            ${n('f-kwp') ? `<tr><td class="k">TAMAÑO DEL SISTEMA:</td><td style="font-weight:800">${n('f-kwp').toLocaleString('es-MX')} kW</td></tr>` : ''}
+            ${n('f-kwh') ? `<tr><td class="k">ENERGÍA QUE PRODUCES AL MES:</td><td style="font-weight:800">${n('f-kwh').toLocaleString('es-MX')} kWh</td></tr>` : ''}
+            <tr><td class="k">IMPUESTOS:</td><td style="font-weight:800;color:#15803d">La inversión se deduce al 100% el 1er año</td></tr>
+          </table>
+          <div class="r-vs" style="margin-top:10px">
+            <div class="lado rojo">
+              <div class="tt">LO QUE PAGAS HOY<br>DE LUZ</div>
+              <div class="mm">${fMX(reciboActual)}</div>
+              <div class="ss">MXN/mes</div>
+            </div>
+            <div class="circulo">VS</div>
+            <div class="lado verdeb">
+              <div class="tt">LO QUE PAGARÍAS<br>CON SOLART</div>
+              <div class="mm">${fMX(conSolart)}</div>
+              <div class="ss">MXN/mes</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="promo" style="margin:0 0 12px;min-height:130px">
+            <img src="promo-solar.jpg" alt="Planta solar SOLART">
+            <div class="cover"></div>
+            <div class="txt">
+              <div class="t1">☀️ TU ENERGÍA, TU DINERO</div>
+              <div class="t2">Genera tu propia electricidad y monitoréala en tiempo real desde tu celular.</div>
+              <div class="chips"><span>🌱 Energía limpia</span><span>📊 Monitoreo 24/7</span><span>🛡 Garantía 25 años</span></div>
+            </div>
+          </div>
+          ${meses ? `
+          <div class="r-verde">
+            <div class="t">DINERO QUE YA PAGASTE DE MÁS</div>
+            <div class="m">${fMX(acumulado)}</div>
+            <div class="d">${desdeTxt}</div>
+            <div class="nota">💰 Cada mes que retrasas la decisión, este número sigue creciendo. <b style="color:#15803d">Este dinero ya pudo estar en tu flujo de efectivo.</b></div>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="nivel" style="padding-bottom:40px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <div class="a" style="font-size:12px;font-weight:800;color:#374151">📉 TU RECIBO DE LUZ BAJARÍA</div><div class="pct" style="font-size:22px;font-weight:900;color:#15803d">-${reduccion}%</div>
+          <div class="a" style="font-size:12px;font-weight:800;color:#374151">CADA MES PAGAS DE MÁS:</div><div class="mens" style="font-size:20px;font-weight:900;color:#dc2626">${fMX(ahorroMensual)}</div>
+        </div>
+        <div class="tit">📊 ¿Qué tanto pagas de luz? Así te moverías con SOLART</div>
+        <div class="barra">
+          <div class="marca" style="left:${Math.min(88, Math.max(0, conSolart / reciboActual * 100))}%">
+            <div class="pin" style="background:#14532d"></div>
+            <div class="lbl" style="color:#15803d">CON SOLART<br>${fMX(conSolart)}</div>
+          </div>
+          <div class="marca" style="left:96%">
+            <div class="pin" style="background:#7f1d1d"></div>
+            <div class="lbl" style="color:#dc2626">HOY<br>${fMX(reciboActual)}</div>
+          </div>
+        </div>
+      </div>
+      <div class="r-cols">
+        <div>
+          ${inversion ? `
+          <div class="r-tabla-tit"><span>LO QUE HABRÁS AHORRADO CON LOS AÑOS</span></div>
+          <table class="r-conceptos">
+            <tr><td>Año 0 <span style="color:#9ca3af">(lo que inviertes)</span></td><td class="num" style="font-weight:800;color:#dc2626">-${fMX(inversion).slice(1)}</td></tr>
+            ${filaProy(`Año ${anioRecup} <span style="color:#9ca3af">(ya recuperaste tu inversión)</span>`, Math.max(0, proy(anioRecup)))}
+            ${filaProy('Año 5', proy(5))}
+            ${filaProy('Año 10', proy(10))}
+            ${filaProy('Año 25', proy(25))}
+          </table>
+          <div style="font-size:9px;color:#6b7280;margin:4px 0 10px">*Proyección basada en ahorro mensual estimado de ${fMX(ahorroMensual)} MXN.</div>` : ''}
+        </div>
+        <div>
+          <div class="r-resumen" style="margin-top:0">
+            <div class="h"><span>EN RESUMEN</span><span>Importe (MXN)</span></div>
+            ${meses ? `<div class="fila"><span>💸 Dinero que ya pagaste de más</span><b class="v">${fMX(acumulado)}</b></div>` : ''}
+            <div class="fila"><span>📅 Lo que pagas de más cada mes</span><b class="v">${fMX(ahorroMensual)}</b></div>
+            ${recupAnios ? `<div class="fila"><span>📈 Recuperas tu inversión en</span><b class="v">${recupAnios} años</b></div>` : ''}
+          </div>
+        </div>
+      </div>
+      ${(() => {
+        // Árboles equivalentes: kWh al año × 0.438 kg CO₂ por kWh (red eléctrica MX) ÷ 22 kg que absorbe un árbol al año
+        const kwhMes = n('f-kwh');
+        if (!kwhMes) return `
+      <div class="r-aviso">
+        <div class="icono">⚠️</div>
+        <div style="flex:1">
+          <div class="rojo-t">¡AVISO IMPORTANTE!</div>
+          <div class="txt">Cada mes que pasa sin implementar tu proyecto SOLART estás pagando de más en energía eléctrica.</div>
+        </div>
+      </div>`;
+        const arboles = Math.round(kwhMes * 12 * 0.438 / 22);
+        return `
+      <div class="r-aviso" style="border-color:#16a34a">
+        <div class="icono">🌳</div>
+        <div style="flex:1">
+          <div class="rojo-t" style="color:#15803d">TU PROYECTO TAMBIÉN CUIDA EL PLANETA</div>
+          <div class="txt">Con la energía limpia que producirías, cada año dejarías de emitir el CO₂ que absorben:</div>
+        </div>
+        <div class="grande" style="color:#15803d">${arboles.toLocaleString('es-MX')} ÁRBOLES<small>plantados y creciendo, cada año.</small></div>
+      </div>`;
+      })()}
+      <div class="cfe-linea" style="margin-top:16px"></div>
+      <div class="barcode"></div>
+      <div class="barcode-num">${String(Math.abs(conSolart)).padStart(6,'0')} ${ahora.getFullYear()}${String(ahora.getMonth()+1).padStart(2,'0')} 000${Math.round(ahorroMensual)}</div>
+      <div class="r-pie">
+        <div><b>SOLART CONTIGO</b> · 🌱 Energía limpia · 💰 Ahorro garantizado · 📈 Inversión inteligente · 🛡 Respaldo y confianza</div>
+        <div>Fecha de impresión: ${ahora.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'})} ${ahora.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})} hrs.<br>Este documento es una simulación informativa, no un CFDI.</div>
+      </div>`;
+    window._calc = { reciboActual, conSolart, ahorroMensual, reduccion, meses, desdeTxt, acumulado, recupAnios, inversion };
+    window._htmlRecibo = document.getElementById('recibo').innerHTML;
+    window._vista = 'recibo';
+    document.getElementById('btn-flyer').style.display = 'block';
+    document.getElementById('btn-flyer').textContent = '🎨 Ver versión flyer';
+    document.getElementById('recibo').style.display = 'block';
+    document.getElementById('btn-pdf').style.display = 'block';
+    document.getElementById('btn-wa').style.display = 'block';
+    document.getElementById('btn-editar').style.display = 'block';
+    document.getElementById('form-card').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── VERSIÓN FLYER (abre-puertas, estilo publicitario) ──────────────────
+  function alternarVista() {
+    const r = document.getElementById('recibo');
+    const btn = document.getElementById('btn-flyer');
+    if (window._vista === 'recibo') {
+      r.innerHTML = htmlFlyer();
+      r.style.padding = '0';           // el flyer va de borde a borde
+      r.style.border = 'none';
+      r.style.borderRadius = '18px';
+      r.style.overflow = 'hidden';
+      window._vista = 'flyer';
+      btn.textContent = '🧾 Ver versión recibo';
+    } else {
+      r.innerHTML = window._htmlRecibo;
+      r.style.padding = '';
+      r.style.border = '';
+      r.style.borderRadius = '';
+      r.style.overflow = '';
+      window._vista = 'recibo';
+      btn.textContent = '🎨 Ver versión flyer';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function htmlFlyer() {
+    const c = window._calc;
+    const az = '#006099', azOsc = '#00344f', dor = '#d8ae3f', ver = '#15803d';
+    let wa = (v('f-wa') || '').replace(/\D/g, '');
+    const sombra = 'box-shadow:0 10px 26px rgba(0,52,79,.18)';
+    const beneficio = (icono, txt) => `<div style="flex:1;min-width:86px;text-align:center"><div style="width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,${az},${azOsc});display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 7px;${sombra};transform:rotate(-4deg)">${icono}</div><div style="font-size:8.5px;font-weight:800;color:#1f2937;line-height:1.35">${txt}</div></div>`;
+    const tarjeta = (titulo, colorHead, monto, letras, pieTxt, pieBg, logoHtml, rot) => `
+      <div style="flex:1;min-width:225px;transform:rotate(${rot});${sombra};border-radius:14px">
+        <div style="background:${colorHead};color:#fff;font-size:13px;font-weight:900;text-align:center;padding:9px;border-radius:14px 14px 0 0;letter-spacing:.08em">${titulo}</div>
+        <div style="border:1.5px solid #e5e7eb;border-top:none;padding:14px;background:#fff">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            ${logoHtml}
+            <div style="font-size:8px;color:#6b7280;line-height:1.4;text-align:right;font-weight:700">RECIBO DE LUZ<br>${v('f-periodo') || ''}</div>
+          </div>
+          <div style="background:#eef2f6;font-size:9px;font-weight:800;color:#374151;padding:3px 9px;display:inline-block;border-radius:5px;letter-spacing:.06em">TOTAL A PAGAR</div>
+          <div style="font-size:32px;font-weight:900;color:#111827;letter-spacing:-.02em">${fMX(monto)}</div>
+          <div style="font-size:6.5px;color:#6b7280;text-transform:uppercase;font-weight:700">(${letras})</div>
+        </div>
+        <div style="background:${pieBg};color:#fff;text-align:center;border-radius:0 0 14px 14px;padding:11px">
+          <div style="font-size:9.5px;font-weight:800;letter-spacing:.08em;opacity:.9">${pieTxt}</div>
+          <div style="font-size:25px;font-weight:900">${fMX(monto)} <span style="font-size:11px;font-weight:700">/mes</span></div>
+        </div>
+      </div>`;
+    return `
+      <div class="flyer" style="background:linear-gradient(180deg,#fff 0%,#f4f9fc 60%,#fff);border-radius:18px;overflow:hidden">
+
+      <!-- HÉROE -->
+      <div style="position:relative;min-height:400px;display:flex;flex-direction:column;justify-content:space-between;clip-path:polygon(0 0,100% 0,100% 93%,0 100%)">
+        <img src="flyer-hero.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%">
+        <div style="position:absolute;inset:0;background:linear-gradient(100deg,rgba(0,26,41,.96) 25%,rgba(0,52,79,.62) 55%,rgba(0,96,153,.22))"></div>
+        <div style="position:absolute;right:-60px;top:-60px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(216,174,63,.5),transparent 70%)"></div>
+        <div style="position:relative;display:flex;justify-content:space-between;align-items:center;padding:16px 18px 0">
+          <div style="background:#fff;border-radius:12px;padding:7px 14px;${sombra}"><img src="logo-color.png" style="height:32px;display:block"></div>
+          <div style="text-align:right;font-size:10.5px;font-weight:800;color:#fff;line-height:1.45;text-shadow:0 1px 5px rgba(0,0,0,.5)">Soluciones inteligentes<br><span style="color:${dor}">para un futuro sustentable</span></div>
+        </div>
+        <div style="position:relative;padding:20px 18px 40px">
+          <div style="font-size:40px;font-weight:900;font-style:italic;line-height:.98;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.45);letter-spacing:-.02em">TRANSFORMA<br>TU ENERGÍA,</div>
+          <div style="font-size:40px;font-weight:900;font-style:italic;line-height:.98;letter-spacing:-.02em;background:linear-gradient(90deg,${dor},#f0d488);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))">TRANSFORMA<br>TU FUTURO.</div>
+          <div style="display:inline-block;background:linear-gradient(100deg,${dor},#c99a2e);color:#001a29;font-size:14px;font-weight:900;padding:9px 20px;border-radius:8px;margin-top:14px;letter-spacing:.04em;transform:skewX(-8deg);${sombra}"><span style="display:inline-block;transform:skewX(8deg)">☀️ AHORRA HOY, DISFRUTA MAÑANA</span></div>
+        </div>
+      </div>
+
+      <!-- Tres promesas -->
+      <div style="display:flex;gap:6px;justify-content:space-around;padding:2px 16px 14px">
+        <div style="font-size:11.5px;font-weight:900;color:${azOsc}">🌱 Energía limpia</div>
+        <div style="font-size:11.5px;font-weight:900;color:${azOsc}">💰 Ahorro constante</div>
+        <div style="font-size:11.5px;font-weight:900;color:${azOsc}">🌎 Planeta más saludable</div>
+      </div>
+
+      <!-- COMPARATIVA -->
+      <div style="padding:0 16px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px">
+        ${tarjeta('SIN PANELES SOLARES', '#3a4453', c.reciboActual, enLetras(c.reciboActual), 'LO QUE PAGAS HOY:', '#3a4453',
+          `<div style="line-height:1"><div style="font-size:21px;font-weight:900;font-style:italic;color:#008E46">CFE</div><div style="font-size:6.5px;font-weight:700;color:#008E46">Comisión Federal de Electricidad</div></div>`, '-1.2deg')}
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:118px;position:relative;z-index:2;margin:0 -14px">
+          <div style="width:116px;height:116px;border-radius:50%;background:conic-gradient(${dor} 0 25%,#fff 25% 26%,${ver} 26% 100%);display:flex;align-items:center;justify-content:center;${sombra}">
+            <div style="width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 30% 26%,#25b45c,${ver});display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;border:3px solid #fff">
+              <div style="font-size:10px;font-weight:900;letter-spacing:.1em">AHORRA</div>
+              <div style="font-size:29px;font-weight:900;line-height:1;font-style:italic">${c.reduccion}%</div>
+              <div style="font-size:7px;font-weight:800;text-align:center;opacity:.95">EN TU RECIBO<br>DE LUZ</div>
+            </div>
+          </div>
+        </div>
+        ${tarjeta('CON SOLART', az, c.conSolart, enLetras(c.conSolart), 'LO QUE PAGARÍAS CON SOLART:', az,
+          `<img src="logo-color.png" style="height:24px">`, '1.2deg')}
+      </div>
+      </div>
+
+      <!-- BANDA DE AHORRO diagonal -->
+      <div style="background:linear-gradient(100deg,${ver},#22a04b 55%,#5cb033);padding:18px;margin:0 0 18px;color:#fff;clip-path:polygon(0 12%,100% 0,100% 100%,0 100%);padding-top:26px">
+        <div style="display:flex;align-items:center;gap:14px;max-width:580px;margin:0 auto">
+          <div style="font-size:38px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))">💸</div>
+          <div style="flex:1">
+            <div style="font-size:18px;font-weight:900;font-style:italic;letter-spacing:.01em;text-shadow:0 1px 4px rgba(0,0,0,.2)">AHORRO REAL, IMPACTO REAL</div>
+            <div style="font-size:11.5px;opacity:.96;margin-top:2px;font-weight:700">Un planeta más limpio… y en la caja de tu empresa:</div>
+          </div>
+          <div style="text-align:center;background:#fff;color:${ver};border-radius:14px;padding:10px 16px;${sombra};transform:rotate(2deg)">
+            <div style="font-size:23px;font-weight:900;white-space:nowrap;letter-spacing:-.01em">${fMX(c.ahorroMensual*12)}</div>
+            <div style="font-size:8.5px;font-weight:900;letter-spacing:.1em">DE AHORRO AL AÑO</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BENEFICIOS -->
+      <div style="display:flex;gap:6px;justify-content:space-between;padding:0 16px;margin-bottom:18px">
+        ${beneficio('🔆','ENERGÍA LIMPIA Y RENOVABLE')}
+        ${beneficio('🤑','AHORRO DESDE EL PRIMER MES')}
+        ${beneficio('🛡️','PROTEGE TU EMPRESA DE LAS ALTAS TARIFAS')}
+        ${beneficio('🏭','AUMENTA EL VALOR DE TU PROPIEDAD')}
+        ${beneficio('🌎','MENOS EMISIONES, MÁS FUTURO')}
+      </div>
+
+      <!-- CTA -->
+      <div style="background:linear-gradient(100deg,#001a29,${azOsc} 45%,${az});padding:20px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;clip-path:polygon(0 0,100% 14%,100% 100%,0 100%);padding-top:30px">
+        <div>
+          <div style="font-size:22px;font-weight:900;font-style:italic;color:#fff;letter-spacing:-.01em">¡ES MOMENTO DE CAMBIAR!</div>
+          <div style="font-size:11.5px;color:#cfe6f3;font-weight:700">Invierte en energía solar y comienza a ahorrar hoy.</div>
+        </div>
+        ${wa ? `<div style="background:#25d366;color:#fff;border-radius:28px;padding:11px 20px;font-size:16px;font-weight:900;white-space:nowrap;${sombra}">💬 ${wa.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</div>` : `<div style="background:${dor};color:#001a29;border-radius:28px;padding:11px 20px;font-size:15px;font-weight:900;${sombra}">www.solart.mx</div>`}
+      </div>
+
+      </div>`;
+  }
+
+  // ── IMAGEN FLASH: EL DÓLAR BAJÓ (material de cierre) ────────────────────
+  function mostrarDolar() {
+    const az = '#1e3a5f', dor = '#c99a2e', ver = '#15803d';
+    // Datos: nombre, monto de la negociación, T.C. de la propuesta y T.C. de hoy
+    let cliente = (v('f-nombre') || '').trim();
+    if (!cliente) {
+      cliente = (prompt('¿Nombre del cliente o empresa? (opcional — deja vacío para versión genérica)') || '').trim();
+      if (cliente) document.getElementById('f-nombre').value = cliente;
+    }
+    const monto = parseFloat(prompt('Monto de la negociación en PESOS (con el tipo de cambio de la propuesta):', v('f-inversion') || '')) || 0;
+    if (!monto) { alert('Necesito el monto para calcular el ahorro.'); return; }
+    const tcProp = parseFloat(prompt('Tipo de cambio con el que se cotizó la propuesta (ej. 18.20):')) || 0;
+    if (!tcProp) { alert('Necesito el tipo de cambio de la propuesta.'); return; }
+    const tcHoy = parseFloat(prompt('Tipo de cambio de HOY:', window._tcHoy ? window._tcHoy.toFixed(2) : '')) || 0;
+    if (!tcHoy) { alert('Necesito el tipo de cambio de hoy.'); return; }
+    if (tcHoy >= tcProp) {
+      if (!confirm('⚠️ El tipo de cambio de hoy NO es menor al de la propuesta — no hay ahorro que mostrar. ¿Generar de todos modos?')) return;
+    }
+    const montoHoy = monto / tcProp * tcHoy;
+    const ahorro = monto - montoHoy;
+
+    const r = document.getElementById('recibo');
+    r.innerHTML = `
+      <div class="flyer" style="background:linear-gradient(180deg,#fdfdfb,#f4f8fb);padding:30px 26px;text-align:center">
+
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:26px">
+          <div style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:9px 16px;box-shadow:0 4px 14px rgba(30,58,95,.08)"><img src="logo-color.png" style="height:30px;display:block"></div>
+          ${cliente ? `<div style="background:#eef4f9;border:1.5px solid #c9d9e6;border-radius:14px;padding:11px 20px;font-size:14px;font-weight:800;color:${az};letter-spacing:.05em">ESPECIAL PARA ${cliente.toUpperCase()}</div>` : ''}
+        </div>
+
+        <div style="font-size:16px;font-weight:800;color:${dor};letter-spacing:.06em;margin-bottom:4px">UNA OPORTUNIDAD PARA AHORRAR</div>
+        <div style="font-size:42px;font-weight:900;color:${az};line-height:1.05">HOY TU PROYECTO<br><span style="color:${dor}">CUESTA MENOS</span></div>
+
+        <div style="background:#eaf2f8;border-radius:20px;padding:24px 20px;max-width:520px;margin:24px auto">
+          <div style="font-size:14px;font-weight:800;color:${az};letter-spacing:.04em">AHORRAS AL ACTUALIZAR TU PROPUESTA</div>
+          <div style="font-size:58px;font-weight:900;color:${ver};line-height:1;margin-top:8px">${fMX(ahorro)}</div>
+          <div style="font-size:44px;font-weight:900;color:${az};line-height:1.1">PESOS</div>
+          <div style="font-size:13px;font-weight:700;color:#374151;margin-top:8px">Pagas menos por el mismo proyecto solar</div>
+          <div style="display:flex;justify-content:center;gap:0;margin-top:16px">
+            <div style="flex:1;max-width:180px;border-right:1px solid #c9d9e6">
+              <div style="font-size:11px;font-weight:800;color:#6b7280;letter-spacing:.08em">ANTES</div>
+              <div style="font-size:19px;font-weight:900;color:${az}">${fMX(monto)}</div>
+            </div>
+            <div style="flex:1;max-width:180px">
+              <div style="font-size:11px;font-weight:800;color:#6b7280;letter-spacing:.08em">HOY</div>
+              <div style="font-size:19px;font-weight:900;color:${ver}">${fMX(montoHoy)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size:17px;font-weight:800;color:${az};max-width:520px;margin:0 auto 22px;line-height:1.4">El dólar bajó y hoy puedes obtener <span style="color:${ver}">el mismo proyecto por menos dinero.</span></div>
+
+        <div style="border:2px solid ${dor};background:#fffbeb;border-radius:14px;padding:12px 18px;max-width:520px;margin:0 auto 20px">
+          <div style="font-size:16px;font-weight:900;color:${dor};letter-spacing:.03em">ESTE PRECIO ES VÁLIDO POR 10 DÍAS</div>
+          <div style="font-size:12.5px;font-weight:700;color:#374151;margin-top:2px">Después puede subir o bajar según el precio del dólar.</div>
+        </div>
+
+        <div style="background:linear-gradient(100deg,#e8c25a,${dor});color:${az};border-radius:30px;padding:15px 30px;font-size:18px;font-weight:900;display:inline-block;letter-spacing:.02em;box-shadow:0 8px 20px rgba(201,154,46,.35)">RESPONDE “SÍ” PARA APROVECHARLO</div>
+
+        <div style="font-size:12px;font-weight:700;color:#6b7280;margin-top:14px">Tu asesor SOLART te enviará la propuesta con el precio de hoy.</div>
+        <div style="font-size:9.5px;color:#9ca3af;margin-top:6px">T.C. propuesta $${tcProp.toFixed(2)} → T.C. hoy $${tcHoy.toFixed(2)} · Cálculo informativo, sujeto a cotización formal.</div>
+      </div>`;
+    r.style.display = 'block';
+    r.style.padding = '0'; r.style.border = 'none'; r.style.borderRadius = '18px'; r.style.overflow = 'hidden';
+    window._vista = 'dolar';
+    document.getElementById('btn-pdf').style.display = 'block';
+    document.getElementById('btn-wa').style.display = 'block';
+    document.getElementById('form-card').style.display = 'none';
+    document.getElementById('btn-editar').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cargarLib(url, nombreGlobal) {
+    if (window[nombreGlobal]) return Promise.resolve();
+    return new Promise((ok, err) => {
+      const sc = document.createElement('script');
+      sc.src = url; sc.onload = ok; sc.onerror = () => err(new Error('No se pudo cargar ' + nombreGlobal));
+      document.head.appendChild(sc);
+    });
+  }
+
+  function mostrarEnlacePDF(blob, nombre) {
+    let caja = document.getElementById('enlace-pdf');
+    if (!caja) {
+      caja = document.createElement('div');
+      caja.id = 'enlace-pdf'; caja.className = 'no-print';
+      caja.style.cssText = 'margin:8px auto 0;max-width:750px;text-align:center';
+      document.getElementById('btn-pdf').insertAdjacentElement('afterend', caja);
+    }
+    if (caja.dataset.url) URL.revokeObjectURL(caja.dataset.url);
+    const url = URL.createObjectURL(blob);
+    caja.dataset.url = url;
+    caja.innerHTML = `<a href="${url}" download="${nombre}" target="_blank"
+        style="display:inline-block;background:#15803d;color:#fff;font-weight:800;font-size:14px;padding:11px 20px;border-radius:10px;text-decoration:none">⬇️ Abrir / descargar el PDF (${Math.round(blob.size / 1024)} KB)</a>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px">Si el navegador no lo descargó solo, toca este botón.</div>`;
+  }
+
+  // Las librerías se cargan desde el inicio para que el clic en "Descargar PDF" sea inmediato
+  setTimeout(() => {
+    cargarLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas').catch(() => {});
+    cargarLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf').catch(() => {});
+  }, 2500);
+
+  // PDF a partir de la imagen del recibo: no depende de la impresión del celular
+  // (en iPhone "imprimir → guardar como PDF" salía en blanco). Respaldo: window.print().
+  async function descargarPDF() {
+    const btn = document.getElementById('btn-pdf');
+    const txt = btn.textContent;
+    btn.disabled = true; btn.textContent = '📄 Generando PDF…';
+    try {
+      await cargarLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
+      await cargarLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
+      const el = document.getElementById('recibo');
+      // Se dibuja siempre a tamaño de escritorio (750 px) aunque estemos en un celular
+      const prev = { w: el.style.width, min: el.style.minWidth, max: el.style.maxWidth };
+      el.style.width = '750px'; el.style.minWidth = '750px'; el.style.maxWidth = '750px';
+      let canvas;
+      try {
+        canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: -window.scrollY, windowWidth: 820, width: 750 });
+      } finally {
+        el.style.width = prev.w; el.style.minWidth = prev.min; el.style.maxWidth = prev.max;
+      }
+      if (!canvas.width || !canvas.height) throw new Error('El recibo no se pudo dibujar');
+      // Página del tamaño exacto del recibo (una sola hoja, sin cortes)
+      const ancho = 612, alto = Math.round(canvas.height * ancho / canvas.width);
+      const pdf = new jspdf.jsPDF({ orientation: alto > ancho ? 'portrait' : 'landscape', unit: 'pt', format: [ancho, alto] });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, ancho, alto);
+      const base = window._vista === 'flyer' ? 'Flyer' : window._vista === 'dolar' ? 'Dolar' : 'Recibo';
+      const nombre = (v('f-nombre') || 'cliente').replace(/[^\w\d]+/g, '_');
+      const blob = pdf.output('blob');
+      const file = new File([blob], `${base}_SOLART_${nombre}.pdf`, { type: 'application/pdf' });
+      // El enlace visible va SIEMPRE: lo toca el usuario y ningún navegador lo bloquea
+      mostrarEnlacePDF(blob, file.name);
+      // Compartir solo en celular/tablet (en computadora el menú de compartir estorba y falla)
+      const esMovil = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (esMovil && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: `${base} SOLART` }); }
+        catch (e2) { if (String(e2).indexOf('AbortError') === -1) console.warn('[share]', e2); }
+      } else {
+        try { pdf.save(file.name); } catch (e2) { console.warn('[pdf save]', e2); }
+      }
+    } catch (e) {
+      console.warn('[pdf]', e);
+      alert('No se pudo generar el PDF (' + (e?.message || e) + '). Se abrirá el cuadro de imprimir como respaldo.');
+      window.print();
+    } finally {
+      btn.disabled = false; btn.textContent = txt;
+    }
+  }
+
+  // Enviar por WhatsApp: convierte el recibo en imagen y abre el menú de compartir
+  async function enviarWA() {
+    const btn = document.getElementById('btn-wa');
+    btn.disabled = true; btn.textContent = '💬 Preparando imagen…';
+    try {
+      await cargarLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
+      const canvas = await html2canvas(document.getElementById('recibo'), { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+      const nombre = (v('f-nombre') || 'recibo').replace(/[^\w\d]+/g, '_');
+      const file = new File([blob], `Recibo_SOLART_${nombre}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Recibo simulado SOLART' });
+      } else {
+        // Escritorio: descargar la imagen y abrir WhatsApp Web
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        window.open('https://web.whatsapp.com', '_blank');
+        alert('Se descargó la imagen del recibo. Arrástrala al chat de WhatsApp Web que se abrió.');
+      }
+    } catch(e) {
+      if (String(e).indexOf('AbortError') === -1) alert('No se pudo preparar la imagen: ' + (e?.message || e));
+    } finally {
+      btn.disabled = false; btn.textContent = '💬 Enviar por WhatsApp';
+    }
+  }
+</script>
+</body>
+</html>

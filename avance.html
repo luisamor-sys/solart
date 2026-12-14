@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Avance SOLART — lo construido y lo que falta decidir</title>
+<link rel="icon" href="logo-color.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --azul:#006099; --noche:#0b1726; --oro:#f2c94c; --verde:#16a34a; --gris:#5b6777; --linea:#e3e8ef; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',-apple-system,sans-serif; background:#f5f7fa; color:#111827; line-height:1.5; -webkit-font-smoothing:antialiased; padding-bottom:110px; }
+  .w { max-width:820px; margin:0 auto; padding:0 18px; }
+  header { background:var(--noche); color:#fff; padding:36px 0 30px; }
+  header .c { font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--oro); }
+  h1 { font-size:clamp(26px,4.4vw,38px); font-weight:900; letter-spacing:-.025em; line-height:1.1; margin-top:8px; }
+  header p { color:#c6d2e0; margin-top:10px; font-size:16px; }
+  .prog { margin-top:20px; height:10px; background:rgba(255,255,255,.14); border-radius:6px; overflow:hidden; }
+  .prog i { display:block; height:100%; background:var(--oro); width:0; transition:width .5s; }
+  .prog-t { font-size:13px; color:#c6d2e0; margin-top:8px; font-weight:600; }
+  h2 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--gris); margin:34px 0 12px; }
+  .it { background:#fff; border:1px solid var(--linea); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+  .it.abierto { border-color:var(--azul); box-shadow:0 10px 30px rgba(0,96,153,.1); }
+  .cab { display:flex; gap:14px; align-items:center; padding:16px 18px; cursor:pointer; width:100%; background:none; border:none; text-align:left; font-family:inherit; color:inherit; }
+  .chk { flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:15px; background:var(--verde); color:#fff; }
+  .chk.pend { background:#fff; border:2.5px solid #cbd5e1; color:transparent; }
+  .chk.ok { background:var(--verde); border:none; color:#fff; } .chk.aj { background:#f59e0b; border:none; color:#fff; }
+  .cab b { display:block; font-size:16.5px; font-weight:800; } .cab span { font-size:14px; color:var(--gris); }
+  .cab .fl { margin-left:auto; color:var(--azul); font-size:20px; transition:transform .2s; } .abierto .fl { transform:rotate(90deg); }
+  .cu { display:none; padding:0 18px 18px 60px; } .abierto .cu { display:block; }
+  .valor { background:#eef6fb; border-left:4px solid var(--azul); border-radius:8px; padding:11px 14px; font-size:15px; font-weight:600; }
+  .pasos { list-style:none; margin-top:14px; display:grid; gap:9px; }
+  .pasos li { display:flex; gap:10px; font-size:15px; opacity:0; transform:translateY(6px); transition:opacity .35s, transform .35s; }
+  .pasos li.v { opacity:1; transform:none; }
+  .pasos li::before { content:'✓'; color:var(--verde); font-weight:900; }
+  .ver { display:inline-block; margin-top:14px; background:var(--azul); color:#fff; font-weight:800; font-size:14.5px; padding:10px 16px; border-radius:9px; text-decoration:none; margin-right:6px; }
+  .dec { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .dec button { font-family:inherit; font-weight:800; font-size:14px; padding:9px 14px; border-radius:9px; border:2px solid var(--linea); background:#fff; cursor:pointer; color:#111827; }
+  .dec button.on.ok { background:#dcfce7; border-color:var(--verde); color:#166534; }
+  .dec button.on.aj { background:#fef3c7; border-color:#f59e0b; color:#92400e; }
+  textarea { width:100%; margin-top:12px; border:1.5px solid #cfd8e3; border-radius:10px; padding:11px 12px; font-family:inherit; font-size:15.5px; min-height:64px; resize:vertical; }
+  textarea:focus { outline:none; border-color:var(--azul); }
+  .pie { position:fixed; left:0; right:0; bottom:0; background:var(--noche); color:#fff; padding:12px 0; box-shadow:0 -8px 30px rgba(0,0,0,.2); }
+  .pie .w { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .pie span { font-size:14px; color:#c6d2e0; margin-right:auto; }
+  .pie button { font-family:inherit; font-weight:800; font-size:14.5px; border:none; border-radius:9px; padding:12px 16px; cursor:pointer; }
+  .pie .wa { background:#25d366; color:#06371a; } .pie .cp { background:#1f3650; color:#fff; }
+  @media (max-width:560px) { .cu { padding-left:18px; } .pie span { width:100%; } }
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="c">SOLART · Avance al 3 de diciembre de 2026</div>
+  <h1>Lo que ya está construido y lo que falta decidir</h1>
+  <p>Toque cada punto para ver qué se hizo y para qué sirve. Deje su comentario donde quiera y al final mándelos todos juntos.</p>
+  <div class="prog"><i id="barra"></i></div>
+  <div class="prog-t" id="prog-t"></div>
+</div></header>
+
+<div class="w">
+  <h2>Ya está hecho</h2>
+  <div id="hechos"></div>
+  <h2>Falta su decisión</h2>
+  <div id="pend"></div>
+</div>
+
+<div class="pie"><div class="w">
+  <span id="cuenta">Sin comentarios todavía</span>
+  <button class="cp" onclick="copiar()">Copiar</button>
+  <button class="wa" onclick="enviar()">Enviar comentarios por WhatsApp</button>
+</div></div>
+
+<script>
+  var HECHOS = [
+    { id:'pres', t:'Presentación web para cada cliente', s:'La propuesta se vuelve una liga con el nombre y los números del cliente',
+      valor:'El vendedor deja de mandar un PDF genérico: manda una presentación hecha para ese cliente en un clic.',
+      pasos:['10 láminas que se arman solas con los datos de la propuesta','Se adapta al giro del cliente: sus problemas, sus usos y casos parecidos','Muestra cuánto paga hoy, cuánto pagaría y en cuánto tiempo se recupera','Se manda por WhatsApp o se copia la liga desde el cotizador','Se ve bien en celular'],
+      ver:[['Ver un ejemplo','presentacion.html#p=z.LZPNTttAFIVfxZpVK02sufM_2QUBpbShaqHqArFwzARGOJ7UToIo6gPxHLxYzzhdeeZ899w_26_swObEWdul2O8im7OvTXUTh03eds24S211Xp_Uy5pxtl-lFvysq5bN8Hv__jby6vs-Du9vu2bICMAjrRuEfDpd3lxAWMf2sdylkHZGciYUxE2-z9C2Q-zSJvXNUH2gaohtWuVqO-SX2O6a-1w1FclqE8c4foRphJqHYjt2lUeIh9jfs_kr66Evc0JodZk2sY9_SjOxg6y1JKNVoMD-IkuJfnresrnyrhZTL2xuBU6pxx7k9FzCd_Hr8-z655UUQszIiC9I-PTcYHxVgh8iSlpppFbYXF6xuaiDVaiwRgny3juHM8JJKDKcNY9ITlo6jcsK-rrpxsixhNJROmBJ2spACrYxIbkKQVhlMUZJ4mrN2ZATjrW30_FkXS4on0bkIAqOAl4jUi1aCFZ5I2RpbtzlH7HBLqQLSmsk2mgYpNXBcxb7B126x1BxRKnbW8XJeEnqjt9qfgzD0XASzpG8u8OQ01spsWzZvDBOQSlluCbHLVlbwtnlvp-AITEBY4ILR9AVgJs7AqdlqcUWD_iEyr4x9QQsHR3XcVscOmiagPbG2QK-tbsCvJP2PyBpCrjKBwAfgvRcBm0k11p5UdApPmEgo3SA6AycwgZX0FkfCyJhHFcogQBl1OQ6jysgJzx57EFJIKc8FYRfYXJJ5dGA4ibYMLW9WBXgnPNuAliNsFjfPw']] },
+    { id:'one', t:'One pager por sector', s:'12 hojas listas para mandar o imprimir',
+      valor:'Material de primer contacto por giro, con el nombre y WhatsApp de cada asesor.',
+      pasos:['Una hoja tamaño carta por sector: plásticos, alimentos, automotriz, hoteles y 8 más','Cada una con los usos del sector, beneficios y 3 proyectos reales','El asesor genera su liga personal con su nombre y teléfono','El cliente pide propuesta y le llega al asesor por WhatsApp'],
+      ver:[['Ver las hojas','onepager.html']] },
+    { id:'guia', t:'Guía de venta dentro de la app', s:'Qué hacer en cada etapa, en lenguaje sencillo',
+      valor:'Un vendedor nuevo sabe qué sigue sin preguntar; todos venden con el mismo proceso.',
+      pasos:['9 pasos en orden, del primer contacto al cierre','Cada paso dice qué hacer, qué llevar, qué decir y quién ayuda','Respuestas listas a las 6 dudas más comunes del cliente','Desde una negociación, un botón lo lleva al paso que le toca','Buscador para encontrar cualquier tema'],
+      ver:[['Abrir la guía','front-playbook.html']] },
+    { id:'bot', t:'Asistente para la página web', s:'Atiende, perfila y pasa el prospecto calificado',
+      valor:'La web trabaja sola las 24 horas: responde dudas y entrega prospectos ya clasificados.',
+      pasos:['Platica con el visitante y resuelve dudas frecuentes','Pregunta giro, recibo, inmueble y quién decide','Clasifica al prospecto en verde, amarillo o rojo','Lo manda a WhatsApp con su perfil completo ya escrito','Listo para registrar el prospecto en Bitrix (hoy está en modo prueba)'],
+      ver:[['Probar el asistente','bot.html']] },
+    { id:'sitio', t:'Sitio web nuevo, en versión de prueba', s:'Comparado contra Enlight y otros 4 competidores',
+      valor:'Una portada que convierte, con una calculadora que da el resultado al instante; ningún competidor muestra el retorno en años.',
+      pasos:['Revisión completa de solart.mx: se encontraron textos en inglés de una plantilla de bomberos','Comparativo contra Enlight, Energía Real, Bright, Solfium y Galt','Portada nueva con un solo mensaje: ahorro garantizado por escrito','Calculadora de ahorro con el mismo motor de propuestas de la app','10 casos reales con sus números, 12 industrias y preguntas en español','El sitio productivo no se tocó'],
+      ver:[['Ver el sitio de prueba','sitio-prueba/'],['Ver el comparativo','sitio-prueba/revision.html']] }
+  ];
+  var PEND = [
+    { id:'d-web', t:'Aprobar el sitio de prueba', s:'Para pasarlo a solart.mx', txt:'Si se aprueba, primero se limpia el sitio actual y luego se monta la portada nueva.' },
+    { id:'d-limp', t:'Quitar ya los textos de bomberos del sitio actual', s:'Urgente: hoy están publicados', txt:'Testimonios y preguntas en inglés que venían con la plantilla. Se pueden retirar sin esperar al sitio nuevo.' },
+    { id:'d-roi', t:'Mostrar al público el retorno en años', s:'En la calculadora del sitio', txt:'Es el dato que nadie más da, pero deja ver el nivel de precio.' },
+    { id:'d-bot', t:'Instalar el asistente en la página web', s:'Hoy solo está en la página de demostración', txt:'Falta validar sus textos, las reglas de verde, amarillo y rojo, y el aviso de privacidad.' },
+    { id:'d-txt', t:'Validar los textos comerciales', s:'Presentación, one pagers y guía', txt:'Garantías, deducción fiscal, vigencia de la propuesta y los problemas y usos de cada sector.' },
+    { id:'d-wa', t:'Confirmar el WhatsApp oficial', s:'Hoy todo apunta al 55 2502 4722', txt:'Es el número al que llegan los prospectos de la web, los one pagers y el asistente.' },
+    { id:'d-bx', t:'Reactivar la conexión con Bitrix', s:'Bitrix la bloqueó por el plan contratado', txt:'Mientras siga así, la app no puede leer ni guardar en el CRM. Hay que revisar el plan de Bitrix24.' }
+  ];
+
+  var K = 'solart_avance_v1', E = {};
+  try { E = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+  function g(id) { return E[id] || (E[id] = {}); }
+  function guardar() { try { localStorage.setItem(K, JSON.stringify(E)); } catch (e) {} pintarPie(); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]; }); }
+
+  function tarjeta(o, hecho) {
+    var d = g(o.id);
+    var chk = hecho ? '<span class="chk">✓</span>' : '<span class="chk pend ' + (d.dec || '') + '" id="chk-' + o.id + '">' + (d.dec === 'aj' ? '!' : '✓') + '</span>';
+    var cuerpo = hecho
+      ? '<div class="valor">' + esc(o.valor) + '</div><ul class="pasos">' + o.pasos.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+        o.ver.map(function (v) { return '<a class="ver" target="_blank" rel="noopener" href="' + v[1] + '">' + v[0] + ' →</a>'; }).join('')
+      : '<div class="valor">' + esc(o.txt) + '</div><div class="dec"><button class="ok' + (d.dec === 'ok' ? ' on' : '') + '" onclick="decidir(\'' + o.id + '\',\'ok\',this)">✓ Aprobado</button><button class="aj' + (d.dec === 'aj' ? ' on' : '') + '" onclick="decidir(\'' + o.id + '\',\'aj\',this)">✎ Hay que ajustar</button></div>';
+    return '<div class="it" id="it-' + o.id + '"><button class="cab" onclick="abrir(\'' + o.id + '\')">' + chk + '<div><b>' + esc(o.t) + '</b><span>' + esc(o.s) + '</span></div><span class="fl">›</span></button>' +
+      '<div class="cu">' + cuerpo + '<textarea placeholder="Su comentario sobre este punto…" oninput="comentar(\'' + o.id + '\',this.value)">' + esc(d.c || '') + '</textarea></div></div>';
+  }
+  document.getElementById('hechos').innerHTML = HECHOS.map(function (o) { return tarjeta(o, true); }).join('');
+  document.getElementById('pend').innerHTML = PEND.map(function (o) { return tarjeta(o, false); }).join('');
+
+  function abrir(id) {
+    var el = document.getElementById('it-' + id), ab = el.classList.toggle('abierto');
+    var li = el.querySelectorAll('.pasos li');
+    li.forEach(function (x) { x.classList.remove('v'); });
+    if (ab) li.forEach(function (x, i) { setTimeout(function () { x.classList.add('v'); }, 250 + i * 380); });
+  }
+  function decidir(id, v, b) {
+    var d = g(id); d.dec = d.dec === v ? '' : v;
+    b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+    if (d.dec) b.classList.add('on');
+    var c = document.getElementById('chk-' + id); c.className = 'chk pend ' + d.dec; c.textContent = d.dec === 'aj' ? '!' : '✓';
+    guardar();
+  }
+  function comentar(id, v) { g(id).c = v; guardar(); }
+
+  function pintarPie() {
+    var n = 0, dec = 0;
+    HECHOS.concat(PEND).forEach(function (o) { if ((g(o.id).c || '').trim()) n++; });
+    PEND.forEach(function (o) { if (g(o.id).dec) dec++; });
+    document.getElementById('cuenta').textContent = (n ? n + (n === 1 ? ' comentario' : ' comentarios') : 'Sin comentarios todavía') + ' · ' + dec + ' de ' + PEND.length + ' decisiones';
+    var tot = HECHOS.length + PEND.length, av = HECHOS.length + dec;
+    document.getElementById('barra').style.width = Math.round(av / tot * 100) + '%';
+    document.getElementById('prog-t').textContent = HECHOS.length + ' entregables listos · ' + dec + ' de ' + PEND.length + ' decisiones tomadas';
+  }
+  function resumen() {
+    var l = ['Comentarios sobre el avance de SOLART:', ''];
+    HECHOS.forEach(function (o) { var c = (g(o.id).c || '').trim(); if (c) l.push('• ' + o.t + ': ' + c); });
+    PEND.forEach(function (o) {
+      var d = g(o.id), c = (d.c || '').trim(); if (!d.dec && !c) return;
+      l.push('• ' + o.t + (d.dec === 'ok' ? ' → APROBADO' : d.dec === 'aj' ? ' → AJUSTAR' : '') + (c ? ': ' + c : ''));
+    });
+    return l.length > 2 ? l.join('\n') : '';
+  }
+  function enviar() {
+    var t = resumen(); if (!t) { alert('Escriba un comentario o marque una decisión primero.'); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  }
+  function copiar() {
+    var t = resumen(); if (!t) { alert('Escriba un comentario o marque una decisión primero.'); return; }
+    navigator.clipboard.writeText(t).then(function () { document.getElementById('cuenta').textContent = '✓ Copiado'; setTimeout(pintarPie, 1800); });
+  }
+  pintarPie();
+  setTimeout(function () { abrir('pres'); }, 500);
+</script>
+</body>
+</html>

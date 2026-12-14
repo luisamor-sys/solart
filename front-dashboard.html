@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="acceso.js?v=1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — SOLART</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6f9; min-height: 100vh; }
+
+  /* LOGIN */
+  .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; }
+  .login-card { background: #fff; border-radius: 20px; box-shadow: 0 4px 24px rgba(0,0,0,0.10); padding: 40px 32px; width: 100%; max-width: 360px; }
+  .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; justify-content: center; }
+  .login-logo-icon { width: 44px; height: 44px; background: #f59e0b; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .login-logo-text { font-size: 22px; font-weight: 800; color: #1a1a2e; }
+  .login-title { font-size: 18px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; text-align: center; }
+  .login-sub { font-size: 13px; color: #6b7280; margin-bottom: 24px; text-align: center; }
+  .login-field { margin-bottom: 16px; }
+  .login-field label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .login-field select, .login-field input { width: 100%; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 15px; outline: none; background: #fafafa; transition: border-color 0.2s; font-family: inherit; }
+  .login-field select:focus, .login-field input:focus { border-color: #f59e0b; background: #fff; }
+  .pin-dots { display: flex; gap: 12px; justify-content: center; margin: 8px 0 4px; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; background: #e5e7eb; transition: background 0.15s; }
+  .pin-dot.lleno { background: #f59e0b; }
+  .pin-teclado { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 16px; }
+  .pin-key { padding: 14px; background: #f8fafc; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 18px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.1s; color: #1a1a2e; user-select: none; }
+  .pin-key:active { background: #fef3c7; border-color: #f59e0b; transform: scale(0.95); }
+  .pin-key.borrar { font-size: 14px; color: #6b7280; }
+  .login-error { color: #ef4444; font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+  .btn-login { width: 100%; padding: 14px; background: #f59e0b; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 16px; transition: background 0.2s; }
+  .btn-login:hover { background: #d97706; }
+  .btn-login:disabled { background: #d1d5db; cursor: not-allowed; }
+
+  /* DASHBOARD */
+  .dash { display: none; flex-direction: column; min-height: 100vh; }
+  .dash.visible { display: flex; }
+  .dash-header { background: #1a1a2e; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .dash-header-left { display: flex; align-items: center; gap: 10px; }
+  .dash-avatar { width: 36px; height: 36px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .dash-username { font-size: 15px; font-weight: 700; color: #fff; }
+  .dash-fecha { font-size: 11px; color: #9ca3af; margin-top: 1px; }
+  .btn-logout { background: none; border: 1px solid #374151; color: #9ca3af; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .btn-logout:hover { border-color: #f59e0b; color: #f59e0b; }
+
+  .dash-body { flex: 1; padding: 20px 16px; max-width: 600px; margin: 0 auto; width: 100%; }
+
+  /* Periodo */
+  .periodo-wrap { display: flex; gap: 6px; margin-bottom: 20px; background: #e5e7eb; border-radius: 10px; padding: 4px; }
+  .periodo-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; background: transparent; color: #6b7280; transition: all 0.15s; }
+  .periodo-btn.activo { background: #fff; color: #1a1a2e; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 24px; }
+  .kpi-card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+  .kpi-icono { font-size: 22px; margin-bottom: 6px; }
+  .kpi-valor { font-size: 28px; font-weight: 800; color: #1a1a2e; line-height: 1; }
+  .kpi-label { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .kpi-card.amarillo { border-left: 4px solid #f59e0b; }
+  .kpi-card.verde { border-left: 4px solid #22c55e; }
+  .kpi-card.azul { border-left: 4px solid #3b82f6; }
+  .kpi-card.rojo { border-left: 4px solid #ef4444; }
+
+  /* Pestañas del dashboard */
+  .dash-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .dtab-btn { flex-shrink: 0; border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .dtab-btn span { background: #e5e7eb; color: #374151; border-radius: 20px; font-size: 11px; padding: 1px 7px; }
+  .dtab-btn.activo { background: #1a1a2e; border-color: #1a1a2e; color: #fff; }
+  .dtab-btn.activo span { background: rgba(255,255,255,.25); color: #fff; }
+  .dtab-panel { display: none; }
+
+  /* Modal emergente */
+  .modal-ov { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 200; display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+  .modal-ov.visible { display: flex; }
+  .modal-box { background: #fff; border-radius: 18px; width: 100%; max-width: 560px; box-shadow: 0 24px 60px rgba(0,0,0,.3); margin: auto; }
+  .modal-head { display: flex; align-items: flex-start; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid #f3f4f6; position: sticky; top: 0; background: #fff; border-radius: 18px 18px 0 0; }
+  .modal-head-tit { flex: 1; font-size: 15px; font-weight: 800; color: #111827; line-height: 1.35; }
+  .modal-x { background: #f3f4f6; border: none; border-radius: 8px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; color: #6b7280; flex-shrink: 0; }
+  .modal-body { padding: 16px 20px 22px; }
+
+  /* Secciones */
+  .seccion { margin-bottom: 24px; }
+  .seccion-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .seccion-titulo { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+  .seccion-count { font-size: 12px; color: #6b7280; background: #f3f4f6; padding: 2px 8px; border-radius: 20px; }
+  .item-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); display: flex; align-items: flex-start; gap: 10px; }
+  .item-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; margin-top: 5px; }
+  .item-dot.verde { background: #22c55e; }
+  .item-dot.rojo { background: #ef4444; }
+  .item-dot.azul { background: #3b82f6; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-nombre { font-size: 13px; font-weight: 600; color: #1a1a2e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .item-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #fef3c7; color: #92400e; white-space: nowrap; flex-shrink: 0; }
+  .item-badge.verde { background: #dcfce7; color: #15803d; }
+  .item-badge.rojo { background: #fee2e2; color: #991b1b; }
+  .empty-msg { text-align: center; padding: 20px; color: #9ca3af; font-size: 13px; }
+  .spinner-inline { text-align: center; padding: 16px; color: #9ca3af; font-size: 13px; }
+
+  /* Tareas pendientes */
+  .tarea-item { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .tarea-top { display: flex; align-items: flex-start; gap: 10px; }
+  .tarea-texto { flex: 1; min-width: 0; }
+  .tarea-nombre { font-size: 13px; font-weight: 600; color: #1a1a2e; line-height: 1.35; word-break: break-word; }
+  .tarea-status { font-size: 11px; color: #b45309; margin-top: 3px; }
+  .tarea-acciones { display: flex; gap: 6px; align-items: center; flex-shrink: 0; margin-top: 2px; }
+  .btn-tarea-ver { font-size: 11px; font-weight: 700; color: #b45309; text-decoration: none; padding: 4px 9px; border: 1px solid #fbbf24; border-radius: 6px; background: #fff; white-space: nowrap; cursor: pointer; }
+  .btn-tarea-detalle { font-size: 11px; font-weight: 700; color: #6b7280; padding: 4px 9px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f9fafb; cursor: pointer; white-space: nowrap; }
+  .btn-completar-dash { font-size: 12px; font-weight: 700; color: #15803d; padding: 4px 9px; border: 1px solid #bbf7d0; border-radius: 6px; background: #f0fdf4; cursor: pointer; white-space: nowrap; }
+  .btn-completar-dash:hover { background: #dcfce7; }
+  .conf-dash { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #374151; }
+  .btn-conf-si-dash { font-size: 11px; font-weight: 700; color: #fff; padding: 3px 8px; border: none; border-radius: 6px; background: #22c55e; cursor: pointer; }
+  .btn-conf-no-dash { font-size: 11px; font-weight: 700; color: #374151; padding: 3px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; cursor: pointer; }
+  /* Panel detalle tarea */
+  .tarea-detalle { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f3f4f6; }
+  .tarea-detalle.abierto { display: block; }
+  .detalle-seccion-titulo { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .archivo-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; margin-bottom: 6px; }
+  .archivo-nombre { flex: 1; font-size: 12px; font-weight: 600; color: #0369a1; min-width: 0; word-break: break-word; }
+  .btn-descargar { font-size: 11px; font-weight: 700; color: #0369a1; padding: 3px 8px; border: 1px solid #7dd3fc; border-radius: 6px; background: #fff; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .comentario-item { padding: 8px 10px; background: #f9fafb; border-radius: 8px; margin-bottom: 6px; }
+  .comentario-autor { font-size: 11px; font-weight: 700; color: #374151; margin-bottom: 2px; }
+  .comentario-texto { font-size: 12px; color: #4b5563; line-height: 1.4; }
+  .comentario-fecha { font-size: 10px; color: #9ca3af; margin-top: 2px; }
+  .chat-input-wrap { display: flex; gap: 6px; margin-top: 8px; }
+  .chat-input { flex: 1; padding: 8px 10px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none; font-family: inherit; }
+  .chat-input:focus { border-color: #f59e0b; }
+  .btn-chat-enviar { padding: 8px 12px; background: #f59e0b; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  /* Panel detalle deal */
+  .deal-detalle { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f3f4f6; }
+  .deal-detalle.abierto { display: block; }
+  .deal-campo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px solid #f9fafb; font-size: 12px; }
+  .deal-campo:last-child { border-bottom: none; }
+  .deal-campo-label { color: #9ca3af; flex-shrink: 0; }
+  .deal-campo-valor { color: #1a1a2e; font-weight: 600; text-align: right; }
+
+  /* Cargando overlay */
+  .cargando-overlay { text-align: center; padding: 40px 20px; }
+  .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #f59e0b; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Deal cards */
+  .deal-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .deal-top { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .deal-info { flex: 1; min-width: 0; }
+  .deal-nombre { font-size: 13px; font-weight: 600; color: #1a1a2e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  .deal-seguimiento { font-size: 11px; color: #6b7280; }
+  .deal-seguimiento.rojo { color: #ef4444; }
+  .deal-seguimiento.amarillo { color: #b45309; }
+  .deal-seguimiento.verde { color: #15803d; }
+  .deal-acciones { display: flex; gap: 8px; }
+  .btn-deal-ver { font-size: 11px; font-weight: 700; color: #3b82f6; text-decoration: none; padding: 5px 10px; border: 1px solid #bfdbfe; border-radius: 7px; background: #eff6ff; }
+  .btn-deal-ver:hover { background: #dbeafe; }
+  .btn-deal-actividad { font-size: 11px; font-weight: 700; color: #7c3aed; padding: 5px 10px; border: 1px solid #ddd6fe; border-radius: 7px; background: #f5f3ff; cursor: pointer; }
+  .btn-deal-actividad:hover { background: #ede9fe; }
+
+  /* Form actividad inline */
+  .form-actividad { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f3f4f6; }
+  .tipo-actividad { display: flex; gap: 6px; margin-bottom: 10px; }
+  .btn-tipo { padding: 6px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; background: #fff; color: #374151; transition: all 0.15s; }
+  .btn-tipo.activo { background: #f5f3ff; border-color: #7c3aed; color: #7c3aed; }
+  .act-textarea { width: 100%; padding: 9px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none; resize: vertical; min-height: 64px; font-family: inherit; margin-bottom: 8px; }
+  .act-textarea:focus { border-color: #7c3aed; }
+  .act-fecha-wrap { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+  .act-fecha { padding: 7px 10px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none; font-family: inherit; }
+  .act-fecha:focus { border-color: #7c3aed; }
+  .act-acciones { display: flex; gap: 8px; }
+  .btn-act-guardar { flex: 1; padding: 8px; background: #7c3aed; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-act-guardar:hover { background: #6d28d9; }
+  .btn-act-guardar:disabled { background: #d1d5db; cursor: not-allowed; }
+  .btn-act-cancelar { padding: 8px 14px; background: #f3f4f6; color: #374151; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+  /* ── SIDEBAR DESKTOP ── */
+  @media (min-width: 768px) {
+    body { display: flex; padding: 0; align-items: stretch; background: #f4f6f9; }
+    .sidebar { width: 230px; flex-shrink: 0; background: #1a1a2e; display: flex; flex-direction: column; padding: 28px 16px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; overflow-y: auto; }
+    .sidebar-logo { margin-bottom: 36px; padding: 0 4px; }
+    .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-link { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; color: #9ca3af; font-size: 14px; font-weight: 600; text-decoration: none; transition: all 0.15s; }
+    .sidebar-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .sidebar-link.activo { background: #f59e0b; color: #1a1a2e; }
+    .sidebar-link .sb-icon { font-size: 18px; width: 22px; text-align: center; }
+    .sidebar-sep { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 12px 0; }
+    .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+    .sidebar-user-avatar { width: 30px; height: 30px; border-radius: 50%; background: #f59e0b; color: #1a1a2e; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-user-name { font-size: 13px; color: #d1d5db; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-logout { background: none; border: none; color: #6b7280; font-size: 12px; cursor: pointer; padding: 0; }
+    .sidebar-logout:hover { color: #ef4444; }
+    .page-main { margin-left: 230px; flex: 1; min-height: 100vh; }
+    .login-wrap { margin-left: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .dash { max-width: 100%; }
+    .dash-header { display: none; }
+    .dash-body { max-width: 960px; margin: 0 auto; padding: 32px; }
+  }
+  @media (max-width: 767px) { .sidebar { display: none !important; } .page-main { display: contents; } }
+  @media (max-width: 340px) { .kpis { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR (desktop) -->
+<aside class="sidebar" id="sidebar" style="display:none">
+  <div class="sidebar-logo">
+    <img src="https://cdn.prod.website-files.com/64810c0330f7e2c50d2847db/649b1fa870996992b3498b93_SOLART_blanco-01.png" alt="SOLART" style="height:28px;filter:brightness(0) invert(1)">
+  </div>
+  <nav class="sidebar-nav">
+    <a class="sidebar-link activo" target="_top" href="https://app.solart.mx/front-dashboard.html"><span class="sb-icon">📊</span> Mi día</a>
+    <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-negociaciones.html"><span class="sb-icon">📋</span> Tareas</a>
+    <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-cambiar-etapa.html"><span class="sb-icon">🔄</span> Cambiar etapa</a>
+    <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-cuentas.html"><span class="sb-icon">⭐</span> Cuentas prioritarias</a>
+    <a class="sidebar-link" target="_top" href="https://app.solart.mx/front-playbook.html"><span class="sb-icon">📘</span> Guía de venta</a>
+    <a class="sidebar-link" id="sb-link-ing" target="_top" href="https://app.solart.mx/front-ingenieria.html"><span class="sb-icon">🔧</span> Propuestas Ing.</a>
+  </nav>
+  <hr class="sidebar-sep">
+  <div class="sidebar-user">
+    <div class="sidebar-user-avatar" id="sb-avatar">?</div>
+    <span class="sidebar-user-name" id="sb-nombre">—</span>
+    <button class="sidebar-logout" onclick="logout()">Salir</button>
+  </div>
+</aside>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="vista-login">
+  <div class="login-card">
+    <div class="login-logo">
+      <a target="_top" href="https://app.solart.mx/front-home.html" style="display:inline-block;line-height:0">
+        <img src="https://cdn.prod.website-files.com/64810c0330f7e2c50d2847db/649b1fa870996992b3498b93_SOLART_blanco-01.png" alt="SOLART" style="height:42px;filter:brightness(0)">
+      </a>
+    </div>
+    <div class="login-title">Bienvenido</div>
+    <div class="login-sub">Selecciona tu nombre e ingresa tu PIN.</div>
+
+    <div class="login-field">
+      <label>¿Quién eres?</label>
+      <select id="select-usuario" onchange="resetPin()">
+        <option value="">Seleccionar…</option>
+        <option value="8">Daniel González</option>
+        <option value="10">Eduardo Lozada</option>
+        <option value="12">Luis Amor</option>
+        <option value="34">Arturo Chávez</option>
+        <option value="36">Javier Olmos</option>
+        <option value="40">Carlos Mariscal</option>
+        <option value="44">Christian González</option>
+        <option value="46">Rafael De la Cuadra</option>
+        <option value="48">Samuel Capuano</option>
+        <option value="86">Gerardo Vite</option>
+        <option value="90">Lilia Ventura</option>
+        <option value="126">Adriana Madrid</option>
+        <option value="158">Victor Linaldi</option>
+        <option value="188">Arturo Lopez Gallo</option>
+        <option value="282">Ulises Navarro</option>
+        <option value="296">Alberto Atilano Taylor</option>
+        <option value="314">Javier Reyes</option>
+        <option value="390">Samantha Miranda</option>
+        <option value="356">Moises Jimenez</option>
+        <option value="434">Alejandro García</option>
+        <option value="436">Christian Chávez</option>
+      </select>
+    </div>
+
+    <div class="login-field">
+      <label>PIN (4 dígitos)</label>
+      <div class="pin-dots" id="pin-dots">
+        <div class="pin-dot" id="dot-0"></div>
+        <div class="pin-dot" id="dot-1"></div>
+        <div class="pin-dot" id="dot-2"></div>
+        <div class="pin-dot" id="dot-3"></div>
+      </div>
+      <div class="pin-teclado">
+        <div class="pin-key" onclick="pinKey('1')">1</div>
+        <div class="pin-key" onclick="pinKey('2')">2</div>
+        <div class="pin-key" onclick="pinKey('3')">3</div>
+        <div class="pin-key" onclick="pinKey('4')">4</div>
+        <div class="pin-key" onclick="pinKey('5')">5</div>
+        <div class="pin-key" onclick="pinKey('6')">6</div>
+        <div class="pin-key" onclick="pinKey('7')">7</div>
+        <div class="pin-key" onclick="pinKey('8')">8</div>
+        <div class="pin-key" onclick="pinKey('9')">9</div>
+        <div class="pin-key borrar" onclick="pinKey('C')">✕</div>
+        <div class="pin-key" onclick="pinKey('0')">0</div>
+        <div class="pin-key borrar" onclick="pinKey('B')">⌫</div>
+      </div>
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn-login" id="btn-login" onclick="intentarLogin()" disabled>Entrar</button>
+  </div>
+</div>
+
+<!-- MODAL EMERGENTE (detalle de tarea / negociación) -->
+<div class="modal-ov" id="modal-ov" onclick="if(event.target===this)cerrarModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-tit" id="modal-tit">—</div>
+      <button class="modal-x" onclick="cerrarModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="page-main">
+<!-- DASHBOARD -->
+<div class="dash" id="vista-dash">
+  <div class="dash-header">
+    <div class="dash-header-left">
+      <div class="dash-avatar" id="dash-avatar">?</div>
+      <div>
+        <div class="dash-username" id="dash-username">—</div>
+        <div class="dash-fecha" id="dash-fecha">—</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <a target="_top" href="https://app.solart.mx/front-home.html" style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#374151;text-decoration:none;background:#f3f4f6;padding:6px 11px;border-radius:9px">🏠 Inicio</a>
+      <button class="btn-logout" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="dash-body">
+    <div id="dash-contenido">
+      <div class="cargando-overlay"><div class="spinner"></div>Cargando tu dashboard…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WEBHOOK = 'https://bx.interno/7d1f8783/';
+
+  // Título amigable: "Empresa (Proyecto)" — nomenclatura: Cliente_Empresa_Responsable_Proyecto_Tipo
+  function tituloAmigable(titulo, proyecto) {
+    const partes = String(titulo || '').split('_').map(x => x.trim()).filter(Boolean);
+    // Si el título viene en desorden, la parte que parece razón social gana como empresa
+    const razonSocial = partes.find(p => /\b(S\.?A\.?|CV|SAPI|S DE RL|S\.C\.)\b/i.test(p));
+    const empresa = razonSocial || partes[1] || partes[0] || titulo || '';
+    const proy = (proyecto || '').trim();
+    return proy ? `${empresa} (${proy})` : empresa;
+  }
+  function subtituloAmigable(titulo) {
+    const partes = String(titulo || '').split('_').map(x => x.trim()).filter(Boolean);
+    const cliente = partes[0] || '';
+    const tipo = partes.length > 2 ? partes[partes.length - 1] : '';
+    return [cliente && '👤 ' + cliente, tipo && '⚡ ' + tipo.charAt(0) + tipo.slice(1).toLowerCase()].filter(Boolean).join(' · ');
+  }
+
+  // Abrir una negociación en NUESTRO front (/tareas/), no en Bitrix
+  function irANegociacion(dealId) {
+    localStorage.setItem('solart_deal_id_preload', String(dealId));
+    window.top.location.href = 'https://app.solart.mx/front-negociaciones.html';
+  }
+
+  // Profundidad del deal en el embudo (mismo modelo que el tablero directivo)
+  const STAGE_DEPTH = {
+    'PREPARATION': 1, 'NEW': 1, 'PREPAYMENT_INVOICE': 2, 'EXECUTING': 3,
+    'UC_OF6DF0': 4, 'FINAL_INVOICE': 4, 'UC_YTJ3M5': 4, 'UC_Y3LUYS': 4,
+    'UC_ODYVCM': 4, 'UC_LARNFI': 4, 'UC_60SZCS': 4, 'UC_Y71AO6': 4, 'WON': 5
+  };
+  function depthDeal(x) {
+    const st = x.STAGE_ID || '';
+    if (st.indexOf('C2:') === 0) return st === 'C2:WON' ? 6 : 5;
+    if (st.indexOf('C4:') === 0 || st.indexOf('C6:') === 0) return 6;
+    return STAGE_DEPTH[st] || 1;
+  }
+  const esChicaDeal = x => { const k = parseFloat(x.UF_CRM_1741208352117); return !!k && k < 100; };
+  function fMXNd(n) {
+    if (n >= 1000000) return '$' + (n/1000000).toFixed(1) + ' M';
+    if (n >= 1000) return '$' + Math.round(n/1000) + ' mil';
+    return '$' + Math.round(n).toLocaleString('es-MX');
+  }
+
+  // ── PINs por usuario (ID Bitrix → PIN) ──────────────────────────────
+  // Cambia los PINs aquí antes de publicar
+  const USER_NOMBRES = { '8':'Daniel González','12':'Luis Amor','34':'Arturo Chávez','36':'Javier Olmos','40':'Carlos Mariscal','86':'Gerardo Vite','344':'Erick Hernandez','390':'Samantha Miranda','188':'Arturo López','158':'Victor Linaldi','44':'Christian González','46':'Rafael De la cuadra','48':'Samuel Capuano','282':'Ulises Navarro','356':'Moises Jimenez','296':'Alberto Atilano','126':'Adriana Madrid','434':'Alejandro García','436':'Christian Chávez' };
+  const PINES = {
+    '8':   '1234', // Daniel González
+    '10':  '1234', // Eduardo Lozada
+    '12':  '1234', // Luis Amor
+    '34':  '1234', // Arturo Chávez
+    '36':  '1234', // Javier Olmos
+    '40':  '1234', // Carlos Mariscal
+    '44':  '1234', // Christian González
+    '46':  '1234', // Rafael De la Cuadra
+    '48':  '1234', // Samuel Capuano
+    '86':  '1234', // Gerardo Vite
+    '90':  '1234', // Lilia Ventura
+    '126': '1234', // Adriana Madrid
+    '158': '1234', // Victor Linaldi
+    '188': '1234', // Arturo Lopez Gallo
+    '282': '1234', // Ulises Navarro
+    '296': '1234', // Alberto Atilano Taylor
+    '314': '1234', // Javier Reyes
+    '344': '1234', // Erick Hernandez
+    '390': '1234', // Samantha Miranda
+    '356': '1234', // Moises Jimenez
+    '434': '1234', // Alejandro García
+    '436': '1234', // Christian Chávez
+  };
+
+  const ETAPAS_LEAD = {
+    'UC_WWL2HT':'Por validar','UC_6ZKIB2':'Confirmando datos',
+    'UC_KF4DSF':'Primer contacto pendiente','UC_SOR5IW':'Datos confirmados',
+    'NEW':'En contacto con el cliente','IN_PROCESS':'Credenciales presentadas',
+    'UC_CSHZAY':'Esperando recibo CFE','UC_QN380W':'Recibo recibido',
+    'CONVERTED':'Recibo validado ✅','JUNK':'No útil'
+  };
+  const ETAPAS_DEAL = {
+    'PREPARATION':'Gen. propuesta','NEW':'Propuesta preliminar',
+    'PREPAYMENT_INVOICE':'Presentación inicial','EXECUTING':'Visita técnica',
+    'UC_OF6DF0':'Propuesta formal','FINAL_INVOICE':'Evaluación interna',
+    'UC_Y3LUYS':'Propuesta final','UC_YTJ3M5':'Propuesta financiera',
+    'UC_ODYVCM':'Recibo SOLART','UC_LARNFI':'Email acelerador',
+    'UC_60SZCS':'Abrió email','UC_Y71AO6':'Recuperada','WON':'Ganado'
+  };
+  const ETAPAS_CIERRE_G = {
+    'C2:NEW':'Sí verbal (Cierre)','C2:UC_6WRMUD':'Documentos contrato','C2:PREPARATION':'Firma de contrato',
+    'C2:UC_LSBW8K':'Revisión financiera','C2:UC_B36RA8':'Espera anticipo','C2:WON':'Anticipo pagado'
+  };
+  // Campos editables del deal desde el modal (id Bitrix → etiqueta y tipo)
+  const CAMPOS_EDIT = [
+    { k:'UF_CRM_1741208352117', lbl:'⚡ Tamaño del sistema (kWp)', tipo:'num' },
+    { k:'UF_CRM_1753209254287', lbl:'🔋 % de energía que cubrimos', tipo:'text' },
+    { k:'UF_CRM_1765995370491', lbl:'🏠 Inmueble', tipo:'enum', mapa:'INMUEBLE_MAP' },
+    { k:'UF_CRM_1777320644093', lbl:'⚙️ Proveedor energético', tipo:'enum', mapa:'PROVEEDOR_MAP' },
+    { k:'OPPORTUNITY', lbl:'💰 Monto de la propuesta (MXN)', tipo:'money' },
+    { k:'UF_CRM_1758675881434', lbl:'📉 Ahorro mensual CON SOLART (MXN)', tipo:'money' },
+  ];
+  // Formato de dinero en vivo: $1,234,567 (al guardar se limpia solo)
+  window.fmtDinero = el => {
+    const d = String(el.value).replace(/[^\d]/g, '');
+    el.value = d ? '$' + Number(d).toLocaleString('es-MX') : '';
+  };
+  window.soloNumero = v => String(v).replace(/[^\d.]/g, '');
+
+  // Mapas de enums UF — se actualizan dinámicamente con crm.deal.fields
+  let INMUEBLE_MAP = {};
+  let PROVEEDOR_MAP = {};
+
+  async function cargarEnumsCampos() {
+    try {
+      const r = await bx('crm.deal.fields.json');
+      const campos = r.result || {};
+      const toMap = (items) => Object.fromEntries((items || []).map(i => [String(i.ID), i.VALUE]));
+      if (campos.UF_CRM_1765995370491?.items) INMUEBLE_MAP  = toMap(campos.UF_CRM_1765995370491.items);
+      if (campos.UF_CRM_1777320644093?.items) PROVEEDOR_MAP = toMap(campos.UF_CRM_1777320644093.items);
+    } catch {}
+  }
+  const STATUS_LABEL = {'2':'pendiente','3':'en curso','4':'revisión','5':'completada','6':'diferida'};
+  const STATUS_COLOR = {'2':'#6b7280','3':'#1d4ed8','4':'#a16207','5':'#15803d','6':'#9ca3af'};
+
+  // ── MODAL EMERGENTE ──────────────────────────────────────────────────
+  function cerrarModal() { document.getElementById('modal-ov').classList.remove('visible'); }
+  function abrirModal(titulo, cargando = true) {
+    document.getElementById('modal-tit').textContent = titulo || '';
+    document.getElementById('modal-body').innerHTML = cargando
+      ? '<div style="text-align:center;padding:30px;color:#9ca3af"><div class="spinner"></div>Cargando…</div>' : '';
+    document.getElementById('modal-ov').classList.add('visible');
+  }
+
+  async function abrirTareaModal(tareaId) {
+    abrirModal('Detalle de la tarea');
+    try {
+      const [rTarea, rCom] = await Promise.all([
+        bx('tasks.task.get.json', { taskId: tareaId, select: ['ID','TITLE','STATUS','DEADLINE','RESPONSIBLE_ID','CREATED_BY','DESCRIPTION','UF_TASK_WEBDAV_FILES','GROUP_ID','CREATED_DATE','CHANGED_DATE','CLOSED_DATE','UF_CRM_TASK'] }),
+        comentariosTarea(tareaId)
+      ]);
+      const t = rTarea?.result?.task || {};
+      const st = String(t.status || t.STATUS || '');
+      document.getElementById('modal-tit').textContent = t.title || t.TITLE || 'Tarea';
+      // Archivos: UF nativos + links en comentarios
+      let archivos = await archivosDeTarea(tareaId);
+      const comentarios = rCom?.result || [];
+      // links de archivos en comentarios (formato del flujo de ingeniería)
+      comentarios.forEach(c => {
+        const msg = (c.TEXT || c.POST_MESSAGE || '');
+        const url = (msg.match(/Descargar:\s*(https?:\/\/[^\s]+)/)||[])[1];
+        const nom = (msg.match(/([^\s\/]+\.\w{2,5})\b/)||[])[1];
+        if (url && nom && !archivos.some(a => a.n === nom)) archivos.push({ n: nom, u: url });
+      });
+      const desc = ((t.description || t.DESCRIPTION || '').replace(RX_BIT_G, '').replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'')).trim();
+      const emojiArch = n => { const e=(n.split('.').pop()||'').toUpperCase(); return e==='PDF'?'📕':['PPTX','PPT'].includes(e)?'📊':['XLSX','XLS'].includes(e)?'📗':['JPG','JPEG','PNG'].includes(e)?'🖼️':'📎'; };
+      const comHtml = comentarios.length ? comentarios.map(c => {
+        const fecha = c.ADD_IN_TIME ? new Date(c.ADD_IN_TIME*1000).toLocaleString('es-MX',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+        const txt = (c.TEXT||'').replace(/<[^>]*>/g,'').trim();
+        if (!txt) return '';
+        return `<div style="background:#f9fafb;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="font-size:10px;color:#9ca3af;margin-bottom:2px">${c.AUTHOR_NAME || USER_NOMBRES[String(c.AUTHOR_ID)] || ''} · ${fecha}</div><div style="font-size:12px;color:#374151;white-space:pre-line">${txt}</div></div>`;
+      }).join('') : '<div style="font-size:12px;color:#9ca3af">Sin comentarios.</div>';
+
+      const fCorta = f => f ? new Date(f).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : '';
+      const creada = t.createdDate || t.CREATED_DATE;
+      const modif  = t.changedDate || t.CHANGED_DATE;
+      const dlRaw  = t.deadline || t.DEADLINE;
+      const cerrada = t.closedDate || t.CLOSED_DATE;
+      const duracion = (() => {
+        if (st !== '5' || !cerrada || !creada) return '';
+        const dias = Math.round((new Date(cerrada) - new Date(creada)) / 86400000);
+        const txt = dias < 1 ? 'el mismo día' : `en ${dias} día${dias===1?'':'s'}`;
+        return `<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:#f0fdf4;color:#16a34a">⏱ Se completó ${txt}</span>`;
+      })();
+      const contador = (() => {
+        if (!dlRaw || st === '5') return '';
+        const dias = Math.ceil((new Date(dlRaw) - Date.now()) / 86400000);
+        if (dias > 1)   return `<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:#f0fdf4;color:#16a34a">⏳ Se entrega en ${dias} días</span>`;
+        if (dias === 1) return `<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:#fffbeb;color:#d97706">⏳ Se entrega mañana</span>`;
+        if (dias === 0) return `<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:#fffbeb;color:#d97706">📅 Se entrega HOY</span>`;
+        return `<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:#fef2f2;color:#dc2626">🔴 Venció hace ${Math.abs(dias)} día${Math.abs(dias)===1?'':'s'}</span>`;
+      })();
+      // Negociación ligada a la tarea (UF_CRM_TASK trae D_<id>)
+      const dealLigado = (() => {
+        const u = t.ufCrmTask || t.UF_CRM_TASK || [];
+        for (const x of (Array.isArray(u) ? u : [u])) {
+          const m = String(x).match(/^D_(\d+)$/);
+          if (m) return m[1];
+        }
+        return null;
+      })();
+      document.getElementById('modal-body').innerHTML = `
+        ${dealLigado ? `
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <button onclick="abrirDealModal(${dealLigado})" style="flex:1;background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe;border-radius:10px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">🤝 Ver negociación</button>
+          <button onclick="abrirContextoCliente(${dealLigado})" style="flex:1;background:linear-gradient(90deg,#7c3aed,#4f46e5);color:#fff;border:none;border-radius:10px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">🧠 Contexto</button>
+          <button onclick="window.open('https://app.solart.mx/front-propuesta.html?dealId=${dealLigado}','_blank')" style="flex:1;background:#006099;color:#fff;border:none;border-radius:10px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">⚡ Propuesta</button>
+          <button onclick="window.open('https://app.solart.mx/front-recibo.html?dealId=${dealLigado}','_blank')" style="flex:1;background:#15803d;color:#fff;border:none;border-radius:10px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">🧾 Recibo simulado</button>
+        </div>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:${(STATUS_COLOR[st]||'#6b7280')}22;color:${STATUS_COLOR[st]||'#6b7280'}">Estatus: ${STATUS_LABEL[st]||'—'}</span>
+          ${contador}${duracion}
+          <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:#f3f4f6;color:#374151">👤 ${USER_NOMBRES[String(t.responsibleId||t.RESPONSIBLE_ID)]||'Responsable'}</span>
+        </div>
+        <div style="background:#f9fafb;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:#374151;line-height:1.7">
+          ${creada ? `🗓 <b>Creada:</b> ${fCorta(creada)}<br>` : ''}
+          ${modif && fCorta(modif) !== fCorta(creada) ? `✏️ <b>Última modificación:</b> ${fCorta(modif)}<br>` : ''}
+          ${dlRaw ? `📅 <b>Fecha límite:</b> ${fCorta(dlRaw)}` : '📅 <b>Fecha límite:</b> <span style="color:#9ca3af">sin definir</span>'}
+          ${cerrada ? `<br>✅ <b>Completada:</b> ${fCorta(cerrada)}` : ''}
+        </div>
+        ${desc ? `<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Descripción</div><div style="font-size:13px;color:#374151;background:#f9fafb;border-radius:10px;padding:10px;margin-bottom:14px;white-space:pre-line;max-height:160px;overflow:auto">${desc}</div>` : ''}
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:6px">📎 Adjuntos ${archivos.length?`(${archivos.length})`:''}</div>
+        ${archivos.length ? archivos.map(a => `<div style="display:flex;align-items:center;gap:8px;background:#f9fafb;border-radius:10px;padding:8px 10px;margin-bottom:6px"><span style="font-size:18px">${emojiArch(a.n)}</span><span style="flex:1;font-size:12px;color:#374151;word-break:break-word">${a.n}</span>${a.u?`<a href="${a.u}" target="_blank" style="font-size:11px;font-weight:700;color:#1d4ed8;text-decoration:none;flex-shrink:0">⬇️</a>`:''}</div>`).join('') : '<div style="font-size:12px;color:#9ca3af;margin-bottom:12px">Sin adjuntos.</div>'}
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin:14px 0 6px">💬 Comentarios</div>
+        ${comHtml}
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <input id="modal-chat-inp" placeholder="Escribe un comentario…" style="flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px">
+          <button onclick="enviarComentarioModal(${tareaId})" style="background:#1a1a2e;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer">Enviar</button>
+        </div>
+        <input type="file" id="modal-adjunto" multiple style="display:none" onchange="adjuntarArchivoTarea(${tareaId}, this)">
+        <button onclick="document.getElementById('modal-adjunto').click()" style="width:100%;margin-top:8px;background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe;border-radius:8px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">📎 Adjuntar archivo a la tarea</button>
+        <div id="modal-adj-prog" style="font-size:11px;color:#6b7280;margin-top:4px;text-align:center"></div>
+        ${st!=='5' ? `<button onclick="completarDesdeModal(${tareaId})" style="width:100%;margin-top:12px;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:700;cursor:pointer">✓ Marcar como completada</button>` : ''}`;
+    } catch(e) {
+      document.getElementById('modal-body').innerHTML = '<div style="color:#ef4444;font-size:13px">Error al cargar el detalle.</div>';
+    }
+  }
+  // El webhook principal no tiene scope "disk"; para archivos usamos el del panel técnico
+  const WEBHOOK_DISK = 'https://bx.interno/897df7ed/';
+  const bxD = (m, p) => fetch(WEBHOOK_DISK + m, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).then(r => r.json());
+
+  // ── Bitácora de la tarea (los comentarios no se pueden leer por API; la app los guarda aquí) ──
+  const RX_BIT = /===BITACORA===\s*([\s\S]*?)\s*===FIN BITACORA===/i;
+  const RX_BIT_G = /\n*===BITACORA===[\s\S]*?===FIN BITACORA===/gi;
+  function parseBitacora(descr) {
+    const m = (descr || '').match(RX_BIT); if (!m) return [];
+    return m[1].split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const p = l.split('|'); if (p.length < 3) return null;
+      return { fecha: p[0], autor: p[1], texto: p.slice(2).join('|').replace(/⏎/g, '\n') };
+    }).filter(Boolean);
+  }
+  async function anotarBitacora(tareaId, autor, texto) {
+    try {
+      const tr = await bx('tasks.task.get.json', { taskId: tareaId, select: ['DESCRIPTION'] });
+      let d = tr.result?.task?.description || '';
+      const lista = parseBitacora(d);
+      const dt = new Date(), z = x => String(x).padStart(2, '0');
+      lista.push({ fecha: `${dt.getFullYear()}-${z(dt.getMonth()+1)}-${z(dt.getDate())} ${z(dt.getHours())}:${z(dt.getMinutes())}`, autor: autor || 'Portal', texto: String(texto || '') });
+      d = d.replace(RX_BIT_G, '').trim() + '\n\n===BITACORA===\n' +
+        lista.slice(-40).map(e => `${e.fecha}|${String(e.autor).replace(/\|/g,'¦')}|${String(e.texto).replace(/\r?\n/g,'⏎').replace(/\|/g,'¦')}`).join('\n') +
+        '\n===FIN BITACORA===';
+      await bx('tasks.task.update.json', { taskId: tareaId, fields: { DESCRIPTION: d } });
+    } catch (e) { console.warn('[bitacora]', e); }
+  }
+  async function comentarTarea(tareaId, texto) {
+    await bx('tasks.task.commentadd.json', { TASK_ID: tareaId, fields: { POST_MESSAGE: texto } });
+    await anotarBitacora(tareaId, usuarioActual?.nombre || 'Portal', texto);
+  }
+  // Comentarios de una tarea en el formato que usan las vistas (desde la bitácora)
+  async function comentariosTarea(tareaId) {
+    try {
+      const tr = await bx('tasks.task.get.json', { taskId: tareaId, select: ['DESCRIPTION'] });
+      return { result: parseBitacora(tr.result?.task?.description || '').map((e, i) =>
+        ({ ID: 'b' + i, AUTHOR_ID: null, AUTHOR_NAME: e.autor, TEXT: e.texto, ADD_IN_TIME: Math.round(new Date(e.fecha.replace(' ', 'T')).getTime() / 1000) || null })) };
+    } catch { return { result: [] }; }
+  }
+  // Archivos de la tarea y de sus subtareas (los PDF de ingeniería viven en las subtareas)
+  async function archivosDeTarea(tareaId) {
+    const out = [], entradas = [];
+    try {
+      const t = (await bx('tasks.task.get.json', { taskId: tareaId, select: ['UF_TASK_WEBDAV_FILES'] })).result?.task || {};
+      (t.ufTaskWebdavFiles || t.UF_TASK_WEBDAV_FILES || []).filter(Boolean).forEach(fid => entradas.push({ fid, quien: '' }));
+      const subs = (await bx('tasks.task.list.json', { filter: { PARENT_ID: tareaId }, select: ['ID','RESPONSIBLE_ID','UF_TASK_WEBDAV_FILES'] })).result?.tasks || [];
+      subs.forEach(st => (st.ufTaskWebdavFiles || []).filter(Boolean).forEach(fid => entradas.push({ fid, quien: USER_NOMBRES[String(st.responsibleId)] || 'ingeniería' })));
+    } catch {}
+    for (const { fid, quien } of entradas) {
+      try {
+        const ao = await bxD('disk.attachedObject.get.json', { id: fid });
+        const oid = ao.result?.OBJECT_ID || fid;
+        const fr = await bxD('disk.file.get.json', { id: oid });
+        if (fr.result && !out.some(a => a.n === fr.result.NAME)) out.push({ n: fr.result.NAME, u: fr.result.DOWNLOAD_URL || fr.result.DETAIL_URL || '', quien });
+      } catch {}
+    }
+    return out;
+  }
+  const _fileB64 = f => new Promise((ok, err) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1]);
+    r.onerror = err; r.readAsDataURL(f);
+  });
+  async function adjuntarArchivoTarea(tareaId, input) {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    const prog = document.getElementById('modal-adj-prog');
+    try {
+      // Carpeta destino: el Disk del grupo de la tarea; si no, el de Luis (12)
+      const tInfo = await bx('tasks.task.get.json', { taskId: tareaId, select: ['GROUP_ID'] });
+      const groupId = tInfo.result?.task?.groupId || tInfo.result?.task?.GROUP_ID;
+      let folderId = null;
+      if (groupId && String(groupId) !== '0') {
+        const sg = (await bxD('disk.storage.getlist.json', { filter: { ENTITY_TYPE: 'group', ENTITY_ID: groupId } }))?.result?.find(x => x.ROOT_OBJECT_ID);
+        if (sg) folderId = sg.ROOT_OBJECT_ID;
+      }
+      if (!folderId) {
+        const su = (await bxD('disk.storage.getlist.json', { filter: { ENTITY_TYPE: 'user', ENTITY_ID: 12 } }))?.result?.find(x => x.ROOT_OBJECT_ID);
+        if (su) folderId = su.ROOT_OBJECT_ID;
+      }
+      if (!folderId) throw new Error('Sin acceso a Disk');
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        prog.textContent = `Subiendo ${i+1}/${files.length}: ${f.name}…`;
+        const b64 = await _fileB64(f);
+        const ts = new Date().toISOString().replace(/[T:.]/g, '-').slice(0, 19);
+        const parts = f.name.split('.');
+        const ext = parts.pop();
+        const up = await bxD('disk.folder.uploadfile.json', {
+          id: folderId, data: { NAME: `${parts.join('.')}_${ts}.${ext}` }, fileContent: b64
+        });
+        if (!up.result?.ID) throw new Error(up.error_description || 'No se pudo subir');
+        // Adjuntar como adjunto nativo (el prefijo "n" es obligatorio para Bitrix)
+        const t = await bx('tasks.task.get.json', { taskId: tareaId, select: ['UF_TASK_WEBDAV_FILES'] });
+        const existentes = (t.result?.task?.ufTaskWebdavFiles || []).filter(Boolean);
+        await bx('tasks.task.update.json', { taskId: tareaId, fields: { UF_TASK_WEBDAV_FILES: [...existentes, 'n' + up.result.ID] } });
+        // Liga en el chat para que todos lo vean sin buscar
+        const url = up.result.DOWNLOAD_URL || up.result.DETAIL_URL || '';
+        const autor = usuarioActual?.nombre || 'Portal';
+        await comentarTarea(tareaId, `📎 ${autor} adjuntó: ${f.name}${url ? '\nDescargar: ' + url : ''}`);
+      }
+      input.value = '';
+      prog.textContent = 'Actualizando la tarea…';
+      await abrirTareaModal(tareaId);   // recargar para que el archivo aparezca en 📎 Adjuntos
+      const p2 = document.getElementById('modal-adj-prog');
+      if (p2) {
+        p2.style.color = '#16a34a'; p2.style.fontWeight = '800';
+        p2.textContent = `✅ Subido y adjuntado: ${files.map(f => f.name).join(', ')} — ya está arriba en 📎 Adjuntos y en el chat`;
+      }
+    } catch(e) {
+      prog.textContent = '⚠️ ' + (e?.message || 'Error al adjuntar');
+    }
+  }
+
+  async function enviarComentarioModal(tareaId) {
+    const inp = document.getElementById('modal-chat-inp');
+    const txt = inp?.value?.trim(); if (!txt) return;
+    inp.disabled = true;
+    try { await comentarTarea(tareaId, txt); abrirTareaModal(tareaId); }
+    catch { inp.disabled = false; alert('No se pudo enviar.'); }
+  }
+  async function completarDesdeModal(tareaId) {
+    if (!confirm('¿Marcar la tarea como completada?')) return;
+    try { await bx('tasks.task.complete.json', { taskId: tareaId }); cerrarModal(); cargarDashboard(); }
+    catch { alert('No se pudo completar.'); }
+  }
+
+  // ── MODAL DE NEGOCIACIÓN (detalle + cambiar etapa + editar campos + tareas) ──
+  async function abrirDealModal(dealId) {
+    abrirModal('Detalle de la negociación');
+    try {
+      const [rDeal, rTareas] = await Promise.all([
+        bx('crm.deal.get.json', { id: dealId }),
+        bx('tasks.task.list.json', { filter: { UF_CRM_TASK: ['D_' + dealId] }, select: ['ID','TITLE','STATUS','RESPONSIBLE_ID','DEADLINE','CREATED_DATE','CLOSED_DATE'], order: { ID: 'DESC' } })
+      ]);
+      const dl = rDeal?.result || {};
+      window._dealModal = dl;
+      const cat = String(dl.CATEGORY_ID || '0');
+      const mapa = cat === '2' ? ETAPAS_CIERRE_G : ETAPAS_DEAL;
+      document.getElementById('modal-tit').textContent = tituloAmigable(dl.TITLE, dl.UF_CRM_1741392978542) || 'Negociación';
+      // Selector de etapa
+      const opciones = Object.entries(mapa).map(([id,nom]) => `<option value="${id}" ${dl.STAGE_ID===id?'selected':''}>${nom}</option>`).join('')
+        + `<option value="__PERDIDA__">❌ Perdida (pide justificación)</option>`;
+      // Campos editables
+      const campos = CAMPOS_EDIT.map(c => {
+        const val = c.k === 'OPPORTUNITY' ? (dl.OPPORTUNITY||'') : (dl[c.k]||'');
+        if (c.tipo === 'enum') {
+          const m = c.mapa === 'INMUEBLE_MAP' ? INMUEBLE_MAP : PROVEEDOR_MAP;
+          const ops = ['<option value="">—</option>'].concat(Object.entries(m).map(([id,nom]) => `<option value="${id}" ${String(val)===String(id)?'selected':''}>${nom}</option>`)).join('');
+          return `<div style="margin-bottom:10px"><label style="font-size:11px;font-weight:700;color:#6b7280">${c.lbl}</label><select data-campo="${c.k}" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;margin-top:3px">${ops}</select></div>`;
+        }
+        let raw = c.k === 'UF_CRM_1758675881434' && typeof val === 'string' ? val.split('|')[0] : val;
+        if (c.tipo === 'money') {
+          const d = String(raw).replace(/[^\d]/g, '').replace(/\.\d+$/, '');
+          const fmt = raw ? '$' + Math.round(parseFloat(soloNumero(raw)) || 0).toLocaleString('es-MX') : '';
+          return `<div style="margin-bottom:10px"><label style="font-size:11px;font-weight:700;color:#6b7280">${c.lbl}</label><input data-campo="${c.k}" data-money="1" type="text" inputmode="numeric" oninput="fmtDinero(this)" value="${fmt}" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;margin-top:3px;box-sizing:border-box"></div>`;
+        }
+        return `<div style="margin-bottom:10px"><label style="font-size:11px;font-weight:700;color:#6b7280">${c.lbl}</label><input data-campo="${c.k}" type="${c.tipo==='num'?'number':'text'}" value="${raw}" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;margin-top:3px;box-sizing:border-box"></div>`;
+      }).join('');
+      // Tareas de la negociación
+      const tareas = rTareas?.result?.tasks || [];
+      const tareasHtml = tareas.length ? tareas.map(t => {
+        const st = String(t.status);
+        const done = st === '5';
+        const durTxt = (() => {
+          if (done && t.closedDate && t.createdDate) {
+            const dias = Math.round((new Date(t.closedDate) - new Date(t.createdDate)) / 86400000);
+            return ` · ⏱ ${dias < 1 ? 'el mismo día' : `en ${dias} día${dias===1?'':'s'}`}`;
+          }
+          if (!done && t.deadline) {
+            const dias = Math.ceil((new Date(t.deadline) - Date.now()) / 86400000);
+            return dias >= 0 ? ` · se entrega ${dias === 0 ? 'HOY' : dias === 1 ? 'mañana' : `en ${dias} días`}` : ` · venció hace ${Math.abs(dias)} día${Math.abs(dias)===1?'':'s'}`;
+          }
+          return '';
+        })();
+        return `<div style="display:flex;align-items:center;gap:8px;background:#f9fafb;border-radius:10px;padding:8px 10px;margin-bottom:6px">
+          <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;color:#111827;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</div><div style="font-size:10px;color:${STATUS_COLOR[st]||'#6b7280'}">${STATUS_LABEL[st]||'en curso'}${t.deadline ? ' · vence ' + String(t.deadline).substring(0,10) : ''}${durTxt}</div></div>
+          <button onclick="abrirTareaModal(${t.id})" style="background:#eef2ff;color:#4338ca;border:none;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer">Ver</button>
+          ${!done?`<button onclick="aprobarTareaModal(${t.id},${dealId})" style="background:#16a34a;color:#fff;border:none;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer">✓ Aprobar</button>`:''}
+        </div>`;
+      }).join('') : '<div style="font-size:12px;color:#9ca3af">Sin tareas.</div>';
+
+      document.getElementById('modal-body').innerHTML = `
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:6px">🔄 Etapa</div>
+        <div style="display:flex;gap:6px;margin-bottom:16px">
+          <select id="deal-stage-sel" style="flex:1;border:1.5px solid #c7d2fe;border-radius:8px;padding:9px;font-size:13px;font-weight:700;color:#1e3a8a;background:#eef2ff">${opciones}</select>
+          <button onclick="guardarEtapaDeal(${dealId})" style="background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer">Mover</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button onclick="abrirContextoCliente(${dealId})" style="flex:1;background:linear-gradient(90deg,#7c3aed,#4f46e5);color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">🧠 Contexto del cliente</button>
+          <button onclick="window.open('https://app.solart.mx/front-propuesta.html?dealId=${dealId}','_blank')" style="flex:1;background:#006099;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">⚡ Propuesta</button>
+          <button onclick="window.open('https://app.solart.mx/front-recibo.html?dealId=${dealId}','_blank')" style="flex:1;background:#15803d;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">🧾 Recibo simulado</button>
+        </div>
+        <div id="modal-contacto"></div>
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:8px">✏️ Datos de la negociación</div>
+        <div id="deal-campos">${campos}</div>
+        <button onclick="guardarCamposDeal(${dealId})" style="width:100%;background:#1a1a2e;color:#fff;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:16px">💾 Guardar cambios</button>
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:8px">📋 Tareas de esta negociación</div>
+        ${tareasHtml}
+        <div style="border-top:1px solid #f3f4f6;margin:14px 0 10px"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase">📜 Historial comercial</div>
+          <button onclick="toggleActModal(${dealId})" style="background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer">📞 + Actividad</button>
+        </div>
+        <div id="modal-act-form" style="display:none;margin-bottom:10px"></div>
+        <div id="modal-historial"><div style="font-size:12px;color:#9ca3af">Cargando historial…</div></div>`;
+      cargarHistorialModal(dealId);
+      cargarContactoModal(dl);
+    } catch(e) {
+      document.getElementById('modal-body').innerHTML = '<div style="color:#ef4444;font-size:13px">Error al cargar la negociación.</div>';
+    }
+  }
+
+  // URL del proxy de IA (Apps Script). Vacío = botón de IA muestra instrucciones.
+  const IA_PROXY_URL = '';
+
+  // ── CONTEXTO DEL CLIENTE ────────────────────────────────────────────────
+  // Junta ficha + tareas + actividades + notas + chat en una línea de tiempo
+  async function abrirContextoCliente(dealId) {
+    const body = document.getElementById('modal-body');
+    document.getElementById('modal-tit').textContent = '🧠 Contexto del cliente';
+    body.innerHTML = '<div style="font-size:12px;color:#9ca3af">Armando el contexto…</div>';
+    try {
+      const [rDeal, rTareas, rAct, rCom] = await Promise.all([
+        bx('crm.deal.get.json', { id: dealId }),
+        bx('tasks.task.list.json', { filter: { UF_CRM_TASK: ['D_' + dealId] }, select: ['ID','TITLE','STATUS','RESPONSIBLE_ID','CREATED_DATE','CLOSED_DATE','DEADLINE'], order: { ID: 'ASC' } }),
+        bx('crm.activity.list.json', { filter: { OWNER_TYPE_ID: 2, OWNER_ID: dealId }, select: ['ID','SUBJECT','DESCRIPTION','CREATED','TYPE_ID'], order: { CREATED: 'ASC' } }),
+        bx('crm.timeline.comment.list.json', { filter: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId }, select: ['ID','COMMENT','CREATED','AUTHOR_ID'], order: { CREATED: 'ASC' } })
+      ]);
+      const dl = rDeal?.result || {};
+      const tareas = rTareas?.result?.tasks || [];
+      // Comentarios de las tareas (la conversación con ingeniería) — máx 6 tareas
+      const comTareas = [];
+      for (const t of tareas.slice(0, 6)) {
+        try {
+          const rc = await comentariosTarea(t.id);
+          (rc.result || []).forEach(c => {
+            const txt = _limpiarHtml(c.TEXT || c.POST_MESSAGE || '');
+            if (txt && !txt.startsWith('Descargar:')) comTareas.push({ f: c.ADD_IN_TIME ? new Date(c.ADD_IN_TIME * 1000) : null, icono: '🗨️', tit: `En tarea: ${(t.title||'').slice(0,60)}`, txt: txt.slice(0, 240), autor: c.AUTHOR_NAME || USER_NOMBRES[String(c.AUTHOR_ID)] || '' });
+          });
+        } catch {}
+      }
+      // Línea de tiempo unificada
+      const linea = [];
+      (rAct.result || []).forEach(a => {
+        const tid = String(a.TYPE_ID); if (tid === '4') { linea.push({ f: new Date(a.CREATED), icono: '✉️', tit: _limpiarHtml(a.SUBJECT) || 'Email', txt: '' }); return; }
+        linea.push({ f: new Date(a.CREATED), icono: tid === '1' ? '🤝' : '📞', tit: _limpiarHtml(a.SUBJECT) || 'Actividad', txt: _limpiarHtml(a.DESCRIPTION).slice(0, 240) });
+      });
+      (rCom.result || []).forEach(c => {
+        const txt = _limpiarHtml(c.COMMENT);
+        const esChat = txt.startsWith('💬');
+        linea.push({ f: new Date(c.CREATED), icono: esChat ? '💬' : '📝', tit: esChat ? 'Chat interno' : 'Nota', txt: txt.slice(0, 240), autor: USER_NOMBRES[String(c.AUTHOR_ID)] || '' });
+      });
+      tareas.forEach(t => {
+        if (t.createdDate) linea.push({ f: new Date(t.createdDate), icono: '📋', tit: 'Se creó tarea', txt: (t.title||'').slice(0,100) });
+        if (String(t.status) === '5' && t.closedDate) linea.push({ f: new Date(t.closedDate), icono: '✅', tit: 'Tarea completada', txt: (t.title||'').slice(0,100) });
+      });
+      comTareas.forEach(c => { if (c.f) linea.push(c); });
+      linea.sort((a,b) => a.f - b.f);
+      // Señales
+      const diasEtapa = dl.MOVED_TIME ? Math.floor((Date.now() - new Date(dl.MOVED_TIME)) / 86400000) : null;
+      const ultimaAct = linea.length ? linea[linea.length-1].f : null;
+      const diasSin = ultimaAct ? Math.floor((Date.now() - ultimaAct) / 86400000) : null;
+      const vencidas = tareas.filter(t => String(t.status) !== '5' && t.deadline && new Date(t.deadline) < new Date()).length;
+      const hechas = tareas.filter(t => String(t.status) === '5').length;
+      const fL = f => f.toLocaleDateString('es-MX', { day:'2-digit', month:'short', year:'numeric' });
+      // Texto plano del contexto para el resumen con IA
+      window._ctxTexto = [
+        `NEGOCIACIÓN: ${tituloAmigable(dl.TITLE, dl.UF_CRM_1741392978542)}`,
+        `Monto: ${dl.OPPORTUNITY ? '$' + Number(dl.OPPORTUNITY).toLocaleString('es-MX') + ' MXN' : 'sin capturar'} · Etapa actual: ${dl.STAGE_ID}${diasEtapa != null ? ` (lleva ${diasEtapa} días aquí)` : ''}`,
+        `Días sin movimiento: ${diasSin ?? 'n/d'} · Tareas: ${hechas}/${tareas.length} completadas${vencidas ? ` · ${vencidas} vencidas` : ''}`,
+        '', 'HISTORIA CRONOLÓGICA:',
+        ...linea.map(i => `[${fL(i.f)}] ${i.tit}${i.autor ? ' (' + i.autor + ')' : ''}${i.txt ? ': ' + i.txt : ''}`)
+      ].join('\n').slice(0, 24000);
+      const chipS = (txt, c, bg) => `<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:${bg};color:${c}">${txt}</span>`;
+      body.innerHTML = `
+        <button onclick="abrirDealModal(${dealId})" style="border:1px solid #e5e7eb;background:#f9fafb;color:#374151;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:12px">← Volver a la negociación</button>
+        <div style="font-size:15px;font-weight:800;color:#111827;margin-bottom:8px">${tituloAmigable(dl.TITLE, dl.UF_CRM_1741392978542)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          ${dl.OPPORTUNITY ? chipS('💰 $' + Number(dl.OPPORTUNITY).toLocaleString('es-MX'), '#14532d', '#f0fdf4') : ''}
+          ${diasEtapa != null ? chipS(`⏱ ${diasEtapa} día${diasEtapa===1?'':'s'} en la etapa actual`, diasEtapa > 30 ? '#dc2626' : '#374151', diasEtapa > 30 ? '#fef2f2' : '#f3f4f6') : ''}
+          ${diasSin != null ? chipS(`🕐 ${diasSin === 0 ? 'con movimiento hoy' : diasSin + ' día' + (diasSin===1?'':'s') + ' sin movimiento'}`, diasSin > 14 ? '#dc2626' : '#374151', diasSin > 14 ? '#fef2f2' : '#f3f4f6') : ''}
+          ${chipS(`📋 ${hechas}/${tareas.length} tareas completadas`, '#374151', '#f3f4f6')}
+          ${vencidas ? chipS(`⏰ ${vencidas} tarea${vencidas>1?'s':''} vencida${vencidas>1?'s':''}`, '#dc2626', '#fef2f2') : ''}
+        </div>
+        <button onclick="resumenIA(${dealId})" id="btn-ia" style="width:100%;background:#fff;border:2px solid #7c3aed;color:#7c3aed;border-radius:10px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:10px">✨ Redactar resumen con IA</button>
+        <div id="ctx-ia" style="display:none;background:#faf5ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#3b0764;line-height:1.6;white-space:pre-line"></div>
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:8px">📜 Todo lo que ha pasado (${linea.length})</div>
+        <div style="max-height:340px;overflow-y:auto;margin-bottom:14px">
+        ${linea.length ? linea.map(i => `
+          <div style="background:#f9fafb;border-radius:10px;padding:7px 10px;margin-bottom:5px">
+            <div style="font-size:10px;color:#9ca3af">${i.icono} ${i.tit} · ${fL(i.f)}${i.autor ? ' · ' + i.autor : ''}</div>
+            ${i.txt ? `<div style="font-size:12px;color:#374151;margin-top:2px">${i.txt}</div>` : ''}
+          </div>`).join('') : '<div style="font-size:12px;color:#9ca3af">Sin historia registrada todavía.</div>'}
+        </div>
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:6px">💬 Chat del cliente <span style="font-weight:600;color:#9ca3af;text-transform:none">(se guarda en Bitrix)</span></div>
+        <div style="display:flex;gap:6px">
+          <input id="ctx-chat-inp" placeholder="Escribe algo sobre este cliente…" style="flex:1;border:1.5px solid #ddd6fe;border-radius:8px;padding:9px;font-size:13px">
+          <button onclick="enviarChatContexto(${dealId})" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer">Enviar</button>
+        </div>
+        <div id="ctx-chat-msg" style="font-size:11px;margin-top:5px;text-align:center"></div>`;
+    } catch(e) {
+      body.innerHTML = '<div style="color:#ef4444;font-size:13px">Error al armar el contexto: ' + (e?.message || e) + '</div>';
+    }
+  }
+
+  // Resumen redactado por IA vía proxy (Apps Script con la llave guardada del lado del servidor)
+  async function resumenIA(dealId) {
+    const btn = document.getElementById('btn-ia');
+    const caja = document.getElementById('ctx-ia');
+    if (!IA_PROXY_URL) {
+      caja.style.display = 'block';
+      caja.textContent = '⚙️ Falta configurar el proxy de IA. Pídele a Luis que despliegue el Apps Script y ponga la URL en IA_PROXY_URL.';
+      return;
+    }
+    if (!window._ctxTexto) return;
+    btn.disabled = true; btn.textContent = '✨ Redactando…';
+    caja.style.display = 'block'; caja.textContent = 'La IA está leyendo todo el historial…';
+    try {
+      // Content-Type text/plain: evita el preflight CORS que Apps Script no contesta
+      const r = await fetch(IA_PROXY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ contexto: window._ctxTexto }) });
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      caja.textContent = d.resumen || 'Sin respuesta.';
+    } catch(e) {
+      caja.textContent = 'No se pudo generar el resumen: ' + (e?.message || e);
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ Redactar resumen con IA';
+    }
+  }
+
+  async function enviarChatContexto(dealId) {
+    const inp = document.getElementById('ctx-chat-inp');
+    const msg = document.getElementById('ctx-chat-msg');
+    const txt = inp?.value?.trim(); if (!txt) return;
+    inp.disabled = true;
+    try {
+      const autor = usuarioActual?.nombre || 'Portal';
+      await bx('crm.timeline.comment.add.json', { fields: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId, COMMENT: `💬 ${autor}: ${txt}` } });
+      abrirContextoCliente(dealId); // recargar con el mensaje ya guardado
+    } catch(e) {
+      inp.disabled = false;
+      if (msg) { msg.style.color = '#dc2626'; msg.textContent = 'No se pudo enviar.'; }
+    }
+  }
+
+  // Formateador de pesos disponible para los modales
+  // Mini-gráfica de tiempos: originación → último cambio de etapa → hoy
+  window.miniTiempos = d => {
+    const crea = d.DATE_CREATE ? new Date(d.DATE_CREATE) : null;
+    if (!crea) return '';
+    const mov = d.MOVED_TIME ? new Date(d.MOVED_TIME) : null;
+    const hoy = new Date();
+    const dias = (a, b) => Math.max(0, Math.round((b - a) / 86400000));
+    const fC = f => f.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+    if (!mov) {
+      const t = dias(crea, hoy);
+      return `<div style="font-size:10.5px;color:#9ca3af;margin-top:3px">📅 llegó el ${fC(crea)} · lleva ${t} día${t===1?'':'s'} como prospecto</div>`;
+    }
+    const enEtapa = dias(mov, hoy);
+    const cD = enEtapa > 30 ? '#dc2626' : enEtapa > 14 ? '#d97706' : '#9ca3af';
+    return `<div style="font-size:10.5px;color:#9ca3af;margin-top:3px">📅 llegó el ${fC(crea)} · últ. avance ${fC(mov)} · <b style="color:${cD}">${enEtapa} día${enEtapa===1?'':'s'} en su etapa</b></div>`;
+  };
+  // Nombre de la etapa del deal (para los emergentes)
+  window.etapaDeal = d => {
+    if (d.STAGE_ID && String(d.STAGE_ID).endsWith('LOSE')) return '❌ Perdida';
+    if (d.STAGE_ID === 'C2:WON' || ['4','6'].includes(String(d.CATEGORY_ID))) return '🏆 Ganada';
+    const dp = typeof depthDeal === 'function' ? depthDeal(d) : 0;
+    return ({1:'📄 Recibo validado',2:'📋 Propuesta presentada',3:'🔍 Visita técnica',4:'🤝 Negociación',5:'🎯 En cierre'})[dp] || '🟢 En proceso';
+  };
+  const fMXNg = n => {
+    n = parseFloat(n) || 0;
+    return n >= 1e6 ? '$' + (n/1e6).toFixed(1) + ' M' : '$' + Math.round(n).toLocaleString('es-MX');
+  };
+  // Modal de cohorte de la tira de hitos (mismo patrón que el tablero de Victor)
+  function abrirCohorteModal(key) {
+    const c = window._cohortes?.[key];
+    if (!c) return;
+    const total = (c.deals?.length || 0) + (key === 'clientes' ? (c.leads?.length || 0) : (c.deals ? 0 : (c.leads?.length || 0)));
+    abrirModal(`${c.titulo} · ${total}`);
+    const listaLeads = arr => arr.map(l => `
+      <div style="display:flex;align-items:center;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-bottom:8px">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:700;color:#111827">${l.TITLE || [l.NAME, l.LAST_NAME].filter(Boolean).join(' ') || 'Sin nombre'}</div>
+          <div style="font-size:11px;color:#6b7280">${(typeof ETAPAS_LEAD !== 'undefined' && ETAPAS_LEAD[l.STATUS_ID]) || l.STATUS_ID || ''}</div>
+          ${miniTiempos(l)}
+        </div>
+      </div>`).join('');
+    const cuerpo = c.deals ? c.deals.slice().sort((a,b) => (parseFloat(b.OPPORTUNITY)||0) - (parseFloat(a.OPPORTUNITY)||0)).map(d => `
+      <div onclick="abrirDealModal(${d.ID})" style="display:flex;align-items:center;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:700;color:#111827;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tituloAmigable(d.TITLE, d.UF_CRM_1741392978542)}</div>
+          <div style="font-size:11px;color:#6b7280"><b style="color:#0369a1">${etapaDeal(d)}</b>${d.UF_CRM_1741208352117 ? ' · ⚡ ' + d.UF_CRM_1741208352117 + ' kW' : ''}${d.UF_CRM_1753209254287 ? ' · 🔋 ' + String(d.UF_CRM_1753209254287).replace('%','') + '%' : ''}</div>
+          ${(() => { const sg = window.sigPasoDe ? window.sigPasoDe(d.ID) : null; return sg ? sg.map(l => `<div style="font-size:11px;color:#374151;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👉 ${l}</div>`).join('') : '<div style="font-size:11px;color:#dc2626;font-weight:700">👉 Sin siguiente paso</div>'; })()}
+          ${miniTiempos(d)}
+        </div>
+        <div style="font-size:13px;font-weight:800;color:#374151;white-space:nowrap">${parseFloat(d.OPPORTUNITY) ? fMXNg(d.OPPORTUNITY) : '—'}</div>
+      </div>`).join('') + (key === 'clientes' && c.leads?.length ? `<div style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;margin:12px 0 8px">👤 Prospectos (${c.leads.length})</div>` + listaLeads(c.leads) : '')
+    : listaLeads(c.leads || []);
+    document.getElementById('modal-body').innerHTML = cuerpo || '<div style="font-size:12px;color:#9ca3af">Sin registros en este hito.</div>';
+  }
+
+  // Modal con la lista de ganadas del vendedor (clic en cualquiera abre su detalle)
+  function abrirGanadasModal() {
+    const gs = (window._misGanadas || []).slice().sort((a, b) =>
+      new Date(b.MOVED_TIME || b.CLOSEDATE || b.DATE_CREATE) - new Date(a.MOVED_TIME || a.CLOSEDATE || a.DATE_CREATE));
+    abrirModal(`🏆 Mis ganadas · ${gs.length}`);
+    const fL = f => f ? new Date(f).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    document.getElementById('modal-body').innerHTML = gs.length ? gs.map(d => `
+      <div onclick="abrirDealModal(${d.ID})" style="display:flex;align-items:center;gap:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer">
+        <div style="font-size:18px">🏆</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:700;color:#111827;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tituloAmigable(d.TITLE, d.UF_CRM_1741392978542)}</div>
+          <div style="font-size:11px;color:#6b7280">${fL(d.MOVED_TIME || d.CLOSEDATE || d.DATE_CREATE)}${d.UF_CRM_1741208352117 ? ' · ⚡ ' + d.UF_CRM_1741208352117 + ' kW' : ''}</div>
+        </div>
+        <div style="font-size:13px;font-weight:800;color:#15803d;white-space:nowrap">${fMXNg(d.OPPORTUNITY)}</div>
+      </div>`).join('') : '<div style="font-size:12px;color:#9ca3af">Aún no hay ganadas registradas — ¡la primera está cerca! 💪</div>';
+  }
+
+  // Datos del contacto del deal, con botones de WhatsApp y llamada
+  async function cargarContactoModal(dl) {
+    const cont = document.getElementById('modal-contacto');
+    if (!cont) return;
+    const contactId = dl.CONTACT_ID || null;
+    if (!contactId) { cont.innerHTML = ''; return; }
+    try {
+      const r = await bx('crm.contact.get.json', { id: contactId });
+      const c = r?.result;
+      if (!c) { cont.innerHTML = ''; return; }
+      const nombre = [c.NAME, c.LAST_NAME].filter(Boolean).join(' ') || 'Contacto';
+      const tel = (c.PHONE || [])[0]?.VALUE || '';
+      const mail = (c.EMAIL || [])[0]?.VALUE || '';
+      let dig = tel.replace(/\D/g, '');
+      if (dig.length === 10) dig = '52' + dig;
+      cont.innerHTML = `
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:8px">👤 Contacto</div>
+        <div style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:12px;padding:12px;margin-bottom:16px">
+          <div style="font-size:14px;font-weight:800;color:#0c4a6e">${nombre}</div>
+          ${tel ? `<div style="font-size:12px;color:#0369a1;margin-top:2px">📱 ${tel}</div>` : '<div style="font-size:12px;color:#9ca3af;margin-top:2px">Sin teléfono registrado en Bitrix</div>'}
+          ${mail ? `<div style="font-size:12px;color:#0369a1;margin-top:2px">✉️ ${mail}</div>` : ''}
+          ${dig ? `
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <a href="https://wa.me/${dig}" target="_blank" style="flex:1;text-align:center;background:#25d366;color:#fff;border-radius:8px;padding:9px;font-size:13px;font-weight:700;text-decoration:none">💬 WhatsApp</a>
+            <a href="tel:+${dig}" style="flex:1;text-align:center;background:#0369a1;color:#fff;border-radius:8px;padding:9px;font-size:13px;font-weight:700;text-decoration:none">📞 Llamar</a>
+          </div>` : ''}
+        </div>`;
+    } catch { cont.innerHTML = ''; }
+  }
+  // Historial comercial del deal en el modal (actividades + comentarios)
+  const _limpiarHtml = h => String(h || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '').replace(new RegExp('<scr'+'ipt[\\s\\S]*?</scr'+'ipt>','gi'), '')
+    .replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s{2,}/g, ' ').trim();
+
+  async function cargarHistorialModal(dealId) {
+    const cont = document.getElementById('modal-historial');
+    if (!cont) return;
+    try {
+      const [rAct, rCom] = await Promise.all([
+        bx('crm.activity.list.json', { filter: { OWNER_TYPE_ID: 2, OWNER_ID: dealId }, select: ['ID','SUBJECT','DESCRIPTION','CREATED','TYPE_ID'], order: { CREATED: 'DESC' } }),
+        bx('crm.timeline.comment.list.json', { filter: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId }, select: ['ID','COMMENT','CREATED'], order: { CREATED: 'DESC' } })
+      ]);
+      const items = [];
+      (rAct.result || []).forEach(a => {
+        const tid = String(a.TYPE_ID);
+        const esEmail = tid === '4';
+        let txt = esEmail ? '' : _limpiarHtml(a.DESCRIPTION);
+        if (txt.length > 280) txt = txt.slice(0, 280) + '…';
+        items.push({ f: a.CREATED, icono: tid==='1'?'🤝':esEmail?'✉️':'📞', tit: _limpiarHtml(a.SUBJECT) || 'Actividad', txt });
+      });
+      (rCom.result || []).forEach(c => {
+        let txt = _limpiarHtml(c.COMMENT);
+        if (txt.length > 280) txt = txt.slice(0, 280) + '…';
+        items.push({ f: c.CREATED, icono: '📝', tit: 'Nota', txt });
+      });
+      items.sort((a,b) => new Date(b.f) - new Date(a.f));
+      cont.innerHTML = items.length ? items.slice(0, 20).map(i => `
+        <div style="background:#f9fafb;border-radius:10px;padding:8px 10px;margin-bottom:6px">
+          <div style="font-size:10px;color:#9ca3af">${i.icono} ${i.tit} · ${new Date(i.f).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'})}</div>
+          ${i.txt ? `<div style="font-size:12px;color:#374151;white-space:pre-line;margin-top:2px">${i.txt}</div>` : ''}
+        </div>`).join('')
+        : '<div style="font-size:12px;color:#9ca3af">Sin actividades registradas — usa "+ Actividad" para dejar constancia de cada contacto.</div>';
+    } catch { cont.innerHTML = '<div style="font-size:12px;color:#ef4444">Error al cargar el historial.</div>'; }
+  }
+
+  let _actModalTipo = 'llamada';
+  function toggleActModal(dealId) {
+    const f = document.getElementById('modal-act-form');
+    if (!f) return;
+    if (f.style.display === 'block') { f.style.display = 'none'; return; }
+    _actModalTipo = 'llamada';
+    const hoy = new Date().toISOString().substring(0,10);
+    f.innerHTML = `
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button id="mat-llamada" onclick="setActModalTipo('llamada')" style="flex:1;padding:7px;border-radius:8px;border:2px solid #7c3aed;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;cursor:pointer">📞 Llamada</button>
+        <button id="mat-reunion" onclick="setActModalTipo('reunion')" style="flex:1;padding:7px;border-radius:8px;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-size:12px;font-weight:700;cursor:pointer">🤝 Reunión</button>
+        <button id="mat-nota" onclick="setActModalTipo('nota')" style="flex:1;padding:7px;border-radius:8px;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-size:12px;font-weight:700;cursor:pointer">📝 Nota</button>
+      </div>
+      <input type="date" id="mat-fecha" value="${hoy}" style="width:100%;border:1.5px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px;box-sizing:border-box">
+      <textarea id="mat-desc" rows="2" placeholder="¿Qué pasó? (ej. no contesta, pidió llamar en 2 semanas…)" style="width:100%;border:1.5px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;font-family:inherit;resize:none;box-sizing:border-box;margin-bottom:8px"></textarea>
+      <button id="mat-btn" onclick="guardarActModal(${dealId})" style="width:100%;padding:9px;border-radius:8px;border:none;background:#7c3aed;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Guardar en historial</button>
+      <div id="mat-msg" style="font-size:12px;margin-top:6px;text-align:center"></div>`;
+    f.style.display = 'block';
+  }
+  function setActModalTipo(tipo) {
+    _actModalTipo = tipo;
+    ['llamada','reunion','nota'].forEach(t => {
+      const b = document.getElementById('mat-' + t);
+      if (b) { const on = t === tipo; b.style.background = on ? '#7c3aed' : '#fff'; b.style.borderColor = on ? '#7c3aed' : '#e5e7eb'; b.style.color = on ? '#fff' : '#6b7280'; }
+    });
+    const fecha = document.getElementById('mat-fecha');
+    if (fecha) fecha.style.display = tipo === 'nota' ? 'none' : 'block';
+  }
+  async function guardarActModal(dealId) {
+    const desc = document.getElementById('mat-desc')?.value.trim();
+    if (!desc) { document.getElementById('mat-desc').style.borderColor = '#ef4444'; return; }
+    const btn = document.getElementById('mat-btn');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      let res;
+      if (_actModalTipo === 'nota') {
+        res = await bx('crm.timeline.comment.add.json', { fields: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId, COMMENT: desc } });
+      } else {
+        const fechaStr = document.getElementById('mat-fecha')?.value || new Date().toISOString().substring(0,10);
+        const inicio = new Date(fechaStr + 'T12:00:00');
+        const fin = new Date(inicio.getTime() + 30*60000);
+        const fmt = d => d.toISOString().replace('T',' ').substring(0,19);
+        res = await bx('crm.activity.add.json', { fields: {
+          OWNER_TYPE_ID: 2, OWNER_ID: String(dealId),
+          TYPE_ID: _actModalTipo === 'reunion' ? 1 : 2,
+          SUBJECT: _actModalTipo === 'reunion' ? '🤝 Reunión' : '📞 Llamada',
+          DESCRIPTION: desc, DESCRIPTION_TYPE: 1, COMPLETED: 'Y', DIRECTION: 2,
+          RESPONSIBLE_ID: String(usuarioActual.id),
+          START_TIME: fmt(inicio), END_TIME: fmt(fin),
+          COMMUNICATIONS: [{ TYPE: 'PHONE', VALUE: 'N/A', ENTITY_ID: String(dealId), ENTITY_TYPE_ID: '2' }]
+        } });
+      }
+      if (res.error || !res.result) throw new Error(res.error_description || 'No se registró');
+      document.getElementById('mat-desc').value = '';
+      const msg = document.getElementById('mat-msg');
+      if (msg) { msg.style.color = '#16a34a'; msg.textContent = '✅ Guardado'; }
+      btn.disabled = false; btn.textContent = 'Guardar en historial';
+      cargarHistorialModal(dealId);
+    } catch(e) {
+      const msg = document.getElementById('mat-msg');
+      if (msg) { msg.style.color = '#dc2626'; msg.textContent = 'Error: ' + e.message; }
+      btn.disabled = false; btn.textContent = 'Guardar en historial';
+    }
+  }
+
+  async function guardarEtapaDeal(dealId) {
+    const sel = document.getElementById('deal-stage-sel');
+    let stage = sel?.value; if (!stage) return;
+    let justificacion = null;
+    if (stage === '__PERDIDA__') {
+      justificacion = (prompt('¿Por qué se pierde esta negociación? (obligatorio)\nEj: precio, eligió a la competencia, pausó el proyecto, no contesta…') || '').trim();
+      if (!justificacion) { alert('Sin justificación no se puede marcar como perdida.'); return; }
+      stage = String(window._dealModal?.CATEGORY_ID) === '2' ? 'C2:LOSE' : 'LOSE';
+    }
+    sel.disabled = true;
+    try {
+      await bx('crm.deal.update.json', { id: dealId, fields: { STAGE_ID: stage } });
+      if (justificacion) {
+        const autor = usuarioActual?.nombre || 'Portal';
+        await bx('crm.timeline.comment.add.json', { fields: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId, COMMENT: `❌ Marcada como PERDIDA por ${autor}.\nJustificación: ${justificacion}` } });
+      }
+      cerrarModal(); cargarDashboard();
+    }
+    catch { sel.disabled = false; alert('No se pudo cambiar la etapa.'); }
+  }
+  async function guardarCamposDeal(dealId) {
+    const fields = {};
+    document.querySelectorAll('#deal-campos [data-campo]').forEach(el => {
+      const k = el.dataset.campo;
+      let v = el.dataset.money ? soloNumero(el.value) : el.value;
+      if (k === 'UF_CRM_1758675881434' && v) v = v + '|MXN';
+      fields[k] = v;
+    });
+    try {
+      await bx('crm.deal.update.json', { id: dealId, fields });
+      // Constancia de quién hizo el cambio (el API siempre registra al webhook)
+      try {
+        if (usuarioActual?.nombre) bx('crm.timeline.comment.add.json', { fields: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId, COMMENT: '✏️ Datos de la negociación actualizados por ' + usuarioActual.nombre + ' desde el portal.' } });
+      } catch {}
+      cerrarModal(); cargarDashboard();
+    }
+    catch { alert('No se pudieron guardar los cambios.'); }
+  }
+  async function aprobarTareaModal(tareaId, dealId) {
+    if (!confirm('¿Aprobar / completar esta tarea?')) return;
+    try { await bx('tasks.task.complete.json', { taskId: tareaId }); abrirDealModal(dealId); }
+    catch { alert('No se pudo aprobar.'); }
+  }
+
+  let pinActual = '';
+  let usuarioActual = null;
+  let periodoActual = 'semana';
+
+  // ── PIN ──────────────────────────────────────────────────────────────
+  function pinKey(k) {
+    if (k === 'C') { pinActual = ''; }
+    else if (k === 'B') { pinActual = pinActual.slice(0,-1); }
+    else if (pinActual.length < 4) { pinActual += k; }
+    actualizarDots();
+    if (pinActual.length === 4) intentarLogin();
+  }
+
+  function actualizarDots() {
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('dot-' + i).classList.toggle('lleno', i < pinActual.length);
+    }
+    document.getElementById('btn-login').disabled = !(pinActual.length === 4 && document.getElementById('select-usuario').value);
+  }
+
+  function resetPin() {
+    pinActual = '';
+    actualizarDots();
+    document.getElementById('login-error').textContent = '';
+  }
+
+  function intentarLogin() {
+    const uid = document.getElementById('select-usuario').value;
+    if (!uid) { document.getElementById('login-error').textContent = 'Selecciona tu nombre.'; return; }
+    if (pinActual.length < 4) return;
+    if (PINES[uid] !== pinActual) {
+      document.getElementById('login-error').textContent = 'PIN incorrecto.';
+      pinActual = '';
+      actualizarDots();
+      return;
+    }
+    // Login exitoso
+    const nombre = document.getElementById('select-usuario').options[document.getElementById('select-usuario').selectedIndex].text;
+    usuarioActual = { id: uid, nombre };
+    localStorage.setItem('solart_user', JSON.stringify(usuarioActual));
+    abrirDashboard();
+  }
+
+  function logout() {
+    localStorage.removeItem('solart_user');
+    usuarioActual = null;
+    pinActual = '';
+    actualizarDots();
+    document.getElementById('select-usuario').value = '';
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('vista-dash').classList.remove('visible');
+    document.getElementById('vista-login').style.display = 'flex';
+  }
+
+  // ── DASHBOARD ────────────────────────────────────────────────────────
+  function abrirDashboard() {
+    document.getElementById('vista-login').style.display = 'none';
+    document.getElementById('vista-dash').classList.add('visible');
+
+    const u = usuarioActual;
+    document.getElementById('dash-avatar').textContent = u.nombre.charAt(0).toUpperCase();
+    document.getElementById('dash-username').textContent = u.nombre;
+
+    const hoy = new Date();
+    const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    document.getElementById('dash-fecha').textContent = `${DIAS[hoy.getDay()]} ${hoy.getDate()} ${MESES[hoy.getMonth()]} ${hoy.getFullYear()}`;
+
+    mostrarSidebar(u);
+    cargarEnumsCampos().then(() => cargarDashboard());
+    setTimeout(cargarBacklogPersonal, 400);
+    // Tipo de cambio del día (los equipos se cotizan en USD)
+    window.pintarBannerTC = () => {
+      const b = document.getElementById('banner-tc');
+      if (!b || !window._tcHoy) return;
+      b.style.display = 'flex';
+      b.innerHTML = `<span style="font-size:20px">💵</span><div style="flex:1"><b>Dólar hoy: $${window._tcHoy.toFixed(2)}</b> — los equipos solares se cotizan en USD: cuando el dólar baja, el mismo proyecto cuesta menos pesos y se recupera más rápido. <b style="color:#15803d">Buen momento para retomar a los clientes que dijeron "está caro".</b></div>`;
+    };
+    fetch('https://open.er-api.com/v6/latest/USD').then(r => r.json()).then(d => {
+      if (d?.rates?.MXN) { window._tcHoy = d.rates.MXN; pintarBannerTC(); }
+    }).catch(() => {});
+  }
+
+  function periodoFechas(periodo) {
+    const hoy = new Date();
+    const fin = new Date(hoy); fin.setHours(23,59,59,0);
+    const ini = new Date(hoy);
+    if (periodo === 'hoy')   { ini.setHours(0,0,0,0); }
+    if (periodo === 'semana'){ ini.setDate(ini.getDate()-7); ini.setHours(0,0,0,0); }
+    if (periodo === 'mes')   { ini.setDate(ini.getDate()-30); ini.setHours(0,0,0,0); }
+    const fmt = d => d.toISOString().slice(0,19).replace('T',' ');
+    return { ini: fmt(ini), fin: fmt(fin) };
+  }
+
+
+  // ═══ MIS PENDIENTES CON VICTOR (backlog) ═══════════════════════════════
+  const BK_TAG = 'PendVictor';
+  const BK_IDS = ['12', '8', '390'];   // Luis, Daniel, Samantha Miranda
+  const bkFecha = f => f ? new Date(f).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : '';
+  async function cargarBacklogPersonal() {
+    const uid = String(usuarioActual?.id || '');
+    if (!BK_IDS.includes(uid)) return;
+    let el = document.getElementById('bk-mio');
+    if (!el) {
+      const ancla = document.getElementById('dash-contenido');
+      if (!ancla) return;
+      el = document.createElement('div');
+      el.id = 'bk-mio';
+      ancla.parentElement.insertBefore(el, ancla);
+    }
+    try {
+      const r = await bx('tasks.task.list.json', {
+        filter: { TAG: BK_TAG, RESPONSIBLE_ID: uid },
+        select: ['ID','TITLE','STATUS','CREATED_DATE','CLOSED_DATE','DEADLINE'],
+        order: { ID: 'DESC' }
+      });
+      const items = (r?.result?.tasks || []).map(t => ({
+        id: t.id, titulo: (t.title || '').replace(/^📌 /, ''),
+        hecha: String(t.status) === '5', creada: t.createdDate, limite: t.deadline
+      }));
+      const hechas = items.filter(i => i.hecha).length;
+      el.innerHTML = `
+        <div style="background:#fff;border:1.5px solid #c7d2fe;border-radius:14px;padding:14px;margin-bottom:12px">
+          <div style="font-size:13px;font-weight:800;color:#111827">📌 Mis pendientes con Victor <span style="color:#6b7280;font-weight:700">· ${hechas}/${items.length}</span></div>
+          ${items.filter(i => !i.hecha).map(i => `
+          <div style="display:flex;align-items:center;gap:8px;background:#f9fafb;border-radius:10px;padding:7px 10px;margin-top:6px">
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:600;color:#111827">${i.titulo}</div>
+              <div style="font-size:10px;color:#9ca3af">Encargada ${bkFecha(i.creada)}${i.limite ? ' · para ' + bkFecha(i.limite) : ''}</div>
+            </div>
+            <button onclick="bkCompletar(${i.id})" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer">✓ Ya quedó</button>
+          </div>`).join('') || '<div style="font-size:12px;color:#15803d;font-weight:700;margin-top:6px">Sin pendientes abiertos con Victor 🎉</div>'}
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input id="bk-mi-que" placeholder="Anotar algo que me encargó Victor…" style="flex:1;border:1.5px solid #e5e7eb;border-radius:8px;padding:8px;font-size:12px">
+            <button onclick="bkAnotarMio(this)" style="background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer">Anotar</button>
+          </div>
+        </div>`;
+    } catch(e) { console.warn('[backlog]', e); }
+  }
+  async function bkCompletar(id) {
+    try { await bx('tasks.task.complete.json', { taskId: id }); cargarBacklogPersonal(); }
+    catch { alert('No se pudo completar.'); }
+  }
+  async function bkAnotarMio(btn) {
+    const que = document.getElementById('bk-mi-que')?.value?.trim();
+    if (!que) return;
+    btn.disabled = true;
+    try {
+      await bx('tasks.task.add.json', { fields: { TITLE: '📌 ' + que, RESPONSIBLE_ID: usuarioActual.id, CREATED_BY: usuarioActual.id, TAGS: [BK_TAG] } });
+      cargarBacklogPersonal();
+    } catch { alert('No se pudo anotar.'); btn.disabled = false; }
+  }
+
+  async function cargarDashboard() {
+    document.getElementById('dash-contenido').innerHTML =
+      '<div class="cargando-overlay"><div class="spinner"></div>Cargando tu dashboard…</div>';
+
+    const uid = usuarioActual.id;
+    const { ini, fin } = periodoFechas(periodoActual);
+
+    const hoyIni = new Date(); hoyIni.setHours(0,0,0,0);
+    const hoyFin = new Date(); hoyFin.setHours(23,59,59,0);
+    const fmtAct = d => d.toISOString().slice(0,19).replace('T',' ');
+
+    // Trae TODAS las páginas de deals (Bitrix regresa máx. 50 por consulta)
+    async function bxTodosDeals(filter) {
+      const todos = [];
+      const select = ['ID','TITLE','STAGE_ID','DATE_MODIFY','LAST_ACTIVITY_TIME','COMPANY_ID','CONTACT_ID','OPPORTUNITY','CURRENCY_ID','UF_CRM_1741208352117','UF_CRM_1753209254287','UF_CRM_1765995370491','UF_CRM_1777320644093','UF_CRM_1758675881434','UF_CRM_1741392978542','UF_CRM_1758676152864','DATE_CREATE','MOVED_TIME'];
+      for (let start = 0, pag = 0; pag < 20; pag++) {
+        const r = await bx('crm.deal.list.json', { filter, select, order: { DATE_MODIFY: 'DESC' }, start });
+        todos.push(...(r.result || []));
+        if (r.next == null) break;
+        start = r.next;
+      }
+      return { result: todos };
+    }
+    const [leadsActivosRes, leadsConvRes, dealsRes, dealsWonRes, dealsCierreRes,
+           misTargetRes, tareasClienteRes, actividadesRes] = await Promise.all([
+      // Prospectos activos (excluir JUNK y CONVERTED client-side)
+      bx('crm.lead.list.json', {
+        filter: { ASSIGNED_BY_ID: uid },
+        select: ['ID','NAME','LAST_NAME','STATUS_ID','COMPANY_TITLE','DATE_MODIFY','DATE_CREATE'],
+        order: { DATE_MODIFY: 'DESC' }
+      }),
+      // Prospectos convertidos en el período (para KPI)
+      bx('crm.lead.list.json', {
+        filter: { ASSIGNED_BY_ID: uid, STATUS_ID: 'CONVERTED', '>=DATE_MODIFY': ini, '<=DATE_MODIFY': fin },
+        select: ['ID'], start: -1
+      }),
+      // Negociaciones PROCESO DE VENTA (paginado: puede haber más de 50)
+      bxTodosDeals({ ASSIGNED_BY_ID: uid, CATEGORY_ID: 0 }),
+      // Deals ganados en período (para KPI)
+      bx('crm.deal.list.json', {
+        filter: { ASSIGNED_BY_ID: uid, STAGE_ID: 'WON', '>=DATE_MODIFY': ini, '<=DATE_MODIFY': fin },
+        select: ['ID'], start: -1
+      }),
+      // Negociaciones PROCESO DE CIERRE (paginado)
+      bxTodosDeals({ ASSIGNED_BY_ID: uid, CATEGORY_ID: 2 }),
+      // Mis tareas: yo soy responsable, pendientes
+      bx('tasks.task.list.json', {
+        filter: { RESPONSIBLE_ID: uid, '!STATUS': '5' },
+        select: ['ID','TITLE','STATUS','DEADLINE','CREATED_BY','UF_CRM_TASK'],
+        order: { DEADLINE: 'ASC' }
+      }),
+      // Tareas de mis clientes: yo las creé, otro es responsable, pendientes
+      bx('tasks.task.list.json', {
+        filter: { CREATED_BY: uid, '!RESPONSIBLE_ID': uid, '!STATUS': '5' },
+        select: ['ID','TITLE','STATUS','DEADLINE','RESPONSIBLE_ID'],
+        order: { DEADLINE: 'ASC' }
+      }),
+      // Actividades: pendientes (incluidas vencidas) — las de hoy hechas se agregan aparte
+      bx('crm.activity.list.json', {
+        filter: {
+          RESPONSIBLE_ID: uid,
+          COMPLETED: 'N',
+          '<=DEADLINE': fmtAct(hoyFin)
+        },
+        select: ['ID','SUBJECT','DESCRIPTION','TYPE_ID','DEADLINE','OWNER_TYPE_ID','OWNER_ID'],
+        order: { DEADLINE: 'ASC' }
+      }),
+    ]);
+
+    // Deals míos con actividad en los últimos 30 días (el timeline no refresca LAST_ACTIVITY_TIME)
+    const desde30 = new Date(Date.now() - 30*86400000).toISOString().slice(0,19);
+    const actividades30 = [];
+    for (let start = 0, pag = 0; pag < 20; pag++) {
+      const r = await bx('crm.activity.list.json', {
+        filter: { OWNER_TYPE_ID: 2, '>=CREATED': desde30 },
+        select: ['ID','OWNER_ID','CREATED'],
+        start
+      });
+      actividades30.push(...(r.result || []));
+      if (r.next == null) break;
+      start = r.next;
+    }
+    const actRes = { result: actividades30 };
+    const dealsConAct = new Set((actRes.result || []).map(a => String(a.OWNER_ID)));
+    // Fecha de la actividad más reciente por deal (los campos del deal no siempre se actualizan vía API)
+    window._ultimaActDeal = {};
+    (actRes.result || []).forEach(a => {
+      const k = String(a.OWNER_ID), t = new Date(a.CREATED).getTime();
+      if (!window._ultimaActDeal[k] || t > window._ultimaActDeal[k]) window._ultimaActDeal[k] = t;
+    });
+    // También cuentan las tareas ligadas a deals con movimiento reciente
+    try {
+      const tActRes = await bx('tasks.task.list.json', {
+        filter: { '>=CHANGED_DATE': desde30 },
+        select: ['ID','UF_CRM_TASK']
+      });
+      (tActRes.result?.tasks || []).forEach(t => (t.ufCrmTask || []).forEach(u => {
+        const m = String(u).match(/^D_(\d+)$/);
+        if (m) dealsConAct.add(m[1]);
+      }));
+    } catch {}
+
+    // Mis ganadas (anticipo pagado o ya en instalación/entrega) — para la sección financiera
+    const [wonC2Res, cat4Res, cat6Res] = await Promise.all([
+      bx('crm.deal.list.json', { filter: { ASSIGNED_BY_ID: uid, CATEGORY_ID: 2, STAGE_ID: 'C2:WON' }, select: ['ID','TITLE','OPPORTUNITY','MOVED_TIME','CLOSEDATE','DATE_CREATE','UF_CRM_1741208352117','UF_CRM_1741392978542'] }),
+      bx('crm.deal.list.json', { filter: { ASSIGNED_BY_ID: uid, CATEGORY_ID: 4 }, select: ['ID','TITLE','OPPORTUNITY','STAGE_ID','MOVED_TIME','CLOSEDATE','DATE_CREATE','UF_CRM_1741208352117','UF_CRM_1741392978542'] }),
+      bx('crm.deal.list.json', { filter: { ASSIGNED_BY_ID: uid, CATEGORY_ID: 6 }, select: ['ID','TITLE','OPPORTUNITY','STAGE_ID','MOVED_TIME','CLOSEDATE','DATE_CREATE','UF_CRM_1741208352117','UF_CRM_1741392978542'] }),
+    ]);
+    const misGanadas = [
+      ...(wonC2Res.result || []),
+      ...((cat4Res.result || []).filter(d => !String(d.STAGE_ID).endsWith('LOSE'))),
+      ...((cat6Res.result || []).filter(d => !String(d.STAGE_ID).endsWith('LOSE')))
+    ];
+
+    const todosLeads    = leadsActivosRes.result || [];
+    const todosDeals    = dealsRes.result || [];
+    const misTareas     = (misTargetRes.result?.tasks) || [];
+    const tareasClien   = (tareasClienteRes.result?.tasks) || [];
+    let actividadesHoy = actividadesRes.result || [];
+    // Siguiente paso por negociación: primera actividad pendiente (cualquier fecha)
+    window._sigPaso = {};
+    try {
+      const pend = await bx('crm.activity.list.json', {
+        filter: { RESPONSIBLE_ID: uid, COMPLETED: 'N', OWNER_TYPE_ID: 2 },
+        select: ['ID','SUBJECT','DEADLINE','OWNER_ID','TYPE_ID'],
+        order: { DEADLINE: 'ASC' }
+      });
+      (pend.result || []).forEach(a => {
+        const k = String(a.OWNER_ID);
+        if (!window._sigPaso[k]) window._sigPaso[k] = { txt: a.SUBJECT || 'Actividad', fecha: a.DEADLINE ? a.DEADLINE.substring(0,10) : '', tipo: String(a.TYPE_ID) };
+      });
+    } catch {}
+    try {
+      const hechasHoy = await bx('crm.activity.list.json', {
+        filter: { RESPONSIBLE_ID: uid, COMPLETED: 'Y', '>=CREATED': fmtAct(hoyIni) },
+        select: ['ID','SUBJECT','DESCRIPTION','TYPE_ID','DEADLINE','OWNER_TYPE_ID','OWNER_ID','COMPLETED'],
+        order: { CREATED: 'DESC' }
+      });
+      actividadesHoy = [...actividadesHoy, ...(hechasHoy.result || [])];
+    } catch {}
+
+    // Filtrar client-side
+    const leadsAct = todosLeads.filter(l => l.STATUS_ID !== 'JUNK' && l.STATUS_ID !== 'CONVERTED');
+    const leadsNew = todosLeads.filter(l => l.STATUS_ID !== 'JUNK' && l.DATE_CREATE >= ini && l.DATE_CREATE <= fin);
+    const dealsAct    = todosDeals.filter(d => !String(d.STAGE_ID).endsWith('WON') && !String(d.STAGE_ID).endsWith('LOSE'));
+    const dealsCierre = (dealsCierreRes.result || []).filter(d => !String(d.STAGE_ID).endsWith('WON') && !String(d.STAGE_ID).endsWith('LOSE'));
+
+    // ── Pipeline heredado vs propio (global): el título trae el nombre de otro vendedor ──
+    const _miId = String(usuarioActual?.id || '');
+    const _otros = Object.entries(USER_NOMBRES).filter(([id, x]) => x && id !== _miId).map(([, x]) => x);
+    window.esHeredadaG = d => {
+      const t = String(d.TITLE || '').toLowerCase();
+      return _otros.some(nm => {
+        const toks = nm.toLowerCase().split(/\s+/).filter(x => x.length > 2);
+        return toks.length >= 2 && toks.every(x => t.includes(x));
+      });
+    };
+    window._hayHeredadas = [...dealsAct, ...dealsCierre].some(esHeredadaG);
+    const FH = window._filtroHer || '';
+    const filtraHer = arr => !FH ? arr : arr.filter(d => FH === 'heredadas' ? esHeredadaG(d) : !esHeredadaG(d));
+
+    const dealsActF = filtraHer(dealsAct);
+    const dealsCierreF = filtraHer(dealsCierre);
+
+    const kpis = {
+      leadsCreados: leadsNew.length,
+      convertidos:  leadsConvRes.total ?? (leadsConvRes.result?.length ?? 0),
+      dealsActivos: dealsAct.length + dealsCierre.length,
+      ganados:      dealsWonRes.total ?? (dealsWonRes.result?.length ?? 0),
+    };
+
+    // ── Embudo de hitos del vendedor (mismo modelo que Victor/Arturo) ──
+    const perdidas = [
+      ...todosDeals.filter(d => d.STAGE_ID === 'LOSE'),
+      ...((dealsCierreRes.result || []).filter(d => d.STAGE_ID === 'C2:LOSE'))
+    ];
+    const misGanadasF = filtraHer(misGanadas);
+    const leadsActF = (window._filtroHer === 'heredadas') ? [] : leadsAct;
+    const vivas = [...dealsActF, ...dealsCierreF, ...misGanadasF];
+    const conReciboAll = [...vivas, ...perdidas];
+    const sumOp = arr => arr.reduce((s,x) => s + (parseFloat(x.OPPORTUNITY)||0), 0);
+    const negociacion = vivas.filter(d => depthDeal(d) >= 4);
+    const enCierreH   = vivas.filter(d => depthDeal(d) >= 5);
+    const ganadasG    = misGanadasF.filter(d => !esChicaDeal(d));
+    const ganadasC    = misGanadasF.filter(esChicaDeal);
+    const totalProsH  = leadsActF.length + conReciboAll.length;
+    const conPropuesta = vivas.filter(d => depthDeal(d) >= 2);
+    const conVisita = vivas.filter(d => depthDeal(d) >= 3);
+    window._cohortes = {
+      prospectos: { titulo: '👤 Mis prospectos (sin recibo)', leads: leadsActF },
+      clientes: { titulo: '👥 Todos mis clientes', leads: leadsActF, deals: vivas },
+      recibo: { titulo: '🧾 Con recibo de luz', deals: vivas },
+      propuesta: { titulo: '🤝 Con propuesta presentada', deals: conPropuesta },
+      visita: { titulo: '🧭 Con visita técnica', deals: conVisita },
+      negociacion: { titulo: '💬 En negociación (post-visita)', deals: negociacion },
+      cierre: { titulo: '📄 En cierre', deals: enCierreH },
+    };
+    // KPIs del periodo con la definición de Victor:
+    // "pasó a negociación" = llegó a presentación de propuesta o más allá
+    const enPeriodo = f => f && f >= ini && f <= fin;
+    const kpiPropuesta = vivas.filter(d => depthDeal(d) >= 2 && enPeriodo(String(d.MOVED_TIME || '').substring(0, 10)));
+    const kpiCierres = misGanadasF.filter(d => enPeriodo(String(d.MOVED_TIME || d.CLOSEDATE || '').substring(0, 10)));
+    kpis.convertidos = kpiPropuesta.length;
+    kpis.ganados = kpiCierres.length;
+    window._cohortes.kpiLeads = { titulo: '📥 Contactos nuevos del periodo', leads: leadsNew };
+    window._cohortes.kpiPropuesta = { titulo: '🤝 Llegaron a propuesta este periodo', deals: kpiPropuesta };
+    window._cohortes.kpiCierres = { titulo: '🏆 Cierres del periodo', deals: kpiCierres };
+
+    const hitos = {
+      prospectos: leadsActF.length,
+      conRecibo: conReciboAll.length, montoRecibo: sumOp(conReciboAll),
+      negociacion: negociacion.length,
+      cierre: enCierreH.length,
+      ganadas: ganadasG.length, ganadasChicas: ganadasC.length, montoGan: sumOp(ganadasG),
+      perdidas: perdidas.length,
+      cvProsp:  totalProsH ? Math.round(conReciboAll.length / totalProsH * 100) : 0,
+      cvRecNeg: conReciboAll.length ? Math.round(negociacion.length / conReciboAll.length * 100) : 0,
+      cvNegCie: negociacion.length ? Math.round(enCierreH.length / negociacion.length * 100) : 0,
+      cvCieGan: enCierreH.length ? Math.round(misGanadas.length / enCierreH.length * 100) : 0,
+      tasaPerdida: conReciboAll.length ? Math.round(perdidas.length / conReciboAll.length * 100) : 0,
+    };
+
+    renderDashboard(kpis, FH === 'heredadas' ? [] : leadsAct, dealsActF, dealsCierreF, misTareas, tareasClien, actividadesHoy, filtraHer(misGanadas), dealsConAct, hitos);
+  }
+
+  function renderDashboard(kpis, leads, deals, dealsCierre, misTareas, tareasCliente, actividadesHoy = [], misGanadas = [], dealsConAct = new Set(), hitos = null) {
+    window._misGanadas = misGanadas;
+    window._misTareas = misTareas;
+    // Devuelve las líneas de "qué sigue" con este cliente: la actividad Y la tarea, cada una con su fecha
+    window.sigPasoDe = dealId => {
+      const hoy = new Date().toISOString().substring(0, 10);
+      const diasA = f => Math.round((new Date(f) - new Date(hoy)) / 86400000);
+      const venceTxt = f => {
+        if (!f || parseInt(f) > 2100) return ' · <span style="color:#9ca3af">sin fecha límite</span>';
+        const d = diasA(f);
+        if (d < 0)  return ` · <b style="color:#dc2626">venció ${f} · hace ${Math.abs(d)} día${Math.abs(d)===1?'':'s'}</b>`;
+        if (d === 0) return ' · <b style="color:#d97706">vence HOY</b>';
+        if (d === 1) return ` · <b style="color:#d97706">vence mañana (${f})</b>`;
+        return ` · vence ${f} <b style="color:#0369a1">(en ${d} días)</b>`;
+      };
+      const lineas = [];
+      const sig = window._sigPaso?.[String(dealId)];
+      if (sig) {
+        const icono = sig.tipo === '1' ? '🤝' : sig.tipo === '4' ? '✉️' : '📞';
+        lineas.push(`${icono} ${sig.txt}${venceTxt(sig.fecha)}`);
+      }
+      const t = (window._misTareas || []).find(x => (x.ufCrmTask || []).includes('D_' + dealId));
+      if (t) lineas.push(`📋 ${t.title.length > 55 ? t.title.slice(0, 55) + '…' : t.title}${venceTxt(t.deadline ? t.deadline.substring(0, 10) : '')}`);
+      return lineas.length ? lineas : null;
+    };
+    const labels = { hoy: 'hoy', semana: 'esta semana', mes: 'este mes' };
+    const lbl = labels[periodoActual];
+
+    const bannerTcHtml = `<div id="banner-tc" style="display:none;align-items:center;gap:10px;background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#374151"></div>`;
+    window.setFiltroHer = v => { window._filtroHer = v; cargarDashboard(); };
+    const FHv = window._filtroHer || '';
+    const chipHerG = (v, txt) => `<button onclick="setFiltroHer('${v}')" style="background:${FHv === v ? '#1a1a2e' : '#fff'};color:${FHv === v ? '#fff' : '#6b7280'};border:1px solid #e5e7eb;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer">${txt}</button>`;
+    const pipelineHerHtml = window._hayHeredadas ? `
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
+        <span style="font-size:11px;font-weight:800;color:#6b7280">PIPELINE:</span>
+        ${chipHerG('', 'Todo')}${chipHerG('mias', 'Mío')}${chipHerG('heredadas', '🔁 Heredado')}
+      </div>` : '';
+    const periodoHtml = `
+      ${pipelineHerHtml}
+      <div class="periodo-wrap">
+        <button class="periodo-btn ${periodoActual==='hoy'?'activo':''}" onclick="cambiarPeriodo('hoy')">Hoy</button>
+        <button class="periodo-btn ${periodoActual==='semana'?'activo':''}" onclick="cambiarPeriodo('semana')">Semana</button>
+        <button class="periodo-btn ${periodoActual==='mes'?'activo':''}" onclick="cambiarPeriodo('mes')">Mes</button>
+      </div>`;
+
+    const kpisHtml = `
+      <div style="font-size:11px;color:#9ca3af;margin:2px 0 8px 2px">ℹ️ Cuentan solo los del periodo elegido (hoy, semana o mes): contactos que llegaron, los que alcanzaron propuesta o más allá, y los cierres ganados. Toca un número para ver la lista.</div>
+      <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi-card amarillo" onclick="abrirCohorteModal('kpiLeads')" style="cursor:pointer">
+          <div class="kpi-icono">📥</div>
+          <div class="kpi-valor">${kpis.leadsCreados}</div>
+          <div class="kpi-label">Contactos nuevos ${lbl}</div>
+        </div>
+        <div class="kpi-card azul" onclick="abrirCohorteModal('kpiPropuesta')" style="cursor:pointer">
+          <div class="kpi-icono">🤝</div>
+          <div class="kpi-valor">${kpis.convertidos}</div>
+          <div class="kpi-label">Llegaron a propuesta ${lbl}</div>
+        </div>
+        <div class="kpi-card verde" onclick="abrirCohorteModal('kpiCierres')" style="cursor:pointer">
+          <div class="kpi-icono">🏆</div>
+          <div class="kpi-valor">${kpis.ganados}</div>
+          <div class="kpi-label">Cierres logrados ${lbl}</div>
+        </div>
+      </div>`;
+
+    // ── 💵 Mi dinero ──
+    const fMXN = n => n >= 1000000 ? '$' + (n/1000000).toFixed(1) + ' M' : n >= 1000 ? '$' + Math.round(n/1000) + ' mil' : '$' + Math.round(n).toLocaleString('es-MX');
+    const sumaOp = arr => arr.reduce((s,x) => s + (parseFloat(x.OPPORTUNITY)||0), 0);
+    const H = hitos || {};
+    // ── Mi embudo: 6 niveles, de lo general a lo particular ──
+    // Los datos vienen de las cohortes calculadas en cargarDashboard
+    const CO = window._cohortes || {};
+    const nCo = k => (CO[k]?.deals?.length || 0) + (k === 'clientes' ? (CO[k]?.leads?.length || 0) : 0);
+    const totClientes = nCo('clientes');
+    const nivelesEmb = [
+      { k: 'clientes',   t: 'Clientes',              n: totClientes,        c: '#64748b' },
+      { k: 'recibo',     t: 'Con recibo de luz',     n: nCo('recibo'),      c: '#0369a1' },
+      { k: 'propuesta',  t: 'Propuesta presentada',  n: nCo('propuesta'),   c: '#006099' },
+      { k: 'visita',     t: 'Visita técnica',        n: nCo('visita'),      c: '#7c3aed' },
+      { k: 'cierre',     t: 'En cierre',             n: nCo('cierre'),      c: '#1d4ed8' },
+      { k: 'ganadas',    t: 'Ganados 🎉',            n: H.ganadas || 0,     c: '#15803d' },
+    ];
+    const maxEmb = Math.max(totClientes, 1);
+    const embudoHtml = `
+      <div class="seccion" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;color:#111827;margin-bottom:2px">🎯 Mi embudo</div>
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">ℹ️ Cada nivel incluye a los que ya lo pasaron (ej. uno en cierre también cuenta en visita). El % de la derecha dice cuántos del nivel anterior avanzaron a ese paso. Toca una barra para ver quiénes son.</div>
+        ${nivelesEmb.map((nv, ix) => {
+          const prev = ix > 0 ? nivelesEmb[ix - 1].n : 0;
+          const pct = ix > 0 && prev > 0 ? Math.round(nv.n / prev * 100) : null;
+          return `
+        <div onclick="${nv.k === 'ganadas' ? 'abrirGanadasModal()' : `abrirCohorteModal('${nv.k}')`}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer">
+          <div style="width:150px;font-size:11.5px;font-weight:700;color:#374151;text-align:right">${nv.t}</div>
+          <div style="flex:1;background:#f3f4f6;border-radius:20px;height:22px;overflow:hidden">
+            <div style="width:${Math.max(nv.n / maxEmb * 100, 4)}%;height:100%;background:${nv.c};border-radius:20px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px">
+              <span style="font-size:12px;font-weight:800;color:#fff">${nv.n}</span>
+            </div>
+          </div>
+          <div style="width:88px;font-size:10.5px;font-weight:800;color:${pct == null ? '#d1d5db' : pct >= 50 ? '#15803d' : pct >= 25 ? '#d97706' : '#dc2626'}">${pct == null ? '' : '✔ ' + pct + '% avanzó'}</div>
+        </div>`; }).join('')}
+        ${H.perdidas ? `<div style="text-align:right;margin-top:6px"><span style="font-size:11px;font-weight:700;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:20px;padding:3px 10px">🔻 ${H.perdidas} perdidas (${H.tasaPerdida}%)</span></div>` : ''}
+      </div>
+    `;
+
+        const anioHoy = new Date().getFullYear();
+    const ganadasAnio = misGanadas.filter(d => new Date(d.MOVED_TIME || d.CLOSEDATE || d.DATE_CREATE).getFullYear() === anioHoy);
+    // ── 🎯 Prioridades del mes ──
+    const DIA_MS = 86400000;
+    const prioridades = [];
+    const ultimoMovD = d => Math.max(
+      d.DATE_MODIFY ? new Date(d.DATE_MODIFY).getTime() : 0,
+      d.LAST_ACTIVITY_TIME ? new Date(d.LAST_ACTIVITY_TIME).getTime() : 0,
+      window._ultimaActDeal?.[String(d.ID)] || 0
+    );
+    // Regla de prioridad: primero la etapa (más avanzada = más importante),
+    // luego el tamaño (150+ kW) y el % de energía (50%+). Menos es más: solo lo que califica.
+    const kwDe = d => parseFloat(d.UF_CRM_1741208352117) || 0;
+    const enDe = d => parseFloat(String(d.UF_CRM_1753209254287 || '').replace('%','')) || 0;
+    const roiDe = d => parseFloat(d.UF_CRM_1758676152864) || 0;
+    const NIVEL_NOMBRE = { 1:'Recibo validado', 2:'Propuesta presentada', 3:'Visita técnica', 4:'Negociación', 5:'En cierre' };
+    const NIVEL_COLOR  = { 1:'#94a3b8', 2:'#d97706', 3:'#0369a1', 4:'#7c3aed', 5:'#15803d' };
+    [...deals, ...dealsCierre]
+      .map(d => ({ d, kw: kwDe(d), en: enDe(d), nivel: Math.min(depthDeal(d), 5) }))
+      .filter(x => x.kw >= 150 && (x.en === 0 || x.en >= 50))
+      .sort((a, b) => b.nivel - a.nivel || b.kw - a.kw || b.en - a.en)
+      .forEach(({ d, kw, en, nivel }) => {
+        const siguiente = window.sigPasoDe ? window.sigPasoDe(d.ID) : null;
+        const monto = parseFloat(d.OPPORTUNITY) || 0;
+        const roi = roiDe(d);
+        prioridades.push({
+          nivel,
+          etapa: NIVEL_NOMBRE[nivel] || 'En proceso',
+          color: NIVEL_COLOR[nivel] || '#94a3b8',
+          esGrande: kw >= 150, esCobertura: en >= 50,
+          titulo: tituloAmigable(d.TITLE, d.UF_CRM_1741392978542),
+          siguiente,
+          kw, en, monto, roi,
+          dealId: d.ID
+        });
+      });
+
+    window.filtrarPrio = tipo => {
+      document.querySelectorAll('.prio-card').forEach(c => {
+        const ok = !tipo || (tipo === 'grande' ? c.dataset.g === '1' : c.dataset.c === '1');
+        c.style.display = ok ? 'flex' : 'none';
+      });
+      document.querySelectorAll('.prio-chip').forEach(c => {
+        const on = c.dataset.v === (tipo || '');
+        c.style.background = on ? '#1a1a2e' : '#fff';
+        c.style.color = on ? '#fff' : '#6b7280';
+      });
+    };
+    const prioHtml = `
+      <div class="seccion">
+        <div class="seccion-header">
+          <span class="seccion-titulo">🎯 Prioridades del mes</span>
+          <span class="seccion-count">${prioridades.length}</span>
+        </div>
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Entran los proyectos de 150+ kW que además cubren 50%+ de la energía del cliente (si el % no está capturado, entra por tamaño). Se ordenan por etapa (más avanzada primero), luego por tamaño y % de energía. Toca una tarjeta para ver el detalle.</div>
+        ${prioridades.length ? `
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="prio-chip" data-v="" onclick="filtrarPrio('')" style="background:#1a1a2e;color:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">Todas</button>
+          <button class="prio-chip" data-v="grande" onclick="filtrarPrio('grande')" style="background:#fff;color:#6b7280;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">⚡ 150+ kW</button>
+          <button class="prio-chip" data-v="cobertura" onclick="filtrarPrio('cobertura')" style="background:#fff;color:#6b7280;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">🔋 50%+ energía</button>
+        </div>` : ''}
+        ${prioridades.length ? `<div style="max-height:740px;overflow-y:auto;overscroll-behavior:contain">` + prioridades.map((p, i) => `
+        <div class="prio-card" data-g="${p.esGrande ? 1 : 0}" data-c="${p.esCobertura ? 1 : 0}" onclick="abrirDealModal(${p.dealId})" style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${p.color};border-radius:12px;padding:10px 14px;margin-bottom:8px;cursor:pointer">
+          <div style="font-size:15px;font-weight:900;color:#d1d5db;width:18px;text-align:center">${i + 1}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:13.5px;font-weight:700;color:#111827">${p.titulo}</span>
+              <span style="font-size:9.5px;font-weight:800;color:${p.color};background:${p.color}14;border-radius:20px;padding:2px 8px;letter-spacing:.03em">${p.etapa.toUpperCase()}</span>
+            </div>
+            ${p.siguiente ? p.siguiente.map(l => `<div style="font-size:11.5px;color:#374151;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👉 ${l}</div>`).join('') : '<div style="font-size:11.5px;color:#dc2626;margin-top:2px;font-weight:700">👉 Sin siguiente paso — agenda una actividad</div>'}
+          </div>
+          <div style="text-align:right;flex-shrink:0;font-size:11px;color:#6b7280;line-height:1.6">
+            <div style="font-size:12.5px;font-weight:800;color:#111827">⚡ ${p.kw ? p.kw.toLocaleString() + ' kW' : '—'}</div>
+            <div>${p.en ? '🔋 ' + p.en + '%' : ''}${p.en && (p.monto || p.roi) ? ' · ' : ''}${p.monto ? fMXN(p.monto) : ''}${p.roi ? ' · 📈 ' + p.roi + ' años' : ''}</div>
+          </div>
+        </div>`).join('') + `</div>${prioridades.length > 8 ? '<div style="font-size:10.5px;color:#9ca3af;text-align:center;margin-top:6px">⬇ desliza para ver las ' + prioridades.length + '</div>' : ''}` : '<div class="empty-msg">Sin prioridades que califiquen (150+ kW o 50%+ energía) 🎉</div>'}
+      </div>`;
+
+        function renderTareaItem(t, conCompletar = false) {
+      const vence = (() => {
+        if (!t.deadline) return '';
+        const dias = Math.ceil((new Date(t.deadline) - Date.now()) / 86400000);
+        const cuenta = String(t.status) === '5' ? ''
+          : dias > 1  ? ` · <b style="color:#16a34a">se entrega en ${dias} días</b>`
+          : dias === 1 ? ' · <b style="color:#d97706">se entrega mañana</b>'
+          : dias === 0 ? ' · <b style="color:#d97706">se entrega HOY</b>'
+          : ` · <b style="color:#dc2626">venció hace ${Math.abs(dias)} día${Math.abs(dias)===1?'':'s'}</b>`;
+        return ` · vence ${t.deadline.substring(0,10)}${cuenta}`;
+      })();
+      const btnCompletar = conCompletar
+        ? `<button class="btn-completar-dash" id="btn-cd-${t.id}" onclick="pedirConfDash(event,${t.id})">✓</button>`
+        : '';
+      const tt = (t.title||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      return `<div class="tarea-item" id="tarea-dash-${t.id}">
+        <div class="tarea-top">
+          <div class="item-dot azul" style="margin-top:4px;flex-shrink:0"></div>
+          <div class="tarea-texto">
+            <div class="tarea-nombre">${t.title}</div>
+            <div class="tarea-status">${STATUS_LABEL[t.status]||'en curso'}${vence}</div>
+          </div>
+        </div>
+        <div class="tarea-acciones" style="margin-top:8px;justify-content:flex-end">
+          ${btnCompletar}
+          <button class="btn-tarea-ver" onclick="toggleFechaTarea(${t.id})">📅 Fecha límite</button>
+          <button class="btn-tarea-ver" onclick="abrirTareaModal(${t.id})">👁️ Ver detalle</button>
+        </div>
+        <div id="fecha-panel-${t.id}" style="display:none;margin-top:8px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:10px">
+          <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">Nueva fecha límite</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="date" id="fecha-inp-${t.id}" value="${t.deadline ? t.deadline.substring(0,10) : ''}" style="flex:1;border:1.5px solid #e5e7eb;border-radius:8px;padding:8px;font-size:13px;background:#fff">
+            <button onclick="guardarFechaTarea(${t.id})" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">Guardar</button>
+          </div>
+          <div id="fecha-msg-${t.id}" style="font-size:11px;margin-top:5px"></div>
+        </div>
+      </div>`;
+    }
+
+    window.toggleFechaTarea = id => {
+      const p = document.getElementById('fecha-panel-' + id);
+      if (p) p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    };
+    window.guardarFechaTarea = async id => {
+      const inp = document.getElementById('fecha-inp-' + id);
+      const msg = document.getElementById('fecha-msg-' + id);
+      if (!inp?.value) { if (msg) { msg.style.color = '#dc2626'; msg.textContent = 'Elige una fecha.'; } return; }
+      try {
+        await bx('tasks.task.update.json', { taskId: id, fields: { DEADLINE: inp.value + 'T18:00:00' } });
+        if (msg) { msg.style.color = '#16a34a'; msg.textContent = '✅ Fecha límite actualizada'; }
+        const st = document.querySelector('#tarea-dash-' + id + ' .tarea-status');
+        if (st) st.textContent = st.textContent.replace(/· vence .*/, '') .trim() + ' · vence ' + inp.value;
+      } catch(e) {
+        if (msg) { msg.style.color = '#dc2626'; msg.textContent = 'Error al guardar.'; }
+      }
+    };
+
+    const misTareasHtml = misTareas.length
+      ? misTareas.slice(0,10).map(t => renderTareaItem(t, true)).join('')
+      : '<div class="empty-msg">Sin tareas pendientes 🎉</div>';
+
+    const tareasClienteHtml = tareasCliente.length
+      ? tareasCliente.slice(0,10).map(t => renderTareaItem(t, true)).join('')
+      : '<div class="empty-msg">Sin tareas en espera.</div>';
+
+    // Prospectos activos
+    const leadsHtml = leads.length
+      ? leads.map(l => {
+          const etapa  = ETAPAS_LEAD[l.STATUS_ID] || l.STATUS_ID;
+          const nombre = [l.NAME, l.LAST_NAME].filter(Boolean).join(' ') || 'Sin nombre';
+          return `<div class="item-card">
+            <div class="item-dot"></div>
+            <div class="item-info">
+              <div class="item-nombre">${nombre}</div>
+              <div class="item-meta">${l.COMPANY_TITLE || ''}</div>
+            </div>
+            <div class="item-badge">${etapa}</div>
+          </div>`;
+        }).join('')
+      : '<div class="empty-msg">Sin prospectos activos.</div>';
+
+    function diasDesde(fechaStr) {
+      if (!fechaStr) return null;
+      const diff = Date.now() - new Date(fechaStr).getTime();
+      const dias = Math.floor(diff / 86400000);
+      if (dias === 0) return 'hoy';
+      if (dias === 1) return 'ayer';
+      return `hace ${dias} días`;
+    }
+
+    function renderDealItem(d, etapasMap, heredada = false) {
+      const etapa    = etapasMap[d.STAGE_ID] || d.STAGE_ID;
+      const ultimo   = diasDesde(new Date(ultimoMovD(d)).toISOString());
+      const urlBitrix = `https://crm-solart.bitrix24.mx/crm/deal/details/${d.ID}/`;
+      const antiguedad = (() => {
+        const dias = Math.floor((Date.now() - ultimoMovD(d)) / 86400000);
+        return dias > 14 ? 'rojo' : dias > 7 ? 'amarillo' : 'verde';
+      })();
+
+      // Campos UF
+      const kwp      = d.UF_CRM_1741208352117 || '';
+      const energia  = d.UF_CRM_1753209254287 || '';
+      const inmuebleId = d.UF_CRM_1765995370491 || '';
+      const inmueble = INMUEBLE_MAP[inmuebleId] || inmuebleId || '';
+      const provId   = d.UF_CRM_1777320644093 || '';
+      const prov     = PROVEEDOR_MAP[provId] || provId || '';
+      const ahorroRaw = d.UF_CRM_1758675881434 || '';
+      const ahorroBx  = ahorroRaw ? '$' + Number(String(ahorroRaw).split('|')[0]).toLocaleString('es-MX') + ' MXN' : '';
+      const valor     = d.OPPORTUNITY ? '$' + Number(d.OPPORTUNITY).toLocaleString('es-MX') + ' MXN' : '';
+
+      const camposDeal = [
+        kwp     ? `<div class="deal-campo"><span class="deal-campo-label">⚡ kWp</span><span class="deal-campo-valor">${kwp} kWp</span></div>` : '',
+        energia ? `<div class="deal-campo"><span class="deal-campo-label">☀️ Energía cubierta</span><span class="deal-campo-valor">${energia}</span></div>` : '',
+        inmueble? `<div class="deal-campo"><span class="deal-campo-label">🏠 Inmueble</span><span class="deal-campo-valor">${inmueble}</span></div>` : '',
+        prov    ? `<div class="deal-campo"><span class="deal-campo-label">⚙️ Proveedor actual</span><span class="deal-campo-valor">${prov}</span></div>` : '',
+        valor   ? `<div class="deal-campo"><span class="deal-campo-label">💰 Total de la propuesta</span><span class="deal-campo-valor">${valor}</span></div>` : '',
+        ahorroBx? `<div class="deal-campo"><span class="deal-campo-label">📉 Ahorro mensual CON SOLART</span><span class="deal-campo-valor">${ahorroBx}</span></div>` : '',
+      ].filter(Boolean).join('');
+
+      const tieneDetalle = camposDeal.length > 0;
+
+      return `<div class="deal-card" data-heredada="${heredada ? 1 : 0}" style="cursor:pointer" onclick="if(event.target.closest('button'))return; abrirDealModal(${d.ID})">
+        <div class="deal-top">
+          <div class="deal-info">
+            <div class="deal-nombre">${tituloAmigable(d.TITLE, d.UF_CRM_1741392978542)}${heredada ? ' <span style="font-size:9px;font-weight:800;background:#fef3c7;color:#92400e;border-radius:20px;padding:2px 7px;vertical-align:middle">🔁 HEREDADA</span>' : ''}</div>
+            <div style="font-size:11px;color:#9ca3af;margin-top:1px">${subtituloAmigable(d.TITLE)}</div>
+            <div class="deal-seguimiento ${antiguedad}">
+              🕐 Último seguimiento: <strong>${ultimo}</strong>
+            </div>
+          </div>
+          <div class="item-badge verde" style="align-self:flex-start;white-space:normal;text-align:right">${etapa}</div>
+        </div>
+        <div class="deal-acciones">
+          <button class="btn-deal-ver" onclick="abrirDealModal(${d.ID})">👁️ Ver detalle</button>
+          <button class="btn-deal-actividad" onclick="abrirActividad(event,${d.ID},'${d.TITLE.replace(/'/g,"\\'")}')">+ Actividad</button>
+        </div>
+        <div class="form-actividad" id="act-${d.ID}" style="display:none"></div>
+      </div>`;
+    }
+
+    // Heredadas: el título trae el nombre de OTRO vendedor (ej. pasadas de Rafael a Moises)
+    const miIdH = String(usuarioActual?.id || '');
+    const nombresOtros = Object.entries(USER_NOMBRES).filter(([id, n]) => n && id !== miIdH).map(([, n]) => n);
+    const esHeredada = d => {
+      const t = String(d.TITLE || '').toLowerCase();
+      return nombresOtros.some(n => {
+        const toks = n.toLowerCase().split(/\s+/).filter(x => x.length > 2);
+        return toks.length >= 2 && toks.every(x => t.includes(x));
+      });
+    };
+    const heredadasN = deals.filter(esHeredada).length;
+    window.filtrarVentas = tipo => {
+      document.querySelectorAll('#dtab-ventas .deal-card').forEach(c => {
+        const h = c.dataset.heredada === '1';
+        c.style.display = (tipo === 'mias' && h) || (tipo === 'heredadas' && !h) ? 'none' : '';
+      });
+      document.querySelectorAll('.venta-chip').forEach(c => {
+        const on = c.dataset.v === tipo;
+        c.style.background = on ? '#1a1a2e' : '#fff';
+        c.style.color = on ? '#fff' : '#6b7280';
+      });
+    };
+    const chipsVentas = heredadasN ? `
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <button class="venta-chip" data-v="" onclick="filtrarVentas('')" style="background:#1a1a2e;color:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">Todas ${deals.length}</button>
+        <button class="venta-chip" data-v="mias" onclick="filtrarVentas('mias')" style="background:#fff;color:#6b7280;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">Mías ${deals.length - heredadasN}</button>
+        <button class="venta-chip" data-v="heredadas" onclick="filtrarVentas('heredadas')" style="background:#fff;color:#6b7280;border:1px solid #e5e7eb;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:800;cursor:pointer">🔁 Heredadas ${heredadasN}</button>
+      </div>` : '';
+    const dealsHtml = deals.length
+      ? chipsVentas + deals.map(d => renderDealItem(d, ETAPAS_DEAL, esHeredada(d))).join('')
+      : '<div class="empty-msg">Sin negociaciones activas.</div>';
+
+    const ETAPAS_CIERRE = {
+      'C2:NEW':        'Sí verbal — inicia cierre',
+      'C2:UC_6WRMUD':  'Documentos de contrato',
+      'C2:PREPARATION':'Firma de contrato',
+      'C2:UC_LSBW8K':  'Revisión financiera',
+      'C2:UC_B36RA8':  'Espera anticipo',
+      'C2:WON':        'Anticipo pagado',
+    };
+    const dealsCierreHtml = dealsCierre.length
+      ? dealsCierre.map(d => renderDealItem(d, ETAPAS_CIERRE)).join('')
+      : '<div class="empty-msg">Sin negociaciones en cierre.</div>';
+
+    const TIPO_ACT_LABEL = { '1': '🤝 Reunión', '2': '📞 Llamada', '6': '📝 Nota', '4': '📋 Tarea' };
+    const actHtml = actividadesHoy.length
+      ? actividadesHoy.map(a => {
+          const esHoyAct = a.DEADLINE && new Date(a.DEADLINE).toDateString() === new Date().toDateString();
+          const hora = a.DEADLINE ? (esHoyAct ? '' : new Date(a.DEADLINE).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) + ' ') + new Date(a.DEADLINE).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '';
+          const tipo  = TIPO_ACT_LABEL[a.TYPE_ID] || '📌 Actividad';
+          const hecha = a.COMPLETED === 'Y';
+          const vencida = !hecha && a.DEADLINE && new Date(a.DEADLINE) < new Date(new Date().setHours(0,0,0,0));
+          const desc = (a.DESCRIPTION || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+          return `<div class="tarea-item" id="act-hoy-${a.ID}" style="${hecha ? 'opacity:.7' : ''}">
+            <div class="item-dot" style="background:${hecha ? '#16a34a' : vencida ? '#dc2626' : '#7c3aed'}"></div>
+            <div class="tarea-texto">
+              <div class="tarea-nombre" style="${hecha ? 'text-decoration:line-through;color:#6b7280' : ''}">${a.SUBJECT || 'Sin título'}</div>
+              <div class="tarea-status">${hecha ? '✅ hecha hoy · ' : vencida ? '<b style="color:#dc2626">vencida</b> · ' : ''}${tipo}${hora ? ' · ' + hora : ''}${desc ? ' · ' + desc.substring(0,60) : ''}</div>
+            </div>
+            ${hecha ? '' : `<button class="btn-completar-dash" id="btn-act-${a.ID}" onclick="pedirConfActividad(event,${a.ID})">✓</button>`}
+          </div>`;
+        }).join('')
+      : '<div class="empty-msg">Sin actividades pendientes ni registradas hoy — usa "+ Actividad" en tus negociaciones 📞</div>';
+
+    document.getElementById('dash-contenido').innerHTML = `
+      ${bannerTcHtml}${periodoHtml}
+      ${kpisHtml}
+      ${embudoHtml}
+      ${prioHtml}
+      <div class="dash-tabs" id="dash-tabs">
+        <button class="dtab-btn" data-t="prospectos" onclick="switchDashTab('prospectos')">👤 Prospectos <span>${leads.length}</span></button>
+        <button class="dtab-btn" data-t="ventas" onclick="switchDashTab('ventas')">💼 Clientes esperando cierre <span>${deals.length}</span></button>
+        <button class="dtab-btn" data-t="cierre" onclick="switchDashTab('cierre')">🎯 Clientes en cierre <span>${dealsCierre.length}</span></button>
+        <button class="dtab-btn" data-t="tareas" onclick="switchDashTab('tareas')">⚡ Seguimientos con cliente <span>${actividadesHoy.length + misTareas.length}</span></button>
+        <button class="dtab-btn" data-t="clientes" onclick="switchDashTab('clientes')">🛠️ Seguimientos internos <span>${tareasCliente.length}</span></button>
+      </div>
+      <div class="dtab-panel" id="dtab-prospectos"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Contactos que aún no tienen una negociación abierta. El siguiente paso: conseguir su recibo de luz.</div>${leadsHtml}</div>
+      <div class="dtab-panel" id="dtab-ventas"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Negociaciones activas del pipeline de venta: desde recibo validado hasta negociación. Aquí se trabaja para llevarlas a cierre.</div>${dealsHtml}</div>
+      <div class="dtab-panel" id="dtab-cierre"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Negociaciones que ya pasaron al pipeline de cierre: están a un paso de ganarse, no las dejes enfriar.</div>${dealsCierreHtml}</div>
+      <div class="dtab-panel" id="dtab-tareas">
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Lo que te toca hacer tú: tus actividades agendadas con clientes (llamadas, visitas, correos) y tus tareas personales.</div>
+        <div style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;margin-bottom:8px">📞 Actividades con cliente</div>${actHtml}
+        <div style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;margin:14px 0 8px">📋 Mis tareas</div>${misTareasHtml}
+      </div>
+      <div class="dtab-panel" id="dtab-clientes"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px">ℹ️ Pendientes de tus clientes que está resolviendo ingeniería (propuestas, BESS, actualizaciones). Tú los pediste, otros los trabajan.</div>${tareasClienteHtml}</div>`;
+    if (window.pintarBannerTC) pintarBannerTC();
+    const tabIni = document.querySelector('#dash-tabs [data-t="' + (window._dashTab || '') + '"]') ? window._dashTab : 'prospectos';
+    setTimeout(() => switchDashTab(tabIni), 0);
+  }
+
+  function switchDashTab(name) {
+    window._dashTab = name;
+    document.querySelectorAll('.dtab-panel').forEach(p => p.style.display = 'none');
+    const panel = document.getElementById('dtab-' + name);
+    if (panel) panel.style.display = 'block';
+    document.querySelectorAll('.dtab-btn').forEach(b => b.classList.toggle('activo', b.dataset.t === name));
+  }
+
+  function cambiarPeriodo(p) {
+    periodoActual = p;
+    cargarDashboard();
+  }
+
+  // ── DETALLE DEAL ─────────────────────────────────────────────────────
+  function toggleDetalleDeal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('abierto');
+  }
+
+  // ── DETALLE TAREA (chat + archivos) ──────────────────────────────────
+  const _tareasCargadas = new Set();
+
+  async function toggleDetalleTarea(tareaId) {
+    const panel = document.getElementById(`det-tarea-${tareaId}`);
+    if (!panel) return;
+    const abierto = panel.classList.toggle('abierto');
+    if (!abierto || _tareasCargadas.has(tareaId)) return;
+    _tareasCargadas.add(tareaId);
+    await cargarDetalleTarea(tareaId);
+  }
+
+  async function cargarDetalleTarea(tareaId) {
+    const inner = document.getElementById(`det-tarea-inner-${tareaId}`);
+    try {
+      // Traer tarea completa (archivos) y comentarios en paralelo
+      const [rTarea, rComentarios] = await Promise.all([
+        bx('tasks.task.get.json', { taskId: tareaId, select: ['ID','TITLE','UF_TASK_WEBDAV_FILES'] }),
+        comentariosTarea(tareaId)
+      ]);
+
+      const archivosLista = await archivosDeTarea(tareaId);
+      const archivosIds = archivosLista;
+      const archivosHtml = archivosLista.map(f => `<div class="archivo-item">
+              <span style="font-size:18px">${(f.n.split('.').pop()||'').toUpperCase()==='PDF' ? '📕' : '📄'}</span>
+              <span class="archivo-nombre">${f.n}${f.quien ? ` <span style="font-size:10px;color:#9ca3af">· de ${f.quien}</span>` : ''}</span>
+              ${f.u ? `<a href="${f.u}" class="btn-descargar" target="_blank">⬇ Descargar</a>` : ''}
+            </div>`).join('');
+
+      const comentarios = rComentarios?.result || [];
+      const comentariosHtml = comentarios.length
+        ? comentarios.map(c => {
+            const fecha = c.ADD_IN_TIME ? new Date(c.ADD_IN_TIME * 1000).toLocaleString('es-MX', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+            const texto = (c.TEXT || '').replace(/<[^>]*>/g, '').trim();
+            return `<div class="comentario-item">
+              <div class="comentario-fecha">${fecha}</div>
+              <div class="comentario-texto">${texto}</div>
+            </div>`;
+          }).join('')
+        : '<div style="font-size:12px;color:#9ca3af;padding:4px 0">Sin comentarios aún.</div>';
+
+      inner.innerHTML = `
+        ${archivosIds.length ? `<div class="detalle-seccion-titulo">📎 Archivos</div>${archivosHtml}` : ''}
+        <div class="detalle-seccion-titulo" style="margin-top:${archivosIds.length ? 14 : 0}px">💬 Chat</div>
+        <div id="chat-msgs-${tareaId}">${comentariosHtml}</div>
+        <div class="chat-input-wrap">
+          <input class="chat-input" id="chat-inp-${tareaId}" placeholder="Escribe un mensaje…">
+          <button class="btn-chat-enviar" onclick="enviarComentario(${tareaId})">Enviar</button>
+        </div>`;
+    } catch(e) {
+      inner.innerHTML = `<div style="font-size:12px;color:#ef4444">Error al cargar detalle.</div>`;
+    }
+  }
+
+  async function enviarComentario(tareaId) {
+    const inp = document.getElementById(`chat-inp-${tareaId}`);
+    const texto = inp?.value?.trim();
+    if (!texto) return;
+    inp.value = '';
+    inp.disabled = true;
+    try {
+      await comentarTarea(tareaId, texto);
+      // Recargar comentarios
+      const rC = await comentariosTarea(tareaId);
+      const comentarios = rC?.result || [];
+      const html = comentarios.map(c => {
+        const fecha = c.ADD_IN_TIME ? new Date(c.ADD_IN_TIME * 1000).toLocaleString('es-MX', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+        const texto2 = (c.TEXT || '').replace(/<[^>]*>/g, '').trim();
+        return `<div class="comentario-item"><div class="comentario-fecha">${fecha}</div><div class="comentario-texto">${texto2}</div></div>`;
+      }).join('');
+      document.getElementById(`chat-msgs-${tareaId}`).innerHTML = html || '<div style="font-size:12px;color:#9ca3af">Sin comentarios aún.</div>';
+    } catch(e) {
+      alert('No se pudo enviar el comentario.');
+    } finally {
+      inp.disabled = false;
+      inp.focus();
+    }
+  }
+
+  // ── ACTIVIDAD EN DEAL ────────────────────────────────────────────────
+  // TYPE_ID: 2=Llamada, 1=Reunión, 6=Nota
+  const TIPO_ACT = { llamada: { id: 2, label: '📞 Llamada' }, nota: { label: '📝 Nota' } };
+  let tipoActual = {};
+
+  function abrirActividad(e, dealId, titulo) {
+    e.stopPropagation();
+    // Cerrar cualquier otro abierto
+    document.querySelectorAll('.form-actividad').forEach(f => { if (f.id !== 'act-' + dealId) f.style.display = 'none'; });
+    const form = document.getElementById('act-' + dealId);
+    if (form.style.display === 'block') { form.style.display = 'none'; return; }
+
+    tipoActual[dealId] = 'llamada';
+    const hoy = new Date().toISOString().substring(0,10);
+    form.innerHTML = `
+      <div class="tipo-actividad">
+        <button class="btn-tipo activo" id="tipo-llamada-${dealId}" onclick="setTipo(event,${dealId},'llamada')">📞 Llamada</button>
+        <button class="btn-tipo" id="tipo-nota-${dealId}" onclick="setTipo(event,${dealId},'nota')">📝 Nota</button>
+      </div>
+      <div class="act-fecha-wrap" id="act-fecha-wrap-${dealId}">
+        <label style="font-size:12px;color:#6b7280;font-weight:600">Fecha de la llamada</label>
+        <input type="date" class="act-fecha" id="act-fecha-${dealId}" value="${hoy}">
+      </div>
+      <textarea class="act-textarea" id="act-desc-${dealId}" placeholder="¿Qué pasó en esta llamada?…"></textarea>
+      <div class="act-acciones">
+        <button class="btn-act-guardar" id="act-btn-${dealId}" onclick="guardarActividad(event,${dealId})">Guardar actividad</button>
+        <button class="btn-act-cancelar" onclick="cerrarActividad(event,${dealId})">Cancelar</button>
+      </div>`;
+    form.style.display = 'block';
+  }
+
+  function setTipo(e, dealId, tipo) {
+    e.stopPropagation();
+    tipoActual[dealId] = tipo;
+    ['llamada','nota'].forEach(t => {
+      document.getElementById(`tipo-${t}-${dealId}`)?.classList.toggle('activo', t === tipo);
+    });
+    // Mostrar fecha solo en llamada
+    const wrap = document.getElementById(`act-fecha-wrap-${dealId}`);
+    if (wrap) wrap.style.display = tipo === 'llamada' ? 'flex' : 'none';
+    const ta = document.getElementById(`act-desc-${dealId}`);
+    if (ta) ta.placeholder = tipo === 'nota' ? '¿Qué nota quieres dejar?…' : '¿Qué pasó en esta llamada?…';
+  }
+
+  function cerrarActividad(e, dealId) {
+    e.stopPropagation();
+    document.getElementById('act-' + dealId).style.display = 'none';
+  }
+
+  async function guardarActividad(e, dealId) {
+    e.stopPropagation();
+    const desc = document.getElementById('act-desc-' + dealId)?.value.trim();
+    if (!desc) { document.getElementById('act-desc-' + dealId).style.borderColor = '#ef4444'; return; }
+    const tipoKey = tipoActual[dealId] || 'llamada';
+    const tipo = TIPO_ACT[tipoKey];
+    const btn  = document.getElementById('act-btn-' + dealId);
+    btn.disabled = true; btn.textContent = 'Guardando…';
+
+    try {
+      let res;
+      if (tipoKey === 'nota') {
+        res = await bx('crm.timeline.comment.add.json', {
+          fields: { ENTITY_TYPE: 'deal', ENTITY_ID: dealId, COMMENT: desc }
+        });
+      } else {
+        // Llamada: usar la fecha elegida por el usuario
+        const fechaStr = document.getElementById('act-fecha-' + dealId)?.value || new Date().toISOString().substring(0,10);
+        const inicio = new Date(fechaStr + 'T12:00:00');
+        const fin    = new Date(inicio.getTime() + 30 * 60000);
+        const fmt    = d => d.toISOString().replace('T',' ').substring(0,19);
+        res = await bx('crm.activity.add.json', {
+          fields: {
+            OWNER_TYPE_ID: 2,
+            OWNER_ID: String(dealId),
+            TYPE_ID: tipo.id,
+            SUBJECT: tipo.label,
+            DESCRIPTION: desc,
+            DESCRIPTION_TYPE: 1,
+            COMPLETED: 'Y',
+            DIRECTION: 2,
+            RESPONSIBLE_ID: String(usuarioActual.id),
+            START_TIME: fmt(inicio),
+            END_TIME: fmt(fin),
+            COMMUNICATIONS: [{ TYPE: 'PHONE', VALUE: 'N/A', ENTITY_ID: String(dealId), ENTITY_TYPE_ID: '2' }]
+          }
+        });
+      }
+      if (res.error) throw new Error(res.error_description || res.error);
+      if (!res.result) throw new Error('Bitrix no confirmó el registro (result vacío). Revisa los campos.');
+      const form = document.getElementById('act-' + dealId);
+      form.innerHTML = '<div style="font-size:12px;color:#15803d;padding:4px 0">✓ Actividad registrada</div>';
+      setTimeout(() => { form.style.display = 'none'; }, 1500);
+    } catch(err) {
+      btn.disabled = false; btn.textContent = 'Guardar actividad';
+      alert('Error al guardar: ' + err.message);
+    }
+  }
+
+  // ── COMPLETAR ACTIVIDAD ──────────────────────────────────────────────
+  function pedirConfActividad(e, id) {
+    e.stopPropagation();
+    const btn = document.getElementById('btn-act-' + id);
+    if (!btn) return;
+    btn.outerHTML = `<span id="conf-act-${id}" style="display:flex;gap:4px;align-items:center;flex-shrink:0">
+      <span style="font-size:11px;color:#374151">¿Completar?</span>
+      <button class="btn-conf-si-dash" onclick="completarActividad(event,${id})">Sí</button>
+      <button class="btn-conf-no-dash" onclick="cancelarConfActividad(event,${id})">No</button>
+    </span>`;
+  }
+
+  function cancelarConfActividad(e, id) {
+    e.stopPropagation();
+    const span = document.getElementById('conf-act-' + id);
+    if (span) span.outerHTML = `<button class="btn-completar-dash" id="btn-act-${id}" onclick="pedirConfActividad(event,${id})">✓</button>`;
+  }
+
+  async function completarActividad(e, id) {
+    e.stopPropagation();
+    const conf = document.getElementById('conf-act-' + id);
+    if (conf) conf.innerHTML = '<span style="font-size:11px;color:#9ca3af">Guardando…</span>';
+    const res = await bx('crm.activity.update.json', { id, fields: { COMPLETED: 'Y' } });
+    if (res.error) {
+      cancelarConfActividad(e, id);
+      alert('Error: ' + (res.error_description || res.error));
+      return;
+    }
+    const row = document.getElementById('act-hoy-' + id);
+    if (row) { row.style.opacity = '0.4'; row.style.pointerEvents = 'none'; }
+  }
+
+  // ── COMPLETAR TAREA DASHBOARD ────────────────────────────────────────
+  function pedirConfDash(e, id) {
+    e.stopPropagation();
+    const btn = document.getElementById('btn-cd-' + id);
+    if (!btn) return;
+    btn.outerHTML = `<span class="conf-dash" id="conf-cd-${id}">
+      ¿Completar?
+      <button class="btn-conf-si-dash" onclick="completarTareaDash(event,${id})">Sí</button>
+      <button class="btn-conf-no-dash" onclick="cancelarConfDash(event,${id})">No</button>
+    </span>`;
+  }
+
+  function cancelarConfDash(e, id) {
+    e.stopPropagation();
+    const span = document.getElementById('conf-cd-' + id);
+    if (span) span.outerHTML = `<button class="btn-completar-dash" id="btn-cd-${id}" onclick="pedirConfDash(event,${id})">✓</button>`;
+  }
+
+  async function completarTareaDash(e, id) {
+    e.stopPropagation();
+    const span = document.getElementById('conf-cd-' + id);
+    if (span) span.innerHTML = '<span style="font-size:11px;color:#9ca3af">…</span>';
+    try {
+      const res = await bx('tasks.task.complete.json', { taskId: id });
+      if (res.error) throw new Error(res.error_description || res.error);
+      const item = document.getElementById('tarea-dash-' + id);
+      if (item) item.style.opacity = '0.4';
+      if (item) item.querySelector('.tarea-status').textContent = 'completada';
+      if (span) span.remove();
+    } catch(err) {
+      alert('Error: ' + err.message);
+      cancelarConfDash(e, id);
+    }
+  }
+
+  // ── HELPER ───────────────────────────────────────────────────────────
+  async function bx(method, body) {
+    try {
+      const res = await fetch(WEBHOOK + method, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    } catch { return { result: [] }; }
+  }
+
+  // ── AUTO-LOGIN desde localStorage ─────────────────────────────────
+  const saved = localStorage.getItem('solart_user');
+  if (saved) {
+    usuarioActual = JSON.parse(saved);
+    abrirDashboard();
+  }
+
+  // Mostrar sidebar; el media query (con !important) lo oculta en móvil. No dependemos de innerWidth por el iframe.
+  function mostrarSidebar(u) {
+    const sb = document.getElementById('sidebar');
+    if (sb) sb.style.display = 'flex';
+    const av = document.getElementById('sb-avatar');
+    const nm = document.getElementById('sb-nombre');
+    if (av) av.textContent = u.nombre.charAt(0).toUpperCase();
+    if (nm) nm.textContent = u.nombre;
+    const ing = document.getElementById('sb-link-ing');
+    if (ing) {
+      const EQUIPO_ING = ['8','34','36','86','40','344','390','158','188'];
+      if (!EQUIPO_ING.includes(String(u.id))) { ing.style.display = 'none'; }   // vendedor normal: no ve el link
+      else if (String(u.id) === '158') ing.innerHTML = '<span class="sb-icon">📊</span> Resultados Anuales SOLART';
+      else if (String(u.id) === '188') ing.innerHTML = '<span class="sb-icon">📊</span> Tablero Comercial';
+      else if (String(u.id) === '8')   ing.innerHTML = '<span class="sb-icon">📊</span> Tablero Ingeniería';
+      else if (String(u.id) === '40')  ing.innerHTML = '<span class="sb-icon">🧭</span> Visitas Técnicas';
+      else if (['344','390'].includes(String(u.id))) ing.innerHTML = '<span class="sb-icon">💰</span> Propuestas Financieras';
+    }
+  }
+</script>
+</div><!-- /page-main -->
+</body>
+</html>
