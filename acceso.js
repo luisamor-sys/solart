@@ -43,6 +43,7 @@
     cred = c;
     try { sessionStorage.setItem(K, c.t); } catch (e) {}
     if (capa) { capa.remove(); capa = null; }
+    pidiendo = false;
     var cola = esperando; esperando = [];
     cola.forEach(function (ok) { ok(c.t); });
   }
@@ -73,7 +74,10 @@
     });
     return gsi;
   }
+  var pidiendo = false;
   function pedirEntrada() {
+    if (pidiendo && capa) return;   // varias consultas a la vez: un solo aviso
+    pidiendo = true;
     var listo = function () {
       pintarCapa();
       if (!CONFIG.API || !CONFIG.CLIENTE) {
