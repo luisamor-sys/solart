@@ -12,7 +12,7 @@
   'use strict';
   var CONFIG = {
     API: 'https://script.google.com/macros/s/AKfycbyQrWXXbDN1HGQsFVHlqdsILOzM8qwXMcBa7No4wsAXLHD7x14svd3rP6MeJGMisXnx9w/exec',       // dirección /exec de la implementación "API" de Apps Script
-    CLIENTE: '',    // ID de cliente de Google (Entrar con Google)
+    CLIENTE: '527921819750-5n3dumjv0t22hiia8al2b9e1vvnk6pq2.apps.googleusercontent.com',   // ID de cliente de Google (Entrar con Google)
     RESPALDO: 'https://script.google.com/a/macros/solart.mx/s/AKfycbwtfW7ujkGIngozpILF9eOd85WZOJGrTd7bs5lK0NacUtXfN2VGGQSKvpuVNO9DlGv7RA/exec',
     DOMINIO: 'solart.mx'
   };
