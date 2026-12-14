@@ -51,7 +51,7 @@
 </head>
 <body>
 <header><div class="w">
-  <div class="c">SOLART · Avance al 3 de diciembre de 2026</div>
+  <div class="c">SOLART · Avance al 14 de diciembre de 2026</div>
   <h1>Lo que ya está construido y lo que falta decidir</h1>
   <p>Toque cada punto para ver qué se hizo y para qué sirve. Deje su comentario donde quiera y al final mándelos todos juntos.</p>
   <div class="prog"><i id="barra"></i></div>
@@ -92,7 +92,11 @@
     { id:'sitio', t:'Sitio web nuevo, en versión de prueba', s:'Comparado contra Enlight y otros 4 competidores',
       valor:'Una portada que convierte, con una calculadora que da el resultado al instante; ningún competidor muestra el retorno en años.',
       pasos:['Revisión completa de solart.mx: se encontraron textos en inglés de una plantilla de bomberos','Comparativo contra Enlight, Energía Real, Bright, Solfium y Galt','Portada nueva con un solo mensaje: ahorro garantizado por escrito','Calculadora de ahorro con el mismo motor de propuestas de la app','10 casos reales con sus números, 12 industrias y preguntas en español','El sitio productivo no se tocó'],
-      ver:[['Ver el sitio de prueba','sitio-prueba/'],['Ver el comparativo','sitio-prueba/revision.html']] }
+      ver:[['Ver el sitio de prueba','sitio-prueba/'],['Ver el comparativo','sitio-prueba/revision.html']] },
+    { id:'seg', t:'La app ahora pide cuenta de Google de SOLART', s:'La información de clientes dejó de estar abierta en internet',
+      valor:'Antes cualquiera con la liga podía bajar la base de clientes. Hoy solo entra quien tiene una cuenta @solart.mx.',
+      pasos:['Se encontró que la base de 2,777 clientes, con contactos y precios, se podía descargar sin entrar a nada','Se retiró esa información del sitio público','La app sigue en la misma dirección, pero ahora pide entrar con Google','Solo cuentas @solart.mx pueden entrar; una cuenta personal no pasa','La llave de conexión con Bitrix ya no está a la vista de nadie','Lo público sigue igual: presentaciones, one pagers, asistente y sitio de prueba'],
+      ver:[['Entrar a la app','front-home.html']] }
   ];
   var PEND = [
     { id:'d-web', t:'Aprobar el sitio de prueba', s:'Para pasarlo a solart.mx', txt:'Si se aprueba, primero se limpia el sitio actual y luego se monta la portada nueva.' },
@@ -101,7 +105,8 @@
     { id:'d-bot', t:'Instalar el asistente en la página web', s:'Hoy solo está en la página de demostración', txt:'Falta validar sus textos, las reglas de verde, amarillo y rojo, y el aviso de privacidad.' },
     { id:'d-txt', t:'Validar los textos comerciales', s:'Presentación, one pagers y guía', txt:'Garantías, deducción fiscal, vigencia de la propuesta y los problemas y usos de cada sector.' },
     { id:'d-wa', t:'Confirmar el WhatsApp oficial', s:'Hoy todo apunta al 55 2502 4722', txt:'Es el número al que llegan los prospectos de la web, los one pagers y el asistente.' },
-    { id:'d-bx', t:'Reactivar la conexión con Bitrix', s:'Bitrix la bloqueó por el plan contratado', txt:'Mientras siga así, la app no puede leer ni guardar en el CRM. Hay que revisar el plan de Bitrix24.' }
+    { id:'d-bx', t:'Reactivar la conexión con Bitrix', s:'Bitrix la bloqueó por el plan contratado', txt:'Mientras siga así, la app no puede leer ni guardar en el CRM. Hay que revisar el plan de Bitrix24 y, al reactivarlo, generar una llave nueva porque la anterior estuvo expuesta.' },
+    { id:'d-acc', t:'Definir quién entra a la app', s:'Hoy entra cualquier cuenta @solart.mx', txt:'Se puede dejar así o limitar a una lista de personas. También conviene que todos activen la verificación en dos pasos de Google.' }
   ];
 
   var K = 'solart_avance_v1', E = {};
