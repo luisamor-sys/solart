@@ -599,14 +599,15 @@ function usuario(i) {
   abrirModal('<h2>' + (u.correo ? 'Cambiar usuario' : 'Dar de alta') + '</h2><div class="form">' +
     '<label>Correo @solart.mx<input id="u-correo" type="email" value="' + h(u.correo || '') + '"' + (u.correo ? ' readonly' : '') + '></label>' +
     '<label>Nombre<input id="u-nombre" value="' + h(u.nombre || '') + '"></label>' +
+    '<label>Teléfono / WhatsApp (sale en su one pager y en la firma de sus correos)<input id="u-tel" type="tel" placeholder="10 dígitos" value="' + h(u.tel || '') + '"></label>' +
     '<label>Rol<select id="u-rol">' + ROLES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.rol || 'ventas') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
     '<label>Sus negocios en Bitrix<select id="u-bx"><option value="">No ligar</option>' + (E.porLigar || []).map(function (p) { return '<option value="' + h(p.nombre) + '">' + h(p.nombre) + ' (' + p.negocios + ')</option>'; }).join('') + '</select></label>' +
     '<label><span><input id="u-activo" type="checkbox" style="width:auto"' + (u.activo === 0 ? '' : ' checked') + '> Puede entrar</span></label>' +
     '<div class="acc"><button class="btn" onclick="guardarUsuario()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function guardarUsuario() {
-  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
-    function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); });
+  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
+    function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function pintarBitacora() {
   intento(llamar('bitacora?limite=300'), function (j) {
