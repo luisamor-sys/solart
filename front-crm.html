@@ -256,7 +256,11 @@ function mensaje(canal) {
     '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="libre">Mensaje libre</option></select></label>' +
     (canal === 'correo' ? '<label>Asunto<input id="x-asunto" value="Propuesta solar SOLART — ' + h(n.empresa || n.titulo) + '"></label>' : '') +
     '<label>Mensaje<textarea id="x-texto" style="min-height:130px"></textarea></label>' +
-    '<div class="acc"><button class="btn ' + (canal === 'whatsapp' ? 'wa' : '') + '" onclick="enviarMensaje(\'' + canal + '\')">Abrir ' + (canal === 'whatsapp' ? 'WhatsApp' : 'correo') + ' y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+    (canal === 'correo'
+      ? '<div class="acc"><button class="btn" id="x-gmail" onclick="enviarGmail()">Enviar desde mi Gmail</button><button class="btn sec" onclick="enviarMensaje(\'correo\')">Abrir en mi programa de correo</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>' +
+        '<p style="font-size:12px;color:#6b7280">Sale de tu cuenta ' + h(E.yo.correo) + ' y queda en tus Enviados. La primera vez Google te pedirá permiso para enviar correos.</p>'
+      : '<div class="acc"><button class="btn wa" onclick="enviarMensaje(\'whatsapp\')">Abrir WhatsApp y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>') + '</div>');
+  if (canal === 'correo') cargarGoogle();
   var poner = function () {
     $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo);
   };
@@ -270,6 +274,45 @@ function enviarMensaje(canal) {
   window.open(url, '_blank');
   cerrarModal();
   registrar(canal, (canal === 'correo' ? 'Asunto: ' + $('x-asunto').value + '\n' : '') + t);
+}
+
+// Correo desde el Gmail de quien está usando el CRM (permiso solo para enviar)
+var CLIENTE_GOOGLE = '527921819750-5n3dumjv0t22hiia8al2b9e1vvnk6pq2.apps.googleusercontent.com';
+var gmail = { token: null, vence: 0, cliente: null, espera: null };
+function cargarGoogle() {
+  if (window.google && google.accounts && google.accounts.oauth2) return;
+  if (document.getElementById('gsi-crm')) return;
+  var s = document.createElement('script'); s.id = 'gsi-crm'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s);
+}
+function permisoGmail() {
+  if (gmail.token && gmail.vence - Date.now() > 60000) return Promise.resolve(gmail.token);
+  if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new Error('Google todavía está cargando. Intenta de nuevo en unos segundos.'));
+  return new Promise(function (ok, mal) {
+    gmail.cliente = gmail.cliente || google.accounts.oauth2.initTokenClient({
+      client_id: CLIENTE_GOOGLE, scope: 'https://www.googleapis.com/auth/gmail.send', hint: E.yo.correo, hd: 'solart.mx',
+      callback: function (r) { if (r && r.access_token) { gmail.token = r.access_token; gmail.vence = Date.now() + (r.expires_in || 3000) * 1000; gmail.espera.ok(gmail.token); } else gmail.espera.mal(new Error('Google no dio el permiso para enviar' + (r && r.error ? ' (' + r.error + ')' : ''))); },
+      error_callback: function (e) { gmail.espera.mal(new Error(e && e.type === 'popup_closed' ? 'Se cerró la ventana de Google sin dar el permiso' : 'No se pudo abrir la ventana de Google. Permite las ventanas emergentes de esta página.')); }
+    });
+    gmail.espera = { ok: ok, mal: mal };
+    gmail.cliente.requestAccessToken({ prompt: '' });
+  });
+}
+function b64(s) { var b = new TextEncoder().encode(s), x = ''; for (var i = 0; i < b.length; i++) x += String.fromCharCode(b[i]); return btoa(x); }
+function armarCorreo(para, asunto, texto) {
+  var cuerpo = b64(texto).replace(/(.{76})/g, '$1\r\n');
+  return ['To: ' + para, 'Subject: =?UTF-8?B?' + b64(asunto) + '?=', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', cuerpo].join('\r\n');
+}
+function enviarGmail() {
+  var n = E.det.negocio, para = String(n.contacto_correo || '').trim(), asunto = $('x-asunto').value.trim(), t = $('x-texto').value.trim();
+  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(para)) return aviso('El correo del contacto no es válido: ' + para, true);
+  if (!asunto || !t) return aviso('Escribe el asunto y el mensaje', true);
+  var boton = $('x-gmail'); boton.disabled = true; boton.textContent = 'Enviando…';
+  permisoGmail().then(function (tok) {
+    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw: b64(armarCorreo(para, asunto, t)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) });
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) gmail.token = null; throw new Error(j.error && j.error.message || 'Gmail rechazó el envío'); } return j; }); })
+    .then(function () { cerrarModal(); aviso('Correo enviado a ' + para); return registrar('correo', 'Enviado desde Gmail a ' + para + '\nAsunto: ' + asunto + '\n' + t); })
+    .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar desde mi Gmail'; aviso(e.message, true); });
 }
 
 // ── Alta y edición ────────────────────────────────────────────────────────
