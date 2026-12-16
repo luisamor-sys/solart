@@ -624,11 +624,11 @@ function crearReunion() {
 // ── Visita técnica: revisa la agenda de ingeniería, la agenda y mueve el negocio ──
 var ALC_VISITA = 'calendar.events calendar.freebusy';
 function visita() {
-  var n = E.det.negocio, tec = (E.resp || []).filter(function (x) { return x.rol === 'ingenieria'; });
+  var n = E.det.negocio, tec = (E.resp || []).filter(function (x) { return x.visitas; });
   var m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   abrirModal('<h2>Agendar visita técnica</h2><div class="form">' +
-    '<label>Quién hace la visita</label>' + (tec.length ? tec.map(function (x, i) { return '<label><span><input class="v-tec" type="checkbox" style="width:auto" value="' + h(x.correo) + '"' + (i === 0 ? ' checked' : '') + '> ' + h(x.nombre || x.correo) + '</span></label>'; }).join('')
-      : '<p style="font-size:12.5px;color:#b45309">Todavía no hay nadie con rol Ingeniería. Da de alta en Usuarios a quienes hacen las visitas, o escribe su correo aquí abajo.</p>') +
+    '<label>Quién hace la visita</label>' + (tec.length ? tec.map(function (x, i) { return '<label><span><input class="v-tec" type="checkbox" style="width:auto" value="' + h(x.correo) + '"' + (tec.length === 1 ? ' checked' : '') + '> ' + h(x.nombre || x.correo) + '</span></label>'; }).join('')
+      : '<p style="font-size:12.5px;color:#b45309">Todavía nadie está marcado como quien hace visitas técnicas. Márcalo en Usuarios, o escribe su correo aquí abajo.</p>') +
     '<label>Otros correos de SOLART que van (separados por coma)<input id="v-otros"></label>' +
     '<div class="dos"><label>Día<input id="v-dia" type="date" value="' + f + '"></label><label>Hora<input id="v-hora" type="time" value="10:00"></label></div>' +
     '<div class="dos"><label>Duración<select id="v-dur"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">Medio día</option></select></label>' +
@@ -832,12 +832,13 @@ function usuario(i) {
     '<label>Nombre<input id="u-nombre" value="' + h(u.nombre || '') + '"></label>' +
     '<label>Teléfono / WhatsApp (sale en su one pager y en la firma de sus correos)<input id="u-tel" type="tel" placeholder="10 dígitos" value="' + h(u.tel || '') + '"></label>' +
     '<label>Rol<select id="u-rol">' + ROLES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.rol || 'ventas') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label><span><input id="u-vis" type="checkbox" style="width:auto"' + (u.visitas ? ' checked' : '') + '> Hace visitas técnicas (se le consulta la agenda al agendar una visita)</span></label>' +
     '<label>Sus negocios en Bitrix<select id="u-bx"><option value="">No ligar</option>' + (E.porLigar || []).map(function (p) { return '<option value="' + h(p.nombre) + '">' + h(p.nombre) + ' (' + p.negocios + ')</option>'; }).join('') + '</select></label>' +
     '<label><span><input id="u-activo" type="checkbox" style="width:auto"' + (u.activo === 0 ? '' : ' checked') + '> Puede entrar</span></label>' +
     '<div class="acc"><button class="btn" onclick="guardarUsuario()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function guardarUsuario() {
-  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
+  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), visitas: $('u-vis').checked, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
