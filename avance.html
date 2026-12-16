@@ -51,7 +51,7 @@
 </head>
 <body>
 <header><div class="w">
-  <div class="c">SOLART · Avance al 14 de diciembre de 2026</div>
+  <div class="c">SOLART · Avance al 16 de diciembre de 2026</div>
   <h1>Lo que ya está construido y lo que falta decidir</h1>
   <p>Toque cada punto para ver qué se hizo y para qué sirve. Deje su comentario donde quiera y al final mándelos todos juntos.</p>
   <div class="prog"><i id="barra"></i></div>
@@ -61,6 +61,8 @@
 <div class="w">
   <h2>Ya está hecho</h2>
   <div id="hechos"></div>
+  <h2>En marcha</h2>
+  <div id="marcha"></div>
   <h2>Falta su decisión</h2>
   <div id="pend"></div>
 </div>
@@ -98,6 +100,12 @@
       pasos:['Migramos el acceso de la app a una solución más robusta y lógica','La app sigue en la misma dirección de siempre','Ahora se entra con la cuenta de Google de SOLART, la misma del correo','Solo cuentas @solart.mx pueden entrar','La información de clientes y la conexión con Bitrix quedaron resguardadas del lado del servidor','Lo público sigue igual: presentaciones, one pagers, asistente y sitio de prueba'],
       ver:[['Entrar a la app','front-home.html']] }
   ];
+  var MARCHA = [
+    { id:'crm', t:'CRM propio de SOLART, para sustituir a Bitrix', s:'Reto del 16 de diciembre: en diseño',
+      valor:'Un sistema hecho a la medida de SOLART, más simple que Bitrix, sin depender de su licencia y que el Claude del equipo pueda operar.',
+      pasos:['Mismas etapas de venta que hoy, pero simplificadas','Comunicación con el cliente por WhatsApp y correo desde la misma ficha','Control de usuarios: quién entra y qué puede ver o cambiar','Conector para que el Claude de SOLART consulte y actualice el CRM','Migración de la información que hoy está en Bitrix'],
+      ver:[] }
+  ];
   var PEND = [
     { id:'d-web', t:'Aprobar el sitio de prueba', s:'Para pasarlo a solart.mx', txt:'Si se aprueba, primero se limpia el sitio actual y luego se monta la portada nueva.' },
     { id:'d-limp', t:'Quitar ya los textos de bomberos del sitio actual', s:'Urgente: hoy están publicados', txt:'Testimonios y preguntas en inglés que venían con la plantilla. Se pueden retirar sin esperar al sitio nuevo.' },
@@ -126,6 +134,7 @@
       '<div class="cu">' + cuerpo + '<textarea placeholder="Su comentario sobre este punto…" oninput="comentar(\'' + o.id + '\',this.value)">' + esc(d.c || '') + '</textarea></div></div>';
   }
   document.getElementById('hechos').innerHTML = HECHOS.map(function (o) { return tarjeta(o, true); }).join('');
+  document.getElementById('marcha').innerHTML = MARCHA.map(function (o) { return tarjeta(o, true).replace('<span class="chk">✓</span>', '<span class="chk aj">…</span>'); }).join('');
   document.getElementById('pend').innerHTML = PEND.map(function (o) { return tarjeta(o, false); }).join('');
 
   function abrir(id) {
@@ -145,7 +154,7 @@
 
   function pintarPie() {
     var n = 0, dec = 0;
-    HECHOS.concat(PEND).forEach(function (o) { if ((g(o.id).c || '').trim()) n++; });
+    HECHOS.concat(MARCHA, PEND).forEach(function (o) { if ((g(o.id).c || '').trim()) n++; });
     PEND.forEach(function (o) { if (g(o.id).dec) dec++; });
     document.getElementById('cuenta').textContent = (n ? n + (n === 1 ? ' comentario' : ' comentarios') : 'Sin comentarios todavía') + ' · ' + dec + ' de ' + PEND.length + ' decisiones';
     var tot = HECHOS.length + PEND.length, av = HECHOS.length + dec;
@@ -155,6 +164,7 @@
   function resumen() {
     var l = ['Comentarios sobre el avance de SOLART:', ''];
     HECHOS.forEach(function (o) { var c = (g(o.id).c || '').trim(); if (c) l.push('• ' + o.t + ': ' + c); });
+    MARCHA.forEach(function (o) { var c = (g(o.id).c || '').trim(); if (c) l.push('• ' + o.t + ': ' + c); });
     PEND.forEach(function (o) {
       var d = g(o.id), c = (d.c || '').trim(); if (!d.dec && !c) return;
       l.push('• ' + o.t + (d.dec === 'ok' ? ' → APROBADO' : d.dec === 'aj' ? ' → AJUSTAR' : '') + (c ? ': ' + c : ''));
