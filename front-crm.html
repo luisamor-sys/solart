@@ -228,6 +228,8 @@ function pintarFicha() {
       '<button class="btn sec" onclick="agendar()">Agendar reunión</button>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
+    '<div class="sec-t">Archivos</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
+      (notas ? '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' : '') +
     (ed ? '<div class="sec-t">Mover de etapa</div><div class="form"><div class="dos"><select id="m-etapa">' + E.etapas.map(function (e) { return '<option value="' + e.clave + '"' + (e.clave === n.etapa ? ' selected' : '') + '>' + h(e.nombre) + '</option>'; }).join('') +
       '</select><button class="btn" onclick="mover()">Mover</button></div><input id="m-motivo" placeholder="Motivo (obligatorio si se pierde)" style="display:none"></div>' : '') +
     (E.det.puede_reasignar ? '<div class="sec-t">Dueño del negocio</div><div class="form"><div class="dos"><select id="r-dueno"><option value="">Elegir persona…</option>' + (E.resp || []).map(function (x) { return '<option value="' + h(x.correo) + '"' + (x.correo === n.dueno ? ' selected' : '') + '>' + h(x.nombre || x.correo) + '</option>'; }).join('') +
@@ -448,17 +450,58 @@ function pedirPropuesta() {
   var n = E.det.negocio;
   abrirModal('<h2>Pedir propuesta a ingeniería</h2><div class="form">' +
     '<div class="dos"><label>Consumo mensual (kWh)<input id="s-kwh" type="number"></label><label>Tarifa de CFE<input id="s-tarifa" placeholder="GDMTH, GDMTO, PDBT…" value="' + h(n.tarifa || '') + '"></label></div>' +
-    '<label>Liga del recibo de CFE (Drive, si ya lo tienes)<input id="s-recibo" type="url"></label>' +
+    '<label>Adjuntar recibo de CFE (PDF o foto, puedes elegir varios)<input id="s-arch" type="file" multiple accept="application/pdf,image/*"></label>' +
     '<label>Qué necesitas y para cuándo<textarea id="s-notas" placeholder="Techo disponible, si quiere baterías, fecha de la junta…"></textarea></label>' +
     '<div class="acc"><button class="btn" onclick="enviarSolicitud()">Enviar a ingeniería</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function enviarSolicitud() {
-  var p = [];
+  var p = [], arch = Array.prototype.slice.call($('s-arch').files), id = E.abierto;
+  if (arch.some(function (f) { return f.size > 15 * 1024 * 1024; })) return aviso('Cada archivo debe pesar menos de 15 MB', true);
   if ($('s-kwh').value) p.push('Consumo mensual: ' + Number($('s-kwh').value).toLocaleString('es-MX') + ' kWh');
   if ($('s-tarifa').value.trim()) p.push('Tarifa: ' + $('s-tarifa').value.trim());
-  if ($('s-recibo').value.trim()) p.push('Recibo: ' + $('s-recibo').value.trim());
+  if (arch.length) p.push('Recibo adjunto: ' + arch.map(function (f) { return f.name; }).join(', '));
   if ($('s-notas').value.trim()) p.push($('s-notas').value.trim());
-  intento(llamar('negocios/' + E.abierto + '/solicitudes', 'POST', { detalle: p.join('\n') }), function () { cerrarModal(); aviso('Solicitud enviada a ingeniería'); refrescar(); });
+  if (!p.length) return aviso('Adjunta el recibo o describe qué necesitas', true);
+  var boton = document.querySelector('#modal-m .btn'); boton.disabled = true; boton.textContent = arch.length ? 'Subiendo archivos…' : 'Enviando…';
+  subirArchivos(id, arch).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: p.join('\n') }); })
+    .then(function () { cerrarModal(); aviso('Solicitud enviada a ingeniería'); refrescar(); })
+    .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar a ingeniería'; aviso(e.message, true); });
+}
+// Archivos del negocio
+function subirArchivos(id, archivos) {
+  return archivos.reduce(function (cadena, f) {
+    return cadena.then(function () {
+      return AccesoSolart.credencial().then(function (t) {
+        return fetch(API + '/api/negocios/' + id + '/archivos?nombre=' + encodeURIComponent(f.name) + '&tipo=' + encodeURIComponent(f.type || 'application/octet-stream'), { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' }, body: f });
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(f.name + ': ' + (j.error || 'no se pudo subir')); }); });
+    });
+  }, Promise.resolve());
+}
+function verArchivo(id, nombre) {
+  var w = window.open('', '_blank');   // se abre ya, para que el navegador no lo bloquee
+  if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">Abriendo ' + h(nombre) + '…</p>');
+  AccesoSolart.credencial().then(function (t) { return fetch(API + '/api/archivos/' + id, { headers: { Authorization: 'Bearer ' + t } }); })
+    .then(function (r) { if (!r.ok) throw new Error('No se pudo abrir el archivo'); return r.blob(); })
+    .then(function (b) {
+      var u = URL.createObjectURL(b);
+      if (/^(application\/pdf|image\/)/.test(b.type) && w) w.location = u;
+      else { if (w) w.close(); var a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
+      setTimeout(function () { URL.revokeObjectURL(u); }, 120000);
+    }).catch(function (e) { if (w) w.close(); aviso(e.message, true); });
+}
+function listaArchivos(arr, quitar) {
+  return arr.map(function (a) {
+    return '<div class="act"><div class="t"><a href="#" onclick="verArchivo(' + a.id + ', this.textContent);return false">' + h(a.nombre) + '</a></div><div class="q">' + Math.max(1, Math.round(a.tamano / 1024)).toLocaleString('es-MX') + ' KB · ' + h(a.sube_nombre || a.sube) + ' · ' + fecha(a.creado) +
+      (quitar && (E.yo.rol === 'admin' || E.yo.rol === 'direccion' || a.sube === E.yo.correo) ? ' · <a href="#" onclick="quitarArchivo(' + a.id + ');return false">quitar</a>' : '') + '</div></div>';
+  }).join('');
+}
+function quitarArchivo(id) { if (confirm('¿Quitar este archivo del negocio?')) intento(llamar('archivos/' + id, 'DELETE'), function () { aviso('Archivo quitado'); refrescar(); }); }
+function agregarArchivos(input) {
+  var arch = Array.prototype.slice.call(input.files); input.value = '';
+  if (!arch.length) return;
+  if (arch.some(function (f) { return f.size > 15 * 1024 * 1024; })) return aviso('Cada archivo debe pesar menos de 15 MB', true);
+  aviso('Subiendo ' + arch.length + (arch.length > 1 ? ' archivos…' : ' archivo…'));
+  subirArchivos(E.abierto, arch).then(function () { aviso('Listo'); refrescar(); }).catch(function (e) { aviso(e.message, true); refrescar(); });
 }
 function pintarPropuestas() {
   intento(llamar('solicitudes?estado=' + (E.solTodas ? 'todas' : 'abiertas')), function (j) {
@@ -470,7 +513,7 @@ function pintarPropuestas() {
       (j.solicitudes.map(function (s, i) {
         return '<div class="act ' + (s.estado === 'pendiente' ? 'etapa' : s.estado === 'en_proceso' ? 'correo' : 'whatsapp') + '"><div class="q"><span class="chip">' + nombre[s.estado] + '</span> · pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d' +
           (s.atiende ? ' · atiende ' + h(s.atiende_nombre || s.atiende) : '') + '</div><div class="t"><b>' + h(s.titulo) + '</b>' + (s.empresa && s.empresa !== s.titulo ? ' · ' + h(s.empresa) : '') + '\n' + ligas(s.detalle) +
-          (s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div><div class="acc">' +
+          (s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div>' + ((s.archivos || []).length ? '<div style="margin:6px 0">' + listaArchivos(s.archivos) + '</div>' : '') + '<div class="acc">' +
           '<button class="btn sec" onclick="abrir(' + s.negocio_id + ')">Ver negocio</button>' +
           (at && s.estado !== 'entregada' ? '<a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + s.negocio_id + '">Hacer cotización</a>' +
             (s.estado === 'pendiente' ? '<button class="btn sec" onclick="atender(' + i + ', \'en_proceso\')">La tomo</button>' : '') + '<button class="btn sec" onclick="entregar(' + i + ')">Entregar</button>' : '') + '</div></div>';
@@ -608,11 +651,21 @@ function guardarUsuario() {
   intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
+function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+var ACCIONES = { entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
+  archivar: 'Archivó', restaurar: 'Restauró', borrar: 'Borró el negocio', 'pedir propuesta': 'Pidió propuesta a ingeniería', 'subir archivo': 'Subió un archivo', 'quitar archivo': 'Quitó un archivo', usuario: 'Cambió un usuario', alta: 'Primera entrada', importar: 'Importación',
+  'solicitud en_proceso': 'Tomó una solicitud', 'solicitud entregada': 'Entregó una propuesta', 'solicitud pendiente': 'Regresó una solicitud a pendiente' };
 function pintarBitacora() {
-  intento(llamar('bitacora?limite=300'), function (j) {
-    $('main').innerHTML = '<div class="caja"><h2>Bitácora de cambios</h2><table><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th class="oc">Por dónde</th></tr>' + j.bitacora.map(function (b) {
-      return '<tr><td>' + fecha(b.creado) + '</td><td>' + h(b.quien) + '</td><td><b>' + h(b.accion) + '</b> ' + h(b.entidad) + ' ' + h(b.ref) + '<br><small>' + h(b.detalle) + '</small></td><td class="oc">' + h(b.via) + '</td></tr>';
-    }).join('') + '</table></div>';
+  intento(llamar('bitacora?limite=400' + (E.bitQuien ? '&quien=' + encodeURIComponent(E.bitQuien) : '')), function (j) {
+    $('main').innerHTML = '<div class="caja"><h2>Quién ha entrado y qué ha hecho</h2><table><tr><th>Persona</th><th>Último movimiento</th><th>Movimientos</th></tr>' + j.personas.map(function (p) {
+      return '<tr class="fila" onclick="E.bitQuien=\'' + h(p.correo) + '\';pintarBitacora()"><td><b>' + h(p.nombre) + '</b></td><td>' + hora(p.ultimo) + '</td><td>' + p.movimientos + '</td></tr>';
+    }).join('') + '</table></div>' +
+    '<div class="caja"><h2>Historial' + (E.bitQuien ? ' de ' + h((j.personas.filter(function (p) { return p.correo === E.bitQuien; })[0] || {}).nombre || E.bitQuien) : ' de todos') + '</h2>' +
+      (E.bitQuien ? '<div class="acc"><button class="btn sec" onclick="E.bitQuien=\'\';pintarBitacora()">Ver a todos</button></div>' : '<p style="color:#6b7280;margin-bottom:8px">Toca a una persona arriba para ver solo lo suyo.</p>') +
+      '<table><tr><th>Cuándo</th><th>Quién</th><th>Qué hizo</th><th class="oc">Por dónde</th></tr>' + (j.bitacora.map(function (b) {
+      return '<tr' + (b.negocio ? ' class="fila" onclick="abrir(' + parseInt(b.ref, 10) + ')"' : '') + '><td style="white-space:nowrap">' + hora(b.creado) + '</td><td>' + h(b.quien_nombre || b.quien) + '</td><td><b>' + h(ACCIONES[b.accion] || b.accion) + '</b>' +
+        (b.negocio ? ' · ' + h(b.negocio) : b.entidad === 'usuario' ? ' · ' + h(b.ref) : '') + (b.detalle && b.detalle !== 'Entró al CRM' ? '<br><small>' + h(b.detalle).slice(0, 300) + '</small>' : '') + '</td><td class="oc">' + h(b.via) + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="vacio">Sin movimientos</td></tr>') + '</table></div>';
   });
 }
 
