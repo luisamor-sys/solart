@@ -131,7 +131,7 @@ function iniciar() {
 }
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
 function pintarNav() {
-  var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas']];
+  var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas'], ['propuestas', 'Propuestas'], ['agenda', 'Agenda'], ['material', 'Material de venta']];
   if (todo()) v.push(['usuarios', 'Usuarios']);
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
   $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
@@ -148,6 +148,9 @@ function cargar() {
     if ($('f-fase')) { $('f-fase').value = E.fase || 'abiertos'; $('f-fase').onchange = function () { E.fase = this.value; traer(); }; }
     traer();
   } else if (E.vista === 'tareas') pintarTareas();
+  else if (E.vista === 'propuestas') pintarPropuestas();
+  else if (E.vista === 'agenda') pintarAgenda();
+  else if (E.vista === 'material') pintarMaterial();
   else if (E.vista === 'usuarios') pintarUsuarios();
   else if (E.vista === 'bitacora') pintarBitacora();
 }
@@ -220,6 +223,12 @@ function pintarFicha() {
       (n.contacto_correo ? '<button class="btn sec" onclick="mensaje(\'correo\')">Correo</button>' : '') +
       (tel ? '<a class="btn sec" style="text-decoration:none" href="tel:+' + tel + '" onclick="setTimeout(function(){registrar(\'llamada\')},400)">Llamar</a>' : '') +
       (ed ? '<button class="btn sec" onclick="editar()">Editar datos</button>' : '') + '</div>' : '') +
+    '<div class="sec-t">Para vender</div><div class="acc">' +
+      (E.yo.rol !== 'ingenieria' || true ? '<a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + n.id + '">Hacer cotización</a>' : '') +
+      '<button class="btn sec" onclick="pedirPropuesta()">Pedir a ingeniería</button>' +
+      '<button class="btn sec" onclick="agendar()">Agendar reunión</button>' +
+      '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
+      '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
     (ed ? '<div class="sec-t">Mover de etapa</div><div class="form"><div class="dos"><select id="m-etapa">' + E.etapas.map(function (e) { return '<option value="' + e.clave + '"' + (e.clave === n.etapa ? ' selected' : '') + '>' + h(e.nombre) + '</option>'; }).join('') +
       '</select><button class="btn" onclick="mover()">Mover</button></div><input id="m-motivo" placeholder="Motivo (obligatorio si se pierde)" style="display:none"></div>' : '') +
     (E.det.puede_reasignar ? '<div class="sec-t">Dueño del negocio</div><div class="form"><div class="dos"><select id="r-dueno"><option value="">Elegir persona…</option>' + (E.resp || []).map(function (x) { return '<option value="' + h(x.correo) + '"' + (x.correo === n.dueno ? ' selected' : '') + '>' + h(x.nombre || x.correo) + '</option>'; }).join('') +
@@ -228,7 +237,7 @@ function pintarFicha() {
       '<input id="a-vence" type="date" style="display:none"></div><textarea id="a-texto" placeholder="¿Qué pasó o qué hay que hacer?"></textarea><button class="btn" onclick="guardarActividad()">Guardar</button></div>' : '') +
     '<div class="sec-t">Historial</div>' + (n.archivado ? '<div class="act etapa"><div class="t"><b>Este negocio está archivado.</b> No aparece en el tablero ni en las listas.</div></div>' : '') + (E.det.actividades.map(function (a) {
       return '<div class="act ' + h(a.tipo) + '"><div class="q">' + h({ nota: 'Nota', llamada: 'Llamada', whatsapp: 'WhatsApp', correo: 'Correo', tarea: a.hecha ? 'Tarea hecha' : 'Tarea pendiente', etapa: 'Cambio de etapa', sistema: 'Sistema' }[a.tipo] || a.tipo) +
-        ' · ' + h(a.autor_nombre || a.autor) + ' · ' + fecha(a.creado) + (a.via === 'claude' ? ' · vía Claude' : '') + (a.vence ? ' · vence ' + fecha(a.vence) : '') + '</div><div class="t">' + h(a.texto) + '</div>' +
+        ' · ' + h(a.autor_nombre || a.autor) + ' · ' + fecha(a.creado) + (a.via === 'claude' ? ' · vía Claude' : '') + (a.vence ? ' · vence ' + fecha(a.vence) : '') + '</div><div class="t">' + ligas(a.texto) + '</div>' +
         (a.tipo === 'tarea' && !a.hecha ? '<button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="tareaHecha(' + a.id + ')">Marcar hecha</button>' : '') + '</div>';
     }).join('') || '<div class="vacio">Sin movimientos todavía</div>');
   if (ed) $('p-cuerpo').insertAdjacentHTML('beforeend', '<div class="sec-t">Quitar del tablero</div><div class="acc"><button class="btn sec" onclick="archivar(' + (n.archivado ? 'false' : 'true') + ')">' + (n.archivado ? 'Restaurar al tablero' : 'Archivar') + '</button>' +
@@ -236,6 +245,7 @@ function pintarFicha() {
   if ($('m-etapa')) $('m-etapa').onchange = function () { $('m-motivo').style.display = this.value === 'perdido' ? 'block' : 'none'; };
   if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; };
 }
+function ligas(s) { return h(s).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 60 ? u.slice(0, 57) + '…' : u) + '</a>'; }); }
 function refrescar() { if (E.abierto) abrir(E.abierto); if (E.vista === 'tablero' || E.vista === 'lista') traer(); }
 function mover() {
   intento(llamar('negocios/' + E.abierto + '/etapa', 'POST', { etapa: $('m-etapa').value, motivo: $('m-motivo').value }), function () { aviso('Etapa actualizada'); refrescar(); });
@@ -265,29 +275,42 @@ var PLANTILLAS = {
   seguimiento: 'Hola {nombre}, soy {yo} de SOLART. Le escribo para dar seguimiento a la propuesta solar de {empresa}. ¿Tiene unos minutos esta semana para revisarla?',
   recibo: 'Hola {nombre}, soy {yo} de SOLART. Para preparar su propuesta necesitamos un recibo reciente de CFE de {empresa}. ¿Nos lo puede compartir por este medio?',
   visita: 'Hola {nombre}, soy {yo} de SOLART. Queremos agendar la visita técnica en {empresa}. ¿Qué día y hora le acomoda?',
+  onepager: 'Hola {nombre}, soy {yo} de SOLART. Le comparto un resumen de cómo la energía solar le ayuda a empresas como {empresa}: {liga}',
   libre: ''
 };
-function mensaje(canal) {
-  var n = E.det.negocio;
+function mensaje(canal, bor) {
+  var n = E.det.negocio; bor = bor || {};
+  var m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   abrirModal('<h2>' + (canal === 'whatsapp' ? 'WhatsApp' : 'Correo') + ' a ' + h(n.contacto || n.empresa) + '</h2><div class="form">' +
-    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="libre">Mensaje libre</option></select></label>' +
-    (canal === 'correo' ? '<label>Asunto<input id="x-asunto" value="Propuesta solar SOLART — ' + h(n.empresa || n.titulo) + '"></label>' : '') +
-    '<label>Mensaje<textarea id="x-texto" style="min-height:130px"></textarea></label>' +
+    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="onepager">Enviar one pager</option><option value="libre">Mensaje libre</option></select></label>' +
+    (canal === 'correo' ? '<label>Para<input id="x-para" type="email" value="' + h(bor.para || n.contacto_correo || '') + '"></label><label>Asunto<input id="x-asunto" value="' + h(bor.asunto || 'Propuesta solar SOLART — ' + (n.empresa || n.titulo)) + '"></label>' : '') +
+    '<label>Mensaje (puedes cambiarlo como quieras)<textarea id="x-texto" style="min-height:150px"></textarea></label>' +
     (canal === 'correo'
-      ? '<div class="acc"><button class="btn" id="x-gmail" onclick="enviarGmail()">Enviar desde mi Gmail</button><button class="btn sec" onclick="enviarMensaje(\'correo\')">Abrir en mi programa de correo</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>' +
-        '<p style="font-size:12px;color:#6b7280">Sale de tu cuenta ' + h(E.yo.correo) + ' y queda en tus Enviados. La primera vez Google te pedirá permiso para enviar correos.</p>'
+      ? '<label>Adjuntar archivos<input id="x-arch" type="file" multiple></label><div id="x-lista" style="font-size:12px;color:#6b7280"></div>' +
+        '<label><span><input id="x-meet" type="checkbox" style="width:auto"' + (bor.meet ? ' checked' : '') + '> Incluir una videollamada por Meet</span></label>' +
+        '<div id="x-meet-datos" class="dos" style="display:' + (bor.meet ? 'grid' : 'none') + '"><label>Día<input id="x-dia" type="date" value="' + h(bor.meet ? bor.meet.dia : f) + '"></label><label>Hora<input id="x-hora" type="time" value="' + h(bor.meet ? bor.meet.hora : '10:00') + '"></label></div>' +
+        '<div class="acc"><button class="btn" onclick="revisarCorreo()">Revisar antes de enviar</button><button class="btn sec" onclick="enviarMensaje(\'correo\')">Abrir en mi programa de correo</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>' +
+        '<p style="font-size:12px;color:#6b7280">Sale de tu cuenta ' + h(E.yo.correo) + ' con el diseño de SOLART y queda en tus Enviados. Nada se envía hasta que lo confirmes en el siguiente paso.</p>'
       : '<div class="acc"><button class="btn wa" onclick="enviarMensaje(\'whatsapp\')">Abrir WhatsApp y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>') + '</div>');
-  if (canal === 'correo') cargarGoogle();
   var poner = function () {
-    $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo);
+    $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo).replace('{liga}', ligaOnePager(n));
   };
-  $('x-pl').onchange = poner; poner();
+  $('x-pl').onchange = poner;
+  if (bor.texto != null) { $('x-pl').value = 'libre'; $('x-texto').value = bor.texto; } else poner();
+  if (canal === 'correo') {
+    cargarGoogle();
+    E.adjuntos = bor.archivos || [];
+    var lista = function () { $('x-lista').innerHTML = E.adjuntos.map(function (a, i) { return h(a.name) + ' (' + Math.max(1, Math.round(a.size / 1024)).toLocaleString('es-MX') + ' KB) <a href="#" onclick="E.adjuntos.splice(' + i + ',1);this.parentNode.dispatchEvent(new Event(\'cambio\'));return false">quitar</a>'; }).join('<br>'); };
+    $('x-lista').addEventListener('cambio', lista); lista();
+    $('x-arch').onchange = function () { for (var i = 0; i < this.files.length; i++) E.adjuntos.push(this.files[i]); this.value = ''; lista(); };
+    $('x-meet').onchange = function () { $('x-meet-datos').style.display = this.checked ? 'grid' : 'none'; };
+  }
 }
 function enviarMensaje(canal) {
   var n = E.det.negocio, t = $('x-texto').value.trim();
   if (!t) return aviso('Escribe el mensaje', true);
   var url = canal === 'whatsapp' ? 'https://wa.me/' + soloTel(n.contacto_tel) + '?text=' + encodeURIComponent(t)
-    : 'mailto:' + encodeURIComponent(n.contacto_correo) + '?subject=' + encodeURIComponent($('x-asunto').value) + '&body=' + encodeURIComponent(t);
+    : 'mailto:' + encodeURIComponent($('x-para').value.trim()) + '?subject=' + encodeURIComponent($('x-asunto').value) + '&body=' + encodeURIComponent(t);
   window.open(url, '_blank');
   cerrarModal();
   registrar(canal, (canal === 'correo' ? 'Asunto: ' + $('x-asunto').value + '\n' : '') + t);
@@ -295,41 +318,232 @@ function enviarMensaje(canal) {
 
 // Correo desde el Gmail de quien está usando el CRM (permiso solo para enviar)
 var CLIENTE_GOOGLE = '527921819750-5n3dumjv0t22hiia8al2b9e1vvnk6pq2.apps.googleusercontent.com';
-var gmail = { token: null, vence: 0, cliente: null, espera: null };
+var permisos = {};   // por tipo de permiso: { token, vence, cliente, espera }
+function permisoGoogle(alcance) {
+  var g = permisos[alcance] = permisos[alcance] || {};
+  if (g.token && g.vence - Date.now() > 60000) return Promise.resolve(g.token);
+  if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new Error('Google todavía está cargando. Intenta de nuevo en unos segundos.'));
+  return new Promise(function (ok, mal) {
+    g.cliente = g.cliente || google.accounts.oauth2.initTokenClient({
+      client_id: CLIENTE_GOOGLE, scope: alcance.split(' ').map(function (x) { return 'https://www.googleapis.com/auth/' + x; }).join(' '), hint: E.yo.correo, hd: 'solart.mx',
+      callback: function (r) { if (r && r.access_token) { g.token = r.access_token; g.vence = Date.now() + (r.expires_in || 3000) * 1000; g.espera.ok(g.token); } else g.espera.mal(new Error('Google no dio el permiso' + (r && r.error ? ' (' + r.error + ')' : ''))); },
+      error_callback: function (e) { g.espera.mal(new Error(e && e.type === 'popup_closed' ? 'Se cerró la ventana de Google sin dar el permiso' : 'No se pudo abrir la ventana de Google. Permite las ventanas emergentes de esta página.')); }
+    });
+    g.espera = { ok: ok, mal: mal };
+    g.cliente.requestAccessToken({ prompt: '' });
+  });
+}
 function cargarGoogle() {
   if (window.google && google.accounts && google.accounts.oauth2) return;
   if (document.getElementById('gsi-crm')) return;
   var s = document.createElement('script'); s.id = 'gsi-crm'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s);
 }
-function permisoGmail() {
-  if (gmail.token && gmail.vence - Date.now() > 60000) return Promise.resolve(gmail.token);
-  if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new Error('Google todavía está cargando. Intenta de nuevo en unos segundos.'));
-  return new Promise(function (ok, mal) {
-    gmail.cliente = gmail.cliente || google.accounts.oauth2.initTokenClient({
-      client_id: CLIENTE_GOOGLE, scope: 'https://www.googleapis.com/auth/gmail.send', hint: E.yo.correo, hd: 'solart.mx',
-      callback: function (r) { if (r && r.access_token) { gmail.token = r.access_token; gmail.vence = Date.now() + (r.expires_in || 3000) * 1000; gmail.espera.ok(gmail.token); } else gmail.espera.mal(new Error('Google no dio el permiso para enviar' + (r && r.error ? ' (' + r.error + ')' : ''))); },
-      error_callback: function (e) { gmail.espera.mal(new Error(e && e.type === 'popup_closed' ? 'Se cerró la ventana de Google sin dar el permiso' : 'No se pudo abrir la ventana de Google. Permite las ventanas emergentes de esta página.')); }
-    });
-    gmail.espera = { ok: ok, mal: mal };
-    gmail.cliente.requestAccessToken({ prompt: '' });
+function permisoGmail() { return permisoGoogle('gmail.send'); }
+function b64(s) { return b64bytes(new TextEncoder().encode(s)); }
+function b64bytes(b) { var x = '', P = 0x8000; for (var i = 0; i < b.length; i += P) x += String.fromCharCode.apply(null, b.subarray(i, i + P)); return btoa(x); }
+function renglones(s) { return s.replace(/(.{76})/g, '$1\r\n'); }
+function fechaLarga(dia, hora) { return new Date(dia + 'T' + hora + ':00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + hora + ' h'; }
+var CORREO_OK = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+
+// Correo con el diseño de SOLART; el texto es el que escribió quien lo envía
+function correoHtml(bor, meetLiga) {
+  var parrafos = h(bor.texto).split(/\n{2,}/).map(function (p) {
+    return '<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f2937">' + p.replace(/\n/g, '<br>').replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" style="color:#b45309">' + u + '</a>'; }) + '</p>';
+  }).join('');
+  var meet = bor.meet ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px;background:#fff8eb;border:1px solid #fcd34d;border-radius:12px;width:100%"><tr><td style="padding:16px 18px;font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="font-size:12px;font-weight:bold;color:#92400e;text-transform:uppercase;letter-spacing:.04em">Videollamada</div>' +
+    '<div style="font-size:16px;font-weight:bold;color:#1a1a2e;margin:4px 0 12px">' + h(fechaLarga(bor.meet.dia, bor.meet.hora)) + '</div>' +
+    '<a href="' + h(meetLiga || '#') + '" style="display:inline-block;background:#f59e0b;color:#1a1a2e;font-weight:bold;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px">Unirse por Google Meet</a>' +
+    '</td></tr></table>' : '';
+  return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">' +
+    '<tr><td style="padding:22px 28px;border-bottom:4px solid #f59e0b"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>' +
+    '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + '</td></tr>' +
+    '<tr><td style="padding:0 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e7eb;width:100%"><tr><td style="padding-top:16px;font-size:14px;line-height:1.5;color:#374151">' +
+    '<b style="color:#1a1a2e">' + h(E.yo.nombre || '') + '</b><br>SOLART · Energía solar para empresas<br>' + (E.yo.tel ? h(E.yo.tel) + ' · ' : '') + '<a href="mailto:' + h(E.yo.correo) + '" style="color:#b45309">' + h(E.yo.correo) + '</a></td></tr></table></td></tr>' +
+    '<tr><td style="background:#1a1a2e;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#f59e0b;text-decoration:none">solart.mx</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+function leerArchivo(f) { return f.arrayBuffer().then(function (buf) { return { nombre: f.name, tipo: f.type || 'application/octet-stream', datos: renglones(b64bytes(new Uint8Array(buf))) }; }); }
+function armarCorreo(bor, html, adjuntos) {
+  var palabra = function (s) { return '=?UTF-8?B?' + b64(s) + '?='; }, L = '\r\n', alt = 'alt' + Date.now(), mix = 'mix' + Date.now();
+  var texto = bor.texto + (bor.meet && bor.meetLiga ? '\n\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + '\n' + bor.meetLiga : '') + '\n\n' + (E.yo.nombre || '') + '\nSOLART';
+  var cuerpo = 'Content-Type: multipart/alternative; boundary="' + alt + '"' + L + L +
+    '--' + alt + L + 'Content-Type: text/plain; charset=UTF-8' + L + 'Content-Transfer-Encoding: base64' + L + L + renglones(b64(texto)) + L +
+    '--' + alt + L + 'Content-Type: text/html; charset=UTF-8' + L + 'Content-Transfer-Encoding: base64' + L + L + renglones(b64(html)) + L + '--' + alt + '--' + L;
+  var cab = 'To: ' + bor.para + L + 'Subject: ' + palabra(bor.asunto) + L + 'MIME-Version: 1.0' + L;
+  if (!adjuntos.length) return cab + cuerpo;
+  return cab + 'Content-Type: multipart/mixed; boundary="' + mix + '"' + L + L + '--' + mix + L + cuerpo +
+    adjuntos.map(function (a) { return '--' + mix + L + 'Content-Type: ' + a.tipo + '; name="' + palabra(a.nombre) + '"' + L + 'Content-Disposition: attachment; filename="' + palabra(a.nombre) + '"' + L + 'Content-Transfer-Encoding: base64' + L + L + a.datos + L; }).join('') + '--' + mix + '--' + L;
+}
+// Paso 1 de 2: revisar. Nada se envía aquí.
+function revisarCorreo() {
+  var bor = { para: $('x-para').value.trim(), asunto: $('x-asunto').value.trim(), texto: $('x-texto').value.trim(), archivos: E.adjuntos || [],
+    meet: $('x-meet').checked ? { dia: $('x-dia').value, hora: $('x-hora').value } : null };
+  if (!CORREO_OK.test(bor.para)) return aviso('El correo del destinatario no es válido', true);
+  if (!bor.asunto || !bor.texto) return aviso('Escribe el asunto y el mensaje', true);
+  if (bor.meet && (!bor.meet.dia || !bor.meet.hora || new Date(bor.meet.dia + 'T' + bor.meet.hora + ':00') < new Date())) return aviso('Revisa el día y la hora de la videollamada', true);
+  var peso = bor.archivos.reduce(function (a, f) { return a + f.size; }, 0);
+  if (peso > 18 * 1024 * 1024) return aviso('Los adjuntos pesan más de 18 MB. Quita alguno o comparte una liga de Drive.', true);
+  E.borrador = bor;
+  abrirModal('<h2>Revisa antes de enviar</h2>' +
+    '<div class="datos" style="grid-template-columns:1fr"><div><small>De</small>' + h(E.yo.correo) + '</div><div><small>Para</small><b>' + h(bor.para) + '</b></div><div><small>Asunto</small>' + h(bor.asunto) + '</div>' +
+    (bor.archivos.length ? '<div><small>Adjuntos</small>' + bor.archivos.map(function (f) { return h(f.name); }).join(', ') + '</div>' : '') +
+    (bor.meet ? '<div><small>Videollamada</small>' + h(fechaLarga(bor.meet.dia, bor.meet.hora)) + ' · se crea en tu calendario y el cliente recibe también la invitación</div>' : '') + '</div>' +
+    '<iframe id="x-previa" sandbox="" style="width:100%;height:340px;border:1px solid #e5e7eb;border-radius:10px"></iframe>' +
+    '<label style="display:block;margin:12px 0;font-size:13px"><input id="x-seguro" type="checkbox"> Ya revisé el destinatario y el mensaje</label>' +
+    '<div class="acc"><button class="btn" id="x-gmail" onclick="enviarGmail()" disabled>Sí, enviar ahora</button><button class="btn sec" onclick="mensaje(\'correo\', E.borrador)">Volver a editar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>');
+  $('x-previa').srcdoc = correoHtml(bor, '');
+  $('x-seguro').onchange = function () { $('x-gmail').disabled = !this.checked; };
+}
+// Paso 2 de 2: enviar, solo con la casilla marcada
+function enviarGmail() {
+  var bor = E.borrador, n = E.det.negocio;
+  if (!bor || !$('x-seguro') || !$('x-seguro').checked) return;
+  var boton = $('x-gmail'); boton.disabled = true; boton.textContent = 'Enviando…';
+  var alcance = bor.meet ? 'gmail.send calendar.events' : 'gmail.send', tok;
+  permisoGoogle(alcance).then(function (t) {
+    tok = t;
+    if (!bor.meet || bor.meetLiga) return null;
+    var p = function (x) { return String(x).padStart(2, '0'); }, ini = new Date(bor.meet.dia + 'T' + bor.meet.hora + ':00'), fin = new Date(ini.getTime() + 3600000);
+    var loc = function (d) { return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00'; }, zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return calendario('events?sendUpdates=all&conferenceDataVersion=1', 'POST', { summary: 'SOLART — ' + (n.empresa || n.titulo), start: { dateTime: loc(ini), timeZone: zona }, end: { dateTime: loc(fin), timeZone: zona },
+      attendees: [{ email: bor.para }], reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 1440 }, { method: 'popup', minutes: 30 }] },
+      conferenceData: { createRequest: { requestId: 'crm-' + n.id + '-' + Date.now(), conferenceSolutionKey: { type: 'hangoutsMeet' } } } }, alcance)
+      .then(function (ev) { bor.meetLiga = ev.hangoutLink || ev.htmlLink || ''; });
+  }).then(function () { return Promise.all(bor.archivos.map(leerArchivo)); }).then(function (adj) {
+    return fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'message/rfc822' }, body: armarCorreo(bor, correoHtml(bor, bor.meetLiga), adj) });
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) permisos[alcance].token = null; throw new Error(j.error && j.error.message || 'Gmail rechazó el envío'); } return j; }); })
+    .then(function () {
+      cerrarModal(); aviso('Correo enviado a ' + bor.para); E.borrador = null;
+      return registrar('correo', 'Enviado desde Gmail a ' + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
+        (bor.meet ? '\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + (bor.meetLiga ? ' · ' + bor.meetLiga : '') : '') + '\n\n' + bor.texto);
+    }).catch(function (e) { boton.disabled = false; boton.textContent = 'Sí, enviar ahora'; aviso(e.message, true); });
+}
+
+// ── Material de venta ─────────────────────────────────────────────────────
+var SECTORES_OP = [['general', 'Empresa (general)'], ['plasticos', 'Plásticos y empaque'], ['alimentos', 'Alimentos y bebidas'], ['automotriz', 'Autopartes y automotriz'], ['hotel', 'Hotelería y turismo'],
+  ['club', 'Clubes y salones'], ['logistica', 'Logística y almacenes'], ['agro', 'Agroindustria'], ['salud', 'Salud'], ['educacion', 'Educación'], ['comercio', 'Comercio'], ['manufactura', 'Manufactura e industria']];
+function base() { return location.href.replace(/[^\/]*([?#].*)?$/, ''); }
+function ligaOnePager(n, sector) {
+  var s = sector || (n && SECTORES_OP.some(function (x) { return x[0] === n.sector; }) ? n.sector : 'general');
+  return base() + 'onepager.html?s=' + s + '&a=' + encodeURIComponent((E.yo.nombre || '').slice(0, 60)) + (E.yo.tel ? '&t=' + encodeURIComponent(E.yo.tel) : '');
+}
+function copiar(texto) { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(texto) : Promise.reject()).then(function () { aviso('Liga copiada'); }, function () { prompt('Copia la liga:', texto); }); }
+function pintarMaterial() {
+  var tarj = function (t, d, liga, boton) { return '<div class="caja"><h2>' + t + '</h2><p style="color:#6b7280;margin-bottom:10px">' + d + '</p><div class="acc"><a class="btn" style="text-decoration:none" target="_blank" href="' + liga + '">' + (boton || 'Abrir') + '</a></div></div>'; };
+  $('main').innerHTML =
+    '<div class="caja"><h2>One pager por industria</h2><p style="color:#6b7280;margin-bottom:10px">Una hoja para el primer contacto, con tu nombre' + (E.yo.tel ? ' y tu WhatsApp' : '') + '. Elige la industria del cliente.</p>' +
+      '<div class="form"><div class="dos"><select id="mat-sector">' + SECTORES_OP.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select>' +
+      '<div class="acc" style="margin:0"><button class="btn" onclick="window.open(ligaOnePager(null, $(\'mat-sector\').value), \'_blank\')">Abrir</button><button class="btn sec" onclick="copiar(ligaOnePager(null, $(\'mat-sector\').value))">Copiar liga</button></div></div></div>' +
+      (E.yo.tel ? '' : '<p style="font-size:12px;color:#b45309;margin-top:8px">Tu usuario no tiene teléfono registrado: el one pager mostrará el WhatsApp oficial de SOLART. Pide al administrador que lo agregue.</p>') + '</div>' +
+    tarj('Cotizador', 'Calcula el sistema, el ahorro y el retorno con el motor de ingeniería, y genera la presentación para el cliente. Para guardarla en un negocio, ábrelo desde la ficha de ese negocio.', 'front-propuesta.html', 'Abrir cotizador') +
+    tarj('Guía de venta', 'Qué decir y qué pedir en cada etapa.', 'front-playbook.html') +
+    tarj('Asistente para prospectos', 'El asistente que perfila al cliente y te manda su información por WhatsApp.', 'bot.html') +
+    tarj('Base de datos comercial', 'Clientes y propuestas históricas de Bitrix, Pipedrive y Monday, para buscar referencias.', 'front-consolidado.html');
+}
+
+// ── Propuestas: lo que ventas le pide a ingeniería ────────────────────────
+function pedirPropuesta() {
+  var n = E.det.negocio;
+  abrirModal('<h2>Pedir propuesta a ingeniería</h2><div class="form">' +
+    '<div class="dos"><label>Consumo mensual (kWh)<input id="s-kwh" type="number"></label><label>Tarifa de CFE<input id="s-tarifa" placeholder="GDMTH, GDMTO, PDBT…" value="' + h(n.tarifa || '') + '"></label></div>' +
+    '<label>Liga del recibo de CFE (Drive, si ya lo tienes)<input id="s-recibo" type="url"></label>' +
+    '<label>Qué necesitas y para cuándo<textarea id="s-notas" placeholder="Techo disponible, si quiere baterías, fecha de la junta…"></textarea></label>' +
+    '<div class="acc"><button class="btn" onclick="enviarSolicitud()">Enviar a ingeniería</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function enviarSolicitud() {
+  var p = [];
+  if ($('s-kwh').value) p.push('Consumo mensual: ' + Number($('s-kwh').value).toLocaleString('es-MX') + ' kWh');
+  if ($('s-tarifa').value.trim()) p.push('Tarifa: ' + $('s-tarifa').value.trim());
+  if ($('s-recibo').value.trim()) p.push('Recibo: ' + $('s-recibo').value.trim());
+  if ($('s-notas').value.trim()) p.push($('s-notas').value.trim());
+  intento(llamar('negocios/' + E.abierto + '/solicitudes', 'POST', { detalle: p.join('\n') }), function () { cerrarModal(); aviso('Solicitud enviada a ingeniería'); refrescar(); });
+}
+function pintarPropuestas() {
+  intento(llamar('solicitudes?estado=' + (E.solTodas ? 'todas' : 'abiertas')), function (j) {
+    var at = j.puede_atender; E.sol = j.solicitudes;
+    var nombre = { pendiente: 'Pendiente', en_proceso: 'En proceso', entregada: 'Entregada' };
+    $('main').innerHTML = '<div class="caja"><h2>Propuestas pedidas a ingeniería</h2><p style="color:#6b7280;margin-bottom:10px">' +
+      (at ? 'Toma una solicitud, haz la cotización y entrégala. Al entregar, el vendedor lo ve en el historial del negocio.' : 'Para pedir una, abre el negocio y toca "Pedir a ingeniería".') +
+      '</p><div class="acc"><button class="btn sec" onclick="E.solTodas=!E.solTodas;pintarPropuestas()">' + (E.solTodas ? 'Ver solo las abiertas' : 'Ver también las entregadas') + '</button></div>' +
+      (j.solicitudes.map(function (s, i) {
+        return '<div class="act ' + (s.estado === 'pendiente' ? 'etapa' : s.estado === 'en_proceso' ? 'correo' : 'whatsapp') + '"><div class="q"><span class="chip">' + nombre[s.estado] + '</span> · pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d' +
+          (s.atiende ? ' · atiende ' + h(s.atiende_nombre || s.atiende) : '') + '</div><div class="t"><b>' + h(s.titulo) + '</b>' + (s.empresa && s.empresa !== s.titulo ? ' · ' + h(s.empresa) : '') + '\n' + ligas(s.detalle) +
+          (s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div><div class="acc">' +
+          '<button class="btn sec" onclick="abrir(' + s.negocio_id + ')">Ver negocio</button>' +
+          (at && s.estado !== 'entregada' ? '<a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + s.negocio_id + '">Hacer cotización</a>' +
+            (s.estado === 'pendiente' ? '<button class="btn sec" onclick="atender(' + i + ', \'en_proceso\')">La tomo</button>' : '') + '<button class="btn sec" onclick="entregar(' + i + ')">Entregar</button>' : '') + '</div></div>';
+      }).join('') || '<div class="vacio">No hay solicitudes ' + (E.solTodas ? '' : 'abiertas') + '</div>') + '</div>';
   });
 }
-function b64(s) { var b = new TextEncoder().encode(s), x = ''; for (var i = 0; i < b.length; i++) x += String.fromCharCode(b[i]); return btoa(x); }
-function armarCorreo(para, asunto, texto) {
-  var cuerpo = b64(texto).replace(/(.{76})/g, '$1\r\n');
-  return ['To: ' + para, 'Subject: =?UTF-8?B?' + b64(asunto) + '?=', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', cuerpo].join('\r\n');
+function atender(i, estado, respuesta) {
+  intento(llamar('solicitudes/' + E.sol[i].id, 'POST', { estado: estado, respuesta: respuesta }), function () { cerrarModal(); aviso(estado === 'entregada' ? 'Propuesta entregada' : 'Solicitud tomada'); pintarPropuestas(); });
 }
-function enviarGmail() {
-  var n = E.det.negocio, para = String(n.contacto_correo || '').trim(), asunto = $('x-asunto').value.trim(), t = $('x-texto').value.trim();
-  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(para)) return aviso('El correo del contacto no es válido: ' + para, true);
-  if (!asunto || !t) return aviso('Escribe el asunto y el mensaje', true);
-  var boton = $('x-gmail'); boton.disabled = true; boton.textContent = 'Enviando…';
-  permisoGmail().then(function (tok) {
-    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ raw: b64(armarCorreo(para, asunto, t)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) });
-  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) gmail.token = null; throw new Error(j.error && j.error.message || 'Gmail rechazó el envío'); } return j; }); })
-    .then(function () { cerrarModal(); aviso('Correo enviado a ' + para); return registrar('correo', 'Enviado desde Gmail a ' + para + '\nAsunto: ' + asunto + '\n' + t); })
-    .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar desde mi Gmail'; aviso(e.message, true); });
+function entregar(i) {
+  abrirModal('<h2>Entregar propuesta</h2><div class="form"><label>Resultado o liga de la propuesta<textarea id="e-resp" placeholder="Pega la liga de la presentación o describe el resultado: kWp, precio, retorno…"></textarea></label>' +
+    '<p style="font-size:12px;color:#6b7280">Si guardaste la cotización desde el cotizador, el negocio ya trae los números y la liga; aquí basta con avisar.</p>' +
+    '<div class="acc"><button class="btn" onclick="atender(' + i + ', \'entregada\', $(\'e-resp\').value)">Entregar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+
+// ── Agenda: Google Calendar de quien usa el CRM ───────────────────────────
+function calendario(ruta, metodo, datos, alcance) {
+  return permisoGoogle(alcance || 'calendar.events').then(function (tok) {
+    return fetch('https://www.googleapis.com/calendar/v3/calendars/primary/' + ruta, { method: metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + tok }, datos ? { 'Content-Type': 'application/json' } : {}), body: datos ? JSON.stringify(datos) : undefined });
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) permisos[alcance || 'calendar.events'].token = null; throw new Error(j.error && j.error.message || 'Google Calendar rechazó la operación'); } return j; }); });
+}
+function pintarAgenda(conectar) {
+  cargarGoogle();
+  var g = permisos['calendar.events'];
+  if (!conectar && !(g && g.token)) {
+    $('main').innerHTML = '<div class="caja"><h2>Tu agenda</h2><p style="color:#6b7280;margin-bottom:10px">Conecta tu Google Calendar de SOLART para ver tus próximas reuniones aquí y agendar con clientes desde cada negocio. Google te pedirá permiso la primera vez.</p><div class="acc"><button class="btn" onclick="pintarAgenda(true)">Conectar mi calendario</button></div></div>';
+    return;
+  }
+  var ini = new Date(), fin = new Date(Date.now() + 14 * 864e5);
+  calendario('events?singleEvents=true&orderBy=startTime&maxResults=50&timeMin=' + encodeURIComponent(ini.toISOString()) + '&timeMax=' + encodeURIComponent(fin.toISOString())).then(function (j) {
+    var dia = '';
+    $('main').innerHTML = '<div class="caja"><h2>Tus próximos 14 días</h2>' + ((j.items || []).map(function (e) {
+      var d = new Date(e.start.dateTime || e.start.date + 'T12:00:00'), et = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+      var cab = et !== dia ? '<div class="sec-t">' + h(et) + '</div>' : ''; dia = et;
+      return cab + '<div class="act tarea"><div class="q">' + (e.start.dateTime ? d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'Todo el día') +
+        ((e.attendees || []).length ? ' · ' + e.attendees.length + ' invitados' : '') + '</div><div class="t"><b>' + h(e.summary || '(sin título)') + '</b></div>' +
+        '<div class="acc">' + (e.hangoutLink ? '<a class="btn" style="text-decoration:none;padding:4px 10px" target="_blank" rel="noopener" href="' + h(e.hangoutLink) + '">Entrar a Meet</a>' : '') +
+        (e.htmlLink ? '<a class="btn sec" style="text-decoration:none;padding:4px 10px" target="_blank" rel="noopener" href="' + h(e.htmlLink) + '">Ver en Calendar</a>' : '') + '</div></div>';
+    }).join('') || '<div class="vacio">No tienes reuniones en los próximos 14 días</div>') + '</div>';
+  }).catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>Tu agenda</h2><p>' + h(e.message) + '</p><div class="acc"><button class="btn" onclick="pintarAgenda(true)">Intentar de nuevo</button></div></div>'; });
+}
+function agendar() {
+  cargarGoogle();
+  var n = E.det.negocio, m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
+  abrirModal('<h2>Agendar reunión</h2><div class="form">' +
+    '<label>Título<input id="g-titulo" value="SOLART — ' + h(n.empresa || n.titulo) + '"></label>' +
+    '<div class="dos"><label>Día<input id="g-dia" type="date" value="' + f + '"></label><label>Hora<input id="g-hora" type="time" value="10:00"></label></div>' +
+    '<div class="dos"><label>Duración<select id="g-dur"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>1 hora</option><option value="90">1 hora y media</option></select></label>' +
+    '<label>Tipo<select id="g-tipo"><option value="meet">Videollamada por Meet</option><option value="sitio">Presencial o visita</option></select></label></div>' +
+    '<label>Invitar a (correos separados por coma)<input id="g-inv" value="' + h(n.contacto_correo || '') + '"></label>' +
+    '<label>Notas para la invitación<textarea id="g-notas"></textarea></label>' +
+    '<p style="font-size:12px;color:#6b7280">Se crea en tu Google Calendar. Los invitados reciben la invitación por correo, con recordatorio un día antes y 30 minutos antes.</p>' +
+    '<div class="acc"><button class="btn" id="g-crear" onclick="crearReunion()">Agendar y enviar invitación</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function crearReunion() {
+  var n = E.det.negocio, dia = $('g-dia').value, hora = $('g-hora').value, dur = parseInt($('g-dur').value, 10), titulo = $('g-titulo').value.trim();
+  if (!dia || !hora || !titulo) return aviso('Pon título, día y hora', true);
+  var inv = $('g-inv').value.split(/[,;\s]+/).filter(Boolean), malos = inv.filter(function (c) { return !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(c); });
+  if (malos.length) return aviso('Correo no válido: ' + malos[0], true);
+  var ini = new Date(dia + 'T' + hora + ':00'), fin = new Date(ini.getTime() + dur * 60000);
+  if (ini < new Date()) return aviso('Esa fecha y hora ya pasaron', true);
+  var loc = function (d) { var p = function (x) { return String(x).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00'; };
+  var zona = Intl.DateTimeFormat().resolvedOptions().timeZone, meet = $('g-tipo').value === 'meet';
+  var ev = { summary: titulo, description: $('g-notas').value.trim(), start: { dateTime: loc(ini), timeZone: zona }, end: { dateTime: loc(fin), timeZone: zona },
+    attendees: inv.map(function (c) { return { email: c }; }), reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 1440 }, { method: 'popup', minutes: 30 }] } };
+  if (meet) ev.conferenceData = { createRequest: { requestId: 'crm-' + n.id + '-' + Date.now(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
+  var boton = $('g-crear'); boton.disabled = true; boton.textContent = 'Agendando…';
+  calendario('events?sendUpdates=all' + (meet ? '&conferenceDataVersion=1' : ''), 'POST', ev).then(function (j) {
+    cerrarModal(); aviso('Reunión agendada');
+    var cuando = ini.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + hora;
+    return llamar('negocios/' + n.id + '/actividades', 'POST', { tipo: 'tarea', vence: dia, texto: 'Reunión: ' + titulo + '\n' + cuando + (inv.length ? '\nInvitados: ' + inv.join(', ') : '') + (j.hangoutLink ? '\nMeet: ' + j.hangoutLink : '') });
+  }).then(function () { refrescar(); }).catch(function (e) { boton.disabled = false; boton.textContent = 'Agendar y enviar invitación'; aviso(e.message, true); });
 }
 
 // ── Alta y edición ────────────────────────────────────────────────────────

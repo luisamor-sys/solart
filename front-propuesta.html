@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script src="acceso.js?v=3"></script>
+<script src="acceso.js?v=4"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Generar propuesta — SOLART</title>
@@ -243,6 +243,8 @@
 
   // ── Precarga desde la negociación de Bitrix ──────────────────────────────
   function precargarDeal() {
+    var crm = new URLSearchParams(location.search).get('crm');
+    if (crm) return precargarCrm(crm);
     var id = new URLSearchParams(location.search).get('dealId');
     if (!id) return;
     bx('crm.deal.get', { id: id }).then(function (r) {
@@ -329,7 +331,7 @@
         (r.avisos || []).map(function (a) { return '<div class="aviso">⚠️ ' + a + '</div>'; }).join('') +
         '<div class="acciones">' +
           '<button class="btn btn-oro" onclick="verPropuesta()">📄 Ver propuesta para el cliente</button>' +
-          (DEAL ? '<button class="btn btn-verde" id="btn-guardar" onclick="guardarEnBitrix()">💾 Guardar en la negociación</button>' : '') +
+          (DEAL ? '<button class="btn btn-verde" id="btn-guardar" onclick="guardarEnBitrix()">' + (DEAL.crm ? '💾 Guardar en el negocio' : '💾 Guardar en la negociación') + '</button>' : '') +
           '<button class="btn btn-sec" onclick="verRecibo()">🧾 Recibo simulado</button>' +
         '</div>' +
         '<div id="msg-guardar" style="font-size:12.5px;font-weight:700;margin-top:8px"></div>' +
@@ -398,9 +400,54 @@
         '</table></div></div>' : '');
   }
 
+  // ── CRM SOLART: abrir desde un negocio y guardar ahí el resultado ────────
+  var API_CRM = 'https://crm-solart.luis-amor.workers.dev';
+  function crm(ruta, metodo, datos) {
+    return AccesoSolart.credencial().then(function (t) {
+      return fetch(API_CRM + '/api/' + ruta, { method: metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + t }, datos ? { 'Content-Type': 'application/json' } : {}), body: datos ? JSON.stringify(datos) : undefined });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; }); });
+  }
+  function precargarCrm(id) {
+    crm('negocios/' + id).then(function (j) {
+      var n = j.negocio;
+      DEAL = { crm: n.id, titulo: n.titulo };
+      document.getElementById('lb-cliente').innerHTML = '<span class="bx">✓ del CRM</span>';
+      document.getElementById('f-cliente').value = n.empresa || n.titulo || '';
+      if (n.energia_pct > 0 && n.energia_pct <= 150) document.getElementById('f-cobertura').value = Math.round(n.energia_pct);
+      document.getElementById('sub').innerHTML += ' · <b>Negocio: ' + String(n.titulo).replace(/[<>&]/g, '') + '</b>';
+    }).catch(function (e) { document.getElementById('sub').innerHTML += ' · <b style="color:#dc2626">No se pudo abrir el negocio del CRM: ' + String(e.message).replace(/[<>&]/g, '') + '</b>'; });
+  }
+  function guardarEnCrm() {
+    var btn = document.getElementById('btn-guardar'), msg = document.getElementById('msg-guardar');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    var p = RES.precio, s = RES.sistema, ahorroMes = Math.round(RES.ahorroAnualMxn / 12), retorno = +(RES.roi.roiAnios || p.roiSimple).toFixed(2);
+    var txt = 'Cotización hecha en el cotizador\n' +
+      'Sistema: ' + s.kwpDc + ' kWp · ' + s.nModulos + ' módulos de 645 W · ' + s.nInversores + '× ' + s.modeloInversor + ' (' + s.kwAc + ' kW AC)\n' +
+      'Genera: ' + Math.round(s.generacionAnualKwh).toLocaleString('es-MX') + ' kWh al año · cubre ' + Math.round(s.cobertura * 100) + '% de su consumo\n' +
+      'Recibo hoy: ' + fMXN(RES.facturaSinProm) + '/mes → con SOLART: ' + fMXN(RES.facturaConProm) + '/mes\n' +
+      'Ahorro: ' + fMXN(ahorroMes) + ' al mes (' + fMXN(RES.ahorroAnualMxn) + ' al año)\n' +
+      'Inversión: ' + fMXN(p.precioMxnIva) + ' con IVA\n' +
+      'Retorno: ' + retorno + ' años · con beneficio fiscal ' + RES.beneficioFiscal.retornoAnios.toFixed(2) + ' años\n' +
+      'Financiamiento: ' + fMXN(p.mensualidad4a) + '/mes a 4 años con ' + Math.round(p.enganche4a * 100) + '% de enganche' +
+      (RES.avisos.length ? '\nAvisos: ' + RES.avisos.join(' · ') : '');
+    crm('negocios/' + DEAL.crm, 'PATCH', { kwp: s.kwpDc, precio: Math.round(p.precioMxnIva), moneda: 'MXN', retorno: retorno, energia_pct: Math.round(s.cobertura * 100) }).then(function () {
+      return new Promise(function (ok) { var listo = false, fin = function (l) { if (!listo) { listo = true; ok(l || ''); } }; setTimeout(fin, 6000); try { conLiga(fin); } catch (e) { fin(''); } });
+    }).then(function (liga) {
+      return crm('negocios/' + DEAL.crm + '/actividades', 'POST', { tipo: 'nota', texto: txt + (liga ? '\nPresentación para el cliente: ' + liga : '') });
+    }).then(function () {
+      btn.textContent = '✅ Guardado';
+      msg.style.color = '#15803d';
+      msg.textContent = '✅ Listo: el negocio ya trae el tamaño, el precio, el retorno y el % de energía. El detalle y la liga de la presentación quedaron en su historial.';
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = '💾 Guardar en el negocio';
+      msg.style.color = '#dc2626'; msg.textContent = '❌ No se pudo guardar: ' + e.message;
+    });
+  }
+
   // ── Guardar en Bitrix ────────────────────────────────────────────────────
   function guardarEnBitrix() {
     if (!RES || !RES.ok || !DEAL) return;
+    if (DEAL.crm) return guardarEnCrm();
     var btn = document.getElementById('btn-guardar'), msg = document.getElementById('msg-guardar');
     btn.disabled = true; btn.textContent = 'Guardando…';
     var p = RES.precio, s = RES.sistema;
@@ -440,7 +487,7 @@
 
   function verRecibo() {
     if (!RES || !RES.ok) return;
-    var q = 'front-recibo.html?' + (DEAL ? 'dealId=' + DEAL.ID + '&' : '') +
+    var q = 'front-recibo.html?' + (DEAL && DEAL.ID ? 'dealId=' + DEAL.ID + '&' : '') +
       'total=' + Math.round(RES.facturaSinProm) + '&consolart=' + Math.round(RES.facturaConProm) +
       '&inversion=' + Math.round(RES.precio.precioMxnIva) + '&kwp=' + RES.sistema.kwpDc +
       '&kwh=' + Math.round(RES.sistema.generacionAnualKwh / 12) +
