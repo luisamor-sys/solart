@@ -123,7 +123,7 @@ function iniciar() {
     E.yo = j.yo;
     $('yo').innerHTML = h(E.yo.nombre || E.yo.correo) + '<br>' + h({ admin: 'Administrador', direccion: 'Dirección', ventas: 'Ventas', ingenieria: 'Ingeniería' }[E.yo.rol] || E.yo.rol);
     return llamar('etapas');
-  }).then(function (j) { E.etapas = j.etapas; pintarNav(); cargar(); })
+  }).then(function (j) { E.etapas = j.etapas; pintarNav(); cargar(); return llamar('responsables'); }).then(function (j) { E.resp = j.responsables; })
     .catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>No se pudo abrir el CRM</h2><p>' + h(e.message) + '</p></div>'; });
 }
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
@@ -139,7 +139,7 @@ function cargar() {
   var b = $('barra'); b.innerHTML = '';
   if (E.vista === 'tablero' || E.vista === 'lista') {
     b.innerHTML = '<input id="f-texto" placeholder="Buscar empresa, proyecto o contacto…" value="' + h(E.texto) + '">' +
-      (E.vista === 'lista' ? '<select id="f-fase"><option value="abiertos">Abiertos</option><option value="todos">Todos</option><option value="fin">Cerrados y perdidos</option></select>' : '') +
+      (E.vista === 'lista' ? '<select id="f-fase"><option value="abiertos">Abiertos</option><option value="todos">Todos</option><option value="fin">Cerrados y perdidos</option><option value="archivados">Archivados</option></select>' : '') +
       (E.yo.rol !== 'ingenieria' ? '<button class="btn" onclick="nuevo()">+ Nuevo negocio</button>' : '');
     $('f-texto').oninput = function () { E.texto = this.value; clearTimeout(cargar.t); cargar.t = setTimeout(traer, 350); };
     if ($('f-fase')) { $('f-fase').value = E.fase || 'abiertos'; $('f-fase').onchange = function () { E.fase = this.value; traer(); }; }
@@ -149,7 +149,7 @@ function cargar() {
   else if (E.vista === 'bitacora') pintarBitacora();
 }
 function traer() {
-  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '') + (E.vista === 'lista' ? '&fase=' + (E.fase || 'abiertos') : '&fase=abiertos');
+  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
   intento(llamar('negocios' + q), function (j) { E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero(); });
 }
 function ritmo(n) { return n.dias_en_etapa >= 30 ? 'lento' : n.dias_en_etapa >= 10 ? 'medio' : 'bien'; }
@@ -205,13 +205,17 @@ function pintarFicha() {
       (ed ? '<button class="btn sec" onclick="editar()">Editar datos</button>' : '') + '</div>' : '') +
     (ed ? '<div class="sec-t">Mover de etapa</div><div class="form"><div class="dos"><select id="m-etapa">' + E.etapas.map(function (e) { return '<option value="' + e.clave + '"' + (e.clave === n.etapa ? ' selected' : '') + '>' + h(e.nombre) + '</option>'; }).join('') +
       '</select><button class="btn" onclick="mover()">Mover</button></div><input id="m-motivo" placeholder="Motivo (obligatorio si se pierde)" style="display:none"></div>' : '') +
+    (E.det.puede_reasignar ? '<div class="sec-t">Dueño del negocio</div><div class="form"><div class="dos"><select id="r-dueno"><option value="">Elegir persona…</option>' + (E.resp || []).map(function (x) { return '<option value="' + h(x.correo) + '"' + (x.correo === n.dueno ? ' selected' : '') + '>' + h(x.nombre || x.correo) + '</option>'; }).join('') +
+      '</select><button class="btn sec" onclick="reasignar()">Asignar</button></div></div>' : '') +
     (notas ? '<div class="sec-t">Registrar</div><div class="form"><div class="dos"><select id="a-tipo"><option value="nota">Nota</option><option value="llamada">Llamada</option><option value="whatsapp">WhatsApp</option><option value="correo">Correo</option><option value="tarea">Tarea pendiente</option></select>' +
       '<input id="a-vence" type="date" style="display:none"></div><textarea id="a-texto" placeholder="¿Qué pasó o qué hay que hacer?"></textarea><button class="btn" onclick="guardarActividad()">Guardar</button></div>' : '') +
-    '<div class="sec-t">Historial</div>' + (E.det.actividades.map(function (a) {
+    '<div class="sec-t">Historial</div>' + (n.archivado ? '<div class="act etapa"><div class="t"><b>Este negocio está archivado.</b> No aparece en el tablero ni en las listas.</div></div>' : '') + (E.det.actividades.map(function (a) {
       return '<div class="act ' + h(a.tipo) + '"><div class="q">' + h({ nota: 'Nota', llamada: 'Llamada', whatsapp: 'WhatsApp', correo: 'Correo', tarea: a.hecha ? 'Tarea hecha' : 'Tarea pendiente', etapa: 'Cambio de etapa', sistema: 'Sistema' }[a.tipo] || a.tipo) +
         ' · ' + h(a.autor_nombre || a.autor) + ' · ' + fecha(a.creado) + (a.via === 'claude' ? ' · vía Claude' : '') + (a.vence ? ' · vence ' + fecha(a.vence) : '') + '</div><div class="t">' + h(a.texto) + '</div>' +
         (a.tipo === 'tarea' && !a.hecha ? '<button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="tareaHecha(' + a.id + ')">Marcar hecha</button>' : '') + '</div>';
     }).join('') || '<div class="vacio">Sin movimientos todavía</div>');
+  if (ed) $('p-cuerpo').insertAdjacentHTML('beforeend', '<div class="sec-t">Quitar del tablero</div><div class="acc"><button class="btn sec" onclick="archivar(' + (n.archivado ? 'false' : 'true') + ')">' + (n.archivado ? 'Restaurar al tablero' : 'Archivar') + '</button>' +
+    (E.det.puede_borrar ? '<button class="btn rojo" onclick="borrar()">Borrar definitivamente</button>' : '') + '</div><p style="font-size:12px;color:#6b7280">Archivar lo guarda con todo su historial y se puede restaurar. Borrar no se puede deshacer.</p>');
   if ($('m-etapa')) $('m-etapa').onchange = function () { $('m-motivo').style.display = this.value === 'perdido' ? 'block' : 'none'; };
   if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; };
 }
@@ -224,6 +228,18 @@ function guardarActividad() {
 }
 function registrar(tipo, texto) {
   return intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: tipo, texto: texto || 'Llamada al contacto' }), function () { refrescar(); });
+}
+function reasignar() {
+  var c = $('r-dueno').value; if (!c) return aviso('Elige a la persona', true);
+  intento(llamar('negocios/' + E.abierto, 'PATCH', { dueno: c }), function () { aviso('Negocio asignado'); refrescar(); });
+}
+function archivar(si) {
+  intento(llamar('negocios/' + E.abierto + '/archivar', 'POST', { archivar: si }), function () { aviso(si ? 'Negocio archivado' : 'Negocio restaurado'); refrescar(); });
+}
+function borrar() {
+  var n = E.det.negocio;
+  if (!confirm('¿Borrar definitivamente "' + n.titulo + '" con todo su historial? No se puede deshacer.')) return;
+  intento(llamar('negocios/' + E.abierto, 'DELETE'), function () { aviso('Negocio borrado'); cerrarPanel(); traer(); });
 }
 function tareaHecha(id) { intento(llamar('tareas/' + id, 'POST', { hecha: true }), function () { aviso('Tarea hecha'); E.vista === 'tareas' ? pintarTareas() : refrescar(); }); }
 
