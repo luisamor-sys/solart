@@ -142,6 +142,8 @@
 
   window.AccesoSolart = {
     correo: function () { return cred ? cred.correo : null; },
+    credencial: credencial,                       // promesa con la credencial vigente (pide entrar si hace falta)
+    vencida: function () { cred = null; try { sessionStorage.removeItem(K); } catch (e) {} },
     salir: function () { cred = null; try { sessionStorage.removeItem(K); } catch (e) {} if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); location.reload(); }
   };
 

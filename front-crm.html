@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="acceso.js?v=4"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>CRM SOLART</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6f9; color: #1f2937; min-height: 100vh; font-size: 14px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header { background: #1a1a2e; color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 17px; font-weight: 700; }
+header h1 span { color: #f59e0b; }
+header .yo { margin-left: auto; font-size: 12px; color: #cbd5e1; text-align: right; }
+header a { color: #cbd5e1; font-size: 12px; text-decoration: none; }
+nav { display: flex; gap: 6px; padding: 10px 16px 0; flex-wrap: wrap; }
+nav button { border: 0; background: #e5e7eb; color: #374151; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; }
+nav button.on { background: #1a1a2e; color: #fff; }
+.barra { display: flex; gap: 8px; padding: 10px 16px; flex-wrap: wrap; align-items: center; }
+.barra input, .barra select { border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 10px; background: #fff; min-width: 0; }
+.barra input { flex: 1 1 180px; }
+.btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: #f59e0b; color: #1a1a2e; }
+.btn.sec { background: #e5e7eb; color: #374151; }
+.btn.wa { background: #22c55e; color: #fff; }
+.btn.rojo { background: #fee2e2; color: #b91c1c; }
+.btn:disabled { opacity: .5; cursor: default; }
+main { padding: 0 16px 80px; }
+.tablero { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 12px; align-items: flex-start; }
+.col { flex: 0 0 250px; background: #e9edf3; border-radius: 14px; padding: 8px; max-height: calc(100vh - 190px); display: flex; flex-direction: column; }
+.col h3 { font-size: 12.5px; padding: 4px 6px 8px; display: flex; justify-content: space-between; gap: 6px; color: #374151; }
+.col h3 small { font-weight: 600; color: #6b7280; white-space: nowrap; }
+.col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.tarj:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.tarj b { display: block; font-size: 13px; line-height: 1.25; }
+.tarj .m { font-size: 11.5px; color: #6b7280; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+.tarj.lento { border-left-color: #ef4444; }
+.tarj.medio { border-left-color: #f59e0b; }
+.tarj.bien { border-left-color: #22c55e; }
+.vacio { color: #9ca3af; font-size: 12px; text-align: center; padding: 14px 4px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef0f3; font-size: 13px; vertical-align: top; }
+th { background: #1a1a2e; color: #fff; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; }
+tr.fila { cursor: pointer; }
+tr.fila:hover td { background: #fff8eb; }
+.caja { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.caja h2 { font-size: 15px; margin-bottom: 10px; }
+.chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e5e7eb; color: #374151; }
+#panel { position: fixed; inset: 0 0 0 auto; width: min(560px, 100%); background: #fff; box-shadow: -8px 0 30px rgba(0,0,0,.2); z-index: 20; display: none; flex-direction: column; }
+#panel.on { display: flex; }
+#panel .cab { background: #1a1a2e; color: #fff; padding: 14px 16px; display: flex; gap: 10px; align-items: flex-start; }
+#panel .cab h2 { font-size: 16px; flex: 1; line-height: 1.25; }
+#panel .cab button { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+#panel .cuerpo { overflow-y: auto; padding: 14px 16px 40px; flex: 1; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-bottom: 12px; }
+.datos div { font-size: 13px; }
+.datos small { display: block; color: #6b7280; font-size: 11px; }
+.acc { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.sec-t { font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin: 16px 0 6px; }
+.form { display: grid; gap: 8px; }
+.form label { font-size: 12px; color: #6b7280; display: grid; gap: 3px; }
+.form input, .form select, .form textarea { border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 10px; width: 100%; background: #fff; }
+.form textarea { min-height: 70px; resize: vertical; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.act { border-left: 3px solid #e5e7eb; padding: 6px 0 6px 10px; margin-bottom: 8px; }
+.act.whatsapp { border-color: #22c55e; } .act.correo { border-color: #3b82f6; } .act.etapa { border-color: #f59e0b; }
+.act.tarea { border-color: #8b5cf6; } .act.llamada { border-color: #06b6d4; }
+.act .q { font-size: 11px; color: #6b7280; }
+.act .t { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+#aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1a1a2e; color: #fff; padding: 10px 16px; border-radius: 10px; display: none; z-index: 40; max-width: 90%; font-size: 13px; }
+#aviso.mal { background: #b91c1c; }
+#modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; }
+#modal.on { display: flex; }
+#modal .m { background: #fff; border-radius: 16px; padding: 18px; width: min(520px, 100%); max-height: 92vh; overflow-y: auto; }
+#modal h2 { font-size: 16px; margin-bottom: 12px; }
+@media (max-width: 640px) { .col { flex-basis: 78vw; } .datos, .dos { grid-template-columns: 1fr; } .oc { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>CRM <span>SOLART</span></h1>
+  <a href="front-home.html">← Inicio</a>
+  <div class="yo" id="yo"></div>
+</header>
+<nav id="nav"></nav>
+<div class="barra" id="barra"></div>
+<main id="main"><p class="vacio">Cargando…</p></main>
+
+<aside id="panel"><div class="cab"><h2 id="p-tit"></h2><button onclick="cerrarPanel()" aria-label="Cerrar">×</button></div><div class="cuerpo" id="p-cuerpo"></div></aside>
+<div id="modal"><div class="m" id="modal-m"></div></div>
+<div id="aviso"></div>
+
+<script>
+/* CRM SOLART — pantalla. Los datos viven en el servidor del CRM y solo llegan con
+   la credencial de Google de una cuenta @solart.mx que tenga rol asignado. */
+var API = '';   // dirección del servidor del CRM (se llena al publicarlo)
+
+var E = { yo: null, etapas: [], negocios: [], vista: 'tablero', texto: '', dueno: '', abierto: null, det: null };
+var $ = function (id) { return document.getElementById(id); };
+function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function aviso(t, mal) { var a = $('aviso'); a.textContent = t; a.className = mal ? 'mal' : ''; a.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.style.display = 'none'; }, mal ? 6000 : 2600); }
+function dinero(n, m) { if (n == null || n === '') return '—'; return '$' + Math.round(n).toLocaleString('es-MX') + (m && m !== 'MXN' ? ' ' + m : ''); }
+function num(n, s) { return n == null || n === '' ? '—' : (Math.round(n * 10) / 10).toLocaleString('es-MX') + (s || ''); }
+function fecha(s) { if (!s) return ''; var d = new Date(String(s).length > 10 ? String(s).replace(' ', 'T') + 'Z' : s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }); }
+
+function llamar(ruta, metodo, datos, reintento) {
+  if (!API) return Promise.reject(new Error('El servidor del CRM todavía no está publicado.'));
+  return AccesoSolart.credencial().then(function (t) {
+    return fetch(API + '/api/' + ruta, { method: metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + t }, datos ? { 'Content-Type': 'application/json' } : {}), body: datos ? JSON.stringify(datos) : undefined });
+  }).then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+    if (x.r.status === 401 && !reintento) { AccesoSolart.vencida(); return llamar(ruta, metodo, datos, true); }
+    if (!x.r.ok) throw new Error(x.j.error || 'Error ' + x.r.status);
+    return x.j;
+  });
+}
+function intento(p, ok) { return p.then(ok).catch(function (e) { aviso(e.message, true); }); }
+
+// ── Arranque ──────────────────────────────────────────────────────────────
+function iniciar() {
+  llamar('yo').then(function (j) {
+    E.yo = j.yo;
+    $('yo').innerHTML = h(E.yo.nombre || E.yo.correo) + '<br>' + h({ admin: 'Administrador', direccion: 'Dirección', ventas: 'Ventas', ingenieria: 'Ingeniería' }[E.yo.rol] || E.yo.rol);
+    return llamar('etapas');
+  }).then(function (j) { E.etapas = j.etapas; pintarNav(); cargar(); })
+    .catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>No se pudo abrir el CRM</h2><p>' + h(e.message) + '</p></div>'; });
+}
+var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
+function pintarNav() {
+  var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas']];
+  if (todo()) v.push(['usuarios', 'Usuarios']);
+  if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
+  $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+}
+function ver(v) { E.vista = v; pintarNav(); cargar(); }
+
+function cargar() {
+  var b = $('barra'); b.innerHTML = '';
+  if (E.vista === 'tablero' || E.vista === 'lista') {
+    b.innerHTML = '<input id="f-texto" placeholder="Buscar empresa, proyecto o contacto…" value="' + h(E.texto) + '">' +
+      (E.vista === 'lista' ? '<select id="f-fase"><option value="abiertos">Abiertos</option><option value="todos">Todos</option><option value="fin">Cerrados y perdidos</option></select>' : '') +
+      (E.yo.rol !== 'ingenieria' ? '<button class="btn" onclick="nuevo()">+ Nuevo negocio</button>' : '');
+    $('f-texto').oninput = function () { E.texto = this.value; clearTimeout(cargar.t); cargar.t = setTimeout(traer, 350); };
+    if ($('f-fase')) { $('f-fase').value = E.fase || 'abiertos'; $('f-fase').onchange = function () { E.fase = this.value; traer(); }; }
+    traer();
+  } else if (E.vista === 'tareas') pintarTareas();
+  else if (E.vista === 'usuarios') pintarUsuarios();
+  else if (E.vista === 'bitacora') pintarBitacora();
+}
+function traer() {
+  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '') + (E.vista === 'lista' ? '&fase=' + (E.fase || 'abiertos') : '&fase=abiertos');
+  intento(llamar('negocios' + q), function (j) { E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero(); });
+}
+function ritmo(n) { return n.dias_en_etapa >= 30 ? 'lento' : n.dias_en_etapa >= 10 ? 'medio' : 'bien'; }
+
+function pintarTablero() {
+  var cols = E.etapas.filter(function (e) { return e.fase !== 'fin'; });
+  $('main').innerHTML = '<div class="tablero">' + cols.map(function (e) {
+    var l = E.negocios.filter(function (n) { return n.etapa === e.clave; });
+    var kwp = l.reduce(function (a, n) { return a + (n.kwp && n.kwp < 100000 ? n.kwp : 0); }, 0);
+    return '<div class="col"><h3><span>' + h(e.nombre) + '</span><small>' + l.length + (kwp ? ' · ' + Math.round(kwp).toLocaleString('es-MX') + ' kWp' : '') + '</small></h3><div class="lista">' +
+      (l.length ? l.map(tarjeta).join('') : '<div class="vacio">Sin negocios</div>') + '</div></div>';
+  }).join('') + '</div>';
+}
+function tarjeta(n) {
+  return '<div class="tarj ' + ritmo(n) + '" onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span></div>' +
+    '<div class="m"><span>' + num(n.kwp, ' kWp') + '</span><span>' + dinero(n.precio, n.moneda) + '</span></div>' +
+    '<div class="m"><span>' + h(n.dueno_nombre || 'Sin dueño') + '</span><span>' + n.dias_en_etapa + ' d en etapa</span></div></div>';
+}
+function pintarLista() {
+  $('main').innerHTML = '<table><tr><th>Negocio</th><th>Etapa</th><th class="oc">kWp</th><th class="oc">Precio</th><th class="oc">Dueño</th><th>Días</th></tr>' +
+    (E.negocios.map(function (n) {
+      return '<tr class="fila" onclick="abrir(' + n.id + ')"><td><b>' + h(n.titulo) + '</b><br><small>' + h(n.empresa || '') + '</small></td><td>' + h(n.etapa_nombre) + '</td><td class="oc">' + num(n.kwp) +
+        '</td><td class="oc">' + dinero(n.precio, n.moneda) + '</td><td class="oc">' + h(n.dueno_nombre || '—') + '</td><td>' + n.dias_en_etapa + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="vacio">Sin resultados</td></tr>') + '</table>';
+}
+
+// ── Ficha del negocio ─────────────────────────────────────────────────────
+function abrir(id) {
+  E.abierto = id; $('panel').classList.add('on'); $('p-tit').textContent = 'Cargando…'; $('p-cuerpo').innerHTML = '';
+  intento(llamar('negocios/' + id), function (j) { E.det = j; pintarFicha(); });
+}
+function cerrarPanel() { $('panel').classList.remove('on'); E.abierto = null; }
+function soloTel(t) { var d = String(t || '').replace(/\D/g, ''); if (d.length === 10) d = '52' + d; return d; }
+function pintarFicha() {
+  var n = E.det.negocio, ed = E.det.puede_editar, notas = E.yo.rol !== 'ventas' || ed;
+  $('p-tit').textContent = n.titulo;
+  var tel = soloTel(n.contacto_tel);
+  $('p-cuerpo').innerHTML =
+    '<div class="datos">' +
+      '<div><small>Empresa</small>' + h(n.empresa || '—') + '</div><div><small>Etapa</small><span class="chip">' + h(n.etapa_nombre) + '</span> ' + n.dias_en_etapa + ' días</div>' +
+      '<div><small>Contacto</small>' + h(n.contacto || '—') + (n.contacto_puesto ? ' · ' + h(n.contacto_puesto) : '') + '</div><div><small>Dueño</small>' + h(n.dueno_nombre || 'Sin dueño') + '</div>' +
+      '<div><small>Teléfono</small>' + h(n.contacto_tel || '—') + '</div><div><small>Correo</small>' + h(n.contacto_correo || '—') + '</div>' +
+      '<div><small>Tamaño</small>' + num(n.kwp, ' kWp') + ' · ' + h(n.tipo || '') + '</div><div><small>Precio</small>' + dinero(n.precio, n.moneda) + '</div>' +
+      '<div><small>Retorno</small>' + num(n.retorno, ' años') + '</div><div><small>Energía cubierta</small>' + num(n.energia_pct, ' %') + '</div>' +
+      (n.proxima_accion ? '<div style="grid-column:1/-1"><small>Próxima acción</small>' + h(n.proxima_accion) + (n.proxima_fecha ? ' · ' + fecha(n.proxima_fecha) : '') + '</div>' : '') +
+      (n.motivo_perdida ? '<div style="grid-column:1/-1"><small>Motivo de pérdida</small>' + h(n.motivo_perdida) + '</div>' : '') +
+      (n.notas ? '<div style="grid-column:1/-1"><small>Notas</small>' + h(n.notas) + '</div>' : '') +
+    '</div>' +
+    (notas ? '<div class="acc">' +
+      (tel ? '<button class="btn wa" onclick="mensaje(\'whatsapp\')">WhatsApp</button>' : '') +
+      (n.contacto_correo ? '<button class="btn sec" onclick="mensaje(\'correo\')">Correo</button>' : '') +
+      (tel ? '<a class="btn sec" style="text-decoration:none" href="tel:+' + tel + '" onclick="setTimeout(function(){registrar(\'llamada\')},400)">Llamar</a>' : '') +
+      (ed ? '<button class="btn sec" onclick="editar()">Editar datos</button>' : '') + '</div>' : '') +
+    (ed ? '<div class="sec-t">Mover de etapa</div><div class="form"><div class="dos"><select id="m-etapa">' + E.etapas.map(function (e) { return '<option value="' + e.clave + '"' + (e.clave === n.etapa ? ' selected' : '') + '>' + h(e.nombre) + '</option>'; }).join('') +
+      '</select><button class="btn" onclick="mover()">Mover</button></div><input id="m-motivo" placeholder="Motivo (obligatorio si se pierde)" style="display:none"></div>' : '') +
+    (notas ? '<div class="sec-t">Registrar</div><div class="form"><div class="dos"><select id="a-tipo"><option value="nota">Nota</option><option value="llamada">Llamada</option><option value="whatsapp">WhatsApp</option><option value="correo">Correo</option><option value="tarea">Tarea pendiente</option></select>' +
+      '<input id="a-vence" type="date" style="display:none"></div><textarea id="a-texto" placeholder="¿Qué pasó o qué hay que hacer?"></textarea><button class="btn" onclick="guardarActividad()">Guardar</button></div>' : '') +
+    '<div class="sec-t">Historial</div>' + (E.det.actividades.map(function (a) {
+      return '<div class="act ' + h(a.tipo) + '"><div class="q">' + h({ nota: 'Nota', llamada: 'Llamada', whatsapp: 'WhatsApp', correo: 'Correo', tarea: a.hecha ? 'Tarea hecha' : 'Tarea pendiente', etapa: 'Cambio de etapa', sistema: 'Sistema' }[a.tipo] || a.tipo) +
+        ' · ' + h(a.autor_nombre || a.autor) + ' · ' + fecha(a.creado) + (a.via === 'claude' ? ' · vía Claude' : '') + (a.vence ? ' · vence ' + fecha(a.vence) : '') + '</div><div class="t">' + h(a.texto) + '</div>' +
+        (a.tipo === 'tarea' && !a.hecha ? '<button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="tareaHecha(' + a.id + ')">Marcar hecha</button>' : '') + '</div>';
+    }).join('') || '<div class="vacio">Sin movimientos todavía</div>');
+  if ($('m-etapa')) $('m-etapa').onchange = function () { $('m-motivo').style.display = this.value === 'perdido' ? 'block' : 'none'; };
+  if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; };
+}
+function refrescar() { if (E.abierto) abrir(E.abierto); if (E.vista === 'tablero' || E.vista === 'lista') traer(); }
+function mover() {
+  intento(llamar('negocios/' + E.abierto + '/etapa', 'POST', { etapa: $('m-etapa').value, motivo: $('m-motivo').value }), function () { aviso('Etapa actualizada'); refrescar(); });
+}
+function guardarActividad() {
+  intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: $('a-tipo').value, texto: $('a-texto').value, vence: $('a-vence').value }), function () { aviso('Guardado'); refrescar(); });
+}
+function registrar(tipo, texto) {
+  return intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: tipo, texto: texto || 'Llamada al contacto' }), function () { refrescar(); });
+}
+function tareaHecha(id) { intento(llamar('tareas/' + id, 'POST', { hecha: true }), function () { aviso('Tarea hecha'); E.vista === 'tareas' ? pintarTareas() : refrescar(); }); }
+
+// WhatsApp y correo: se abre la app con el mensaje listo y queda registrado en el historial
+var PLANTILLAS = {
+  seguimiento: 'Hola {nombre}, soy {yo} de SOLART. Le escribo para dar seguimiento a la propuesta solar de {empresa}. ¿Tiene unos minutos esta semana para revisarla?',
+  recibo: 'Hola {nombre}, soy {yo} de SOLART. Para preparar su propuesta necesitamos un recibo reciente de CFE de {empresa}. ¿Nos lo puede compartir por este medio?',
+  visita: 'Hola {nombre}, soy {yo} de SOLART. Queremos agendar la visita técnica en {empresa}. ¿Qué día y hora le acomoda?',
+  libre: ''
+};
+function mensaje(canal) {
+  var n = E.det.negocio;
+  abrirModal('<h2>' + (canal === 'whatsapp' ? 'WhatsApp' : 'Correo') + ' a ' + h(n.contacto || n.empresa) + '</h2><div class="form">' +
+    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="libre">Mensaje libre</option></select></label>' +
+    (canal === 'correo' ? '<label>Asunto<input id="x-asunto" value="Propuesta solar SOLART — ' + h(n.empresa || n.titulo) + '"></label>' : '') +
+    '<label>Mensaje<textarea id="x-texto" style="min-height:130px"></textarea></label>' +
+    '<div class="acc"><button class="btn ' + (canal === 'whatsapp' ? 'wa' : '') + '" onclick="enviarMensaje(\'' + canal + '\')">Abrir ' + (canal === 'whatsapp' ? 'WhatsApp' : 'correo') + ' y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+  var poner = function () {
+    $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo);
+  };
+  $('x-pl').onchange = poner; poner();
+}
+function enviarMensaje(canal) {
+  var n = E.det.negocio, t = $('x-texto').value.trim();
+  if (!t) return aviso('Escribe el mensaje', true);
+  var url = canal === 'whatsapp' ? 'https://wa.me/' + soloTel(n.contacto_tel) + '?text=' + encodeURIComponent(t)
+    : 'mailto:' + encodeURIComponent(n.contacto_correo) + '?subject=' + encodeURIComponent($('x-asunto').value) + '&body=' + encodeURIComponent(t);
+  window.open(url, '_blank');
+  cerrarModal();
+  registrar(canal, (canal === 'correo' ? 'Asunto: ' + $('x-asunto').value + '\n' : '') + t);
+}
+
+// ── Alta y edición ────────────────────────────────────────────────────────
+function campos(n) {
+  n = n || {};
+  var c = function (id, et, v, tipo) { return '<label>' + et + '<input id="n-' + id + '" type="' + (tipo || 'text') + '" value="' + h(v == null ? '' : v) + '"></label>'; };
+  return '<div class="form">' + c('titulo', 'Nombre del negocio o proyecto', n.titulo) +
+    (n.id ? '' : c('empresa', 'Empresa', '') + '<div class="dos">' + c('contacto', 'Contacto', '') + c('contacto_puesto', 'Puesto', '') + '</div><div class="dos">' + c('contacto_tel', 'Teléfono', '', 'tel') + c('contacto_correo', 'Correo', '', 'email') + '</div>') +
+    '<div class="dos"><label>Tipo<select id="n-tipo">' + ['FV', 'BESS', 'BESS+FV', 'SC', 'MANT'].map(function (t) { return '<option' + (t === (n.tipo || 'FV') ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + c('kwp', 'Tamaño (kWp)', n.kwp, 'number') + '</div>' +
+    '<div class="dos">' + c('precio', 'Precio', n.precio, 'number') + '<label>Moneda<select id="n-moneda"><option' + (n.moneda !== 'USD' ? ' selected' : '') + '>MXN</option><option' + (n.moneda === 'USD' ? ' selected' : '') + '>USD</option></select></label></div>' +
+    '<div class="dos">' + c('retorno', 'Retorno (años)', n.retorno, 'number') + c('energia_pct', '% de energía cubierta', n.energia_pct, 'number') + '</div>' +
+    '<div class="dos">' + c('proxima_accion', 'Próxima acción', n.proxima_accion) + c('proxima_fecha', 'Fecha', n.proxima_fecha, 'date') + '</div>' +
+    '<label>Notas<textarea id="n-notas">' + h(n.notas || '') + '</textarea></label></div>';
+}
+function leerCampos() {
+  var o = {};
+  document.querySelectorAll('#modal-m [id^="n-"]').forEach(function (x) { var k = x.id.slice(2), v = x.value.trim(); o[k] = x.type === 'number' ? (v === '' ? '' : parseFloat(v)) : v; });
+  return o;
+}
+function nuevo() { abrirModal('<h2>Nuevo negocio</h2>' + campos() + '<div class="acc"><button class="btn" onclick="crear()">Crear</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>'); }
+function crear() { intento(llamar('negocios', 'POST', leerCampos()), function (j) { cerrarModal(); aviso('Negocio creado'); traer(); abrir(j.negocio.id); }); }
+function editar() { abrirModal('<h2>Editar datos</h2>' + campos(E.det.negocio) + '<div class="acc"><button class="btn" onclick="guardarEdicion()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>'); }
+function guardarEdicion() { intento(llamar('negocios/' + E.abierto, 'PATCH', leerCampos()), function () { cerrarModal(); aviso('Guardado'); refrescar(); }); }
+function abrirModal(html) { $('modal-m').innerHTML = html; $('modal').classList.add('on'); }
+function cerrarModal() { $('modal').classList.remove('on'); }
+
+// ── Tareas, usuarios y bitácora ───────────────────────────────────────────
+function pintarTareas() {
+  intento(llamar('resumen'), function (j) {
+    $('main').innerHTML = '<div class="caja"><h2>Tareas pendientes</h2>' + (j.tareas.map(function (t) {
+      return '<div class="act tarea"><div class="q">' + h(t.titulo) + (t.vence ? ' · vence ' + fecha(t.vence) : '') + '</div><div class="t">' + h(t.texto) + '</div>' +
+        '<button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="tareaHecha(' + t.id + ')">Marcar hecha</button> <button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="abrir(' + t.negocio_id + ')">Ver negocio</button></div>';
+    }).join('') || '<div class="vacio">No hay tareas pendientes</div>') + '</div>' +
+    '<div class="caja"><h2>Negocios por etapa</h2><table><tr><th>Etapa</th><th>Negocios</th></tr>' + j.por_etapa.map(function (e) { return '<tr><td>' + h(e.nombre) + '</td><td>' + e.negocios + '</td></tr>'; }).join('') + '</table></div>';
+  });
+}
+var ROLES = [['ventas', 'Ventas: solo sus negocios'], ['ingenieria', 'Ingeniería: ve todo, deja notas'], ['direccion', 'Dirección: ve y cambia todo'], ['admin', 'Administrador: además maneja usuarios'], ['pendiente', 'Sin acceso']];
+function pintarUsuarios() {
+  intento(llamar('usuarios'), function (j) {
+    var adm = E.yo.rol === 'admin';
+    E.porLigar = j.por_ligar;
+    $('main').innerHTML = '<div class="caja"><h2>Usuarios</h2>' + (adm ? '<div class="acc"><button class="btn" onclick="usuario()">+ Dar de alta</button></div>' : '') +
+      '<table><tr><th>Persona</th><th>Rol</th><th class="oc">Negocios</th><th class="oc">Última entrada</th></tr>' + j.usuarios.map(function (u, i) {
+        return '<tr' + (adm ? ' class="fila" onclick="usuario(' + i + ')"' : '') + '><td><b>' + h(u.nombre || '—') + '</b><br><small>' + h(u.correo) + '</small></td><td>' + h(u.rol) + (u.activo ? '' : ' (inactivo)') + '</td><td class="oc">' + u.negocios + '</td><td class="oc">' + (fecha(u.ultimo) || '—') + '</td></tr>';
+      }).join('') + '</table></div>' +
+      (j.por_ligar.length ? '<div class="caja"><h2>Negocios de Bitrix por ligar a una persona</h2><p style="font-size:12.5px;color:#6b7280;margin-bottom:8px">Al dar de alta a cada persona, elige su nombre de Bitrix y sus negocios quedan a su nombre.</p><table><tr><th>Nombre en Bitrix</th><th>Negocios</th></tr>' +
+        j.por_ligar.map(function (p) { return '<tr><td>' + h(p.nombre) + '</td><td>' + p.negocios + '</td></tr>'; }).join('') + '</table></div>' : '');
+    E.usuarios = j.usuarios;
+  });
+}
+function usuario(i) {
+  var u = i == null ? {} : E.usuarios[i];
+  abrirModal('<h2>' + (u.correo ? 'Cambiar usuario' : 'Dar de alta') + '</h2><div class="form">' +
+    '<label>Correo @solart.mx<input id="u-correo" type="email" value="' + h(u.correo || '') + '"' + (u.correo ? ' readonly' : '') + '></label>' +
+    '<label>Nombre<input id="u-nombre" value="' + h(u.nombre || '') + '"></label>' +
+    '<label>Rol<select id="u-rol">' + ROLES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.rol || 'ventas') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label>Sus negocios en Bitrix<select id="u-bx"><option value="">No ligar</option>' + (E.porLigar || []).map(function (p) { return '<option value="' + h(p.nombre) + '">' + h(p.nombre) + ' (' + p.negocios + ')</option>'; }).join('') + '</select></label>' +
+    '<label><span><input id="u-activo" type="checkbox" style="width:auto"' + (u.activo === 0 ? '' : ' checked') + '> Puede entrar</span></label>' +
+    '<div class="acc"><button class="btn" onclick="guardarUsuario()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function guardarUsuario() {
+  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
+    function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); });
+}
+function pintarBitacora() {
+  intento(llamar('bitacora?limite=300'), function (j) {
+    $('main').innerHTML = '<div class="caja"><h2>Bitácora de cambios</h2><table><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th class="oc">Por dónde</th></tr>' + j.bitacora.map(function (b) {
+      return '<tr><td>' + fecha(b.creado) + '</td><td>' + h(b.quien) + '</td><td><b>' + h(b.accion) + '</b> ' + h(b.entidad) + ' ' + h(b.ref) + '<br><small>' + h(b.detalle) + '</small></td><td class="oc">' + h(b.via) + '</td></tr>';
+    }).join('') + '</table></div>';
+  });
+}
+
+if (API) iniciar();
+else $('main').innerHTML = '<div class="caja"><h2>CRM en construcción</h2><p>La pantalla ya está lista; falta publicar el servidor que guarda los datos.</p></div>';
+</script>
+</body>
+</html>
