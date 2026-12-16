@@ -230,7 +230,8 @@ function pintarFicha() {
       (E.det.puede_editar ? '<button class="btn sec" onclick="visita()">Agendar visita técnica</button>' : '') +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
-    '<div class="sec-t">Archivos</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
+    '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div>' +
+    '<div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
       (notas ? '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' : '') +
     (ed ? '<div class="sec-t">Mover de etapa</div><div class="form"><div class="dos"><select id="m-etapa">' + E.etapas.map(function (e) { return '<option value="' + e.clave + '"' + (e.clave === n.etapa ? ' selected' : '') + '>' + h(e.nombre) + '</option>'; }).join('') +
       '</select><button class="btn" onclick="mover()">Mover</button></div><input id="m-motivo" placeholder="Motivo (obligatorio si se pierde)" style="display:none"></div>' : '') +
@@ -245,6 +246,7 @@ function pintarFicha() {
     }).join('') || '<div class="vacio">Sin movimientos todavía</div>');
   if (ed) $('p-cuerpo').insertAdjacentHTML('beforeend', '<div class="sec-t">Quitar del tablero</div><div class="acc"><button class="btn sec" onclick="archivar(' + (n.archivado ? 'false' : 'true') + ')">' + (n.archivado ? 'Restaurar al tablero' : 'Archivar') + '</button>' +
     (E.det.puede_borrar ? '<button class="btn rojo" onclick="borrar()">Borrar definitivamente</button>' : '') + '</div><p style="font-size:12px;color:#6b7280">Archivar lo guarda con todo su historial y se puede restaurar. Borrar no se puede deshacer.</p>');
+  if (n.carpeta && permisos.drive && permisos.drive.token) listarDrive();
   if ($('m-etapa')) $('m-etapa').onchange = function () { $('m-motivo').style.display = this.value === 'perdido' ? 'block' : 'none'; };
   if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; $('a-gt-l').style.display = this.value === 'tarea' ? 'block' : 'none'; };
 }
@@ -689,6 +691,92 @@ function crearVisita() {
   }).catch(function (e) { libre(); aviso(e.message, true); });
 }
 
+// ── Google Drive: la carpeta de cada cliente, a la mano desde el negocio ──
+var DRIVE = 'https://www.googleapis.com/drive/v3/files', TODAS = 'supportsAllDrives=true&includeItemsFromAllDrives=true';
+function idCarpeta(s) { s = String(s || '').trim(); var m = s.match(/\/folders\/([A-Za-z0-9_-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/) || s.match(/^([A-Za-z0-9_-]{10,})$/); return m ? m[1] : ''; }
+function drive(url, opciones) {
+  return permisoGoogle('drive').then(function (tok) {
+    opciones = opciones || {}; opciones.headers = Object.assign({ Authorization: 'Bearer ' + tok }, opciones.headers || {});
+    return fetch(url, opciones);
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) permisos.drive.token = null; throw new Error(j.error && j.error.message || 'Google Drive rechazó la operación'); } return j; }); });
+}
+function cajaDrive(n) {
+  if (!n.carpeta) return '<p style="font-size:12.5px;color:#6b7280;margin-bottom:6px">Este cliente todavía no tiene su carpeta conectada.</p><div class="acc"><button class="btn sec" onclick="conectarDrive()">Conectar carpeta de Drive</button></div>';
+  return '<div class="acc"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/' + h(n.carpeta) + '">Abrir en Drive</a>' +
+    '<button class="btn sec" onclick="listarDrive()">Ver archivos</button><label class="btn sec">Subir aquí<input type="file" multiple style="display:none" onchange="subirDrive(this)"></label>' +
+    '<button class="btn sec" onclick="nuevoDrive(\'document\')">Nuevo documento</button><button class="btn sec" onclick="nuevoDrive(\'spreadsheet\')">Nueva hoja de cálculo</button></div><div id="drive-lista"></div>' +
+    '<p style="font-size:12px;color:#6b7280"><a href="#" onclick="conectarDrive();return false">Cambiar de carpeta</a></p>';
+}
+function listarDrive() {
+  var c = E.det.negocio.carpeta, caja = $('drive-lista'); if (!c || !caja) return;
+  caja.innerHTML = '<div class="vacio" style="padding:6px">Leyendo Drive…</div>';
+  drive(DRIVE + '?' + TODAS + '&pageSize=100&orderBy=folder,modifiedTime desc&fields=files(id,name,mimeType,webViewLink,modifiedTime,lastModifyingUser(displayName))&q=' + encodeURIComponent("'" + c + "' in parents and trashed = false")).then(function (j) {
+    if (!$('drive-lista')) return;
+    var tipo = function (m) { return m === 'application/vnd.google-apps.folder' ? 'Carpeta' : /spreadsheet|excel|sheet/.test(m) ? 'Hoja' : /document|word/.test(m) ? 'Documento' : /pdf/.test(m) ? 'PDF' : /image/.test(m) ? 'Imagen' : /presentation/.test(m) ? 'Presentación' : 'Archivo'; };
+    $('drive-lista').innerHTML = (j.files || []).map(function (f) {
+      return '<div class="act"><div class="t"><a target="_blank" rel="noopener" href="' + h(f.webViewLink) + '">' + h(f.name) + '</a></div><div class="q">' + tipo(f.mimeType) + ' · ' + fecha(String(f.modifiedTime || '').slice(0, 10)) + (f.lastModifyingUser ? ' · ' + h(f.lastModifyingUser.displayName) : '') + '</div></div>';
+    }).join('') || '<div class="vacio" style="padding:6px">La carpeta está vacía</div>';
+  }).catch(function (e) { if ($('drive-lista')) $('drive-lista').innerHTML = ''; aviso(e.message, true); });
+}
+function subirDrive(input) {
+  var arch = Array.prototype.slice.call(input.files), c = E.det.negocio.carpeta; input.value = '';
+  if (!arch.length) return;
+  aviso('Subiendo a Drive…');
+  permisoGoogle('drive').then(function () {
+    return arch.reduce(function (cadena, f) {
+      return cadena.then(function () {
+        var cuerpo = new FormData();
+        cuerpo.append('metadata', new Blob([JSON.stringify({ name: f.name, parents: [c] })], { type: 'application/json' })); cuerpo.append('file', f);
+        return drive('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', body: cuerpo });
+      });
+    }, Promise.resolve());
+  }).then(function () { aviso(arch.length > 1 ? 'Archivos subidos a Drive' : 'Archivo subido a Drive'); listarDrive(); return registrar('nota', 'Subió a la carpeta de Drive: ' + arch.map(function (f) { return f.name; }).join(', ')); })
+    .catch(function (e) { aviso(e.message, true); });
+}
+function nuevoDrive(clase) {
+  var n = E.det.negocio, nombre = prompt(clase === 'document' ? 'Nombre del documento' : 'Nombre de la hoja de cálculo', (clase === 'document' ? 'Propuesta — ' : 'Memoria de cálculo — ') + (n.empresa || n.titulo));
+  if (!nombre) return;
+  var listo = permisos.drive && permisos.drive.token && permisos.drive.vence - Date.now() > 60000;   // si falta el permiso, la ventana de Google va primero
+  var w = listo ? window.open('', '_blank') : null; if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">Creando en Drive…</p>');
+  drive(DRIVE + '?supportsAllDrives=true&fields=id,webViewLink', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nombre, mimeType: 'application/vnd.google-apps.' + clase, parents: [n.carpeta] }) })
+    .then(function (f) { if (w) w.location = f.webViewLink; else aviso('Creado. Ábrelo desde la lista de la carpeta.'); listarDrive(); return registrar('nota', 'Creó en Drive: ' + nombre + '\n' + f.webViewLink); })
+    .catch(function (e) { if (w) w.close(); aviso(e.message, true); });
+}
+function conectarDrive() {
+  var n = E.det.negocio;
+  llamar('config').then(function (j) {
+    var raiz = j.config.drive_raiz || '', adm = E.yo.rol === 'admin';
+    abrirModal('<h2>Carpeta de Drive de ' + h(n.empresa || n.titulo) + '</h2><div class="form">' +
+      (raiz ? '<div class="acc"><button class="btn" onclick="buscarCarpetas()">Buscar su carpeta entre las de clientes</button><button class="btn sec" onclick="crearCarpeta()">Crear carpeta nueva</button></div><div id="d-res"></div>'
+            : '<p style="font-size:12.5px;color:#b45309">' + (adm ? 'Primero indica abajo en qué carpeta de Drive están las carpetas de los clientes.' : 'El administrador aún no indica dónde están las carpetas de clientes. Mientras tanto puedes pegar la liga de la carpeta.') + '</p>') +
+      '<label>O pega la liga de la carpeta de este cliente<input id="d-liga" placeholder="https://drive.google.com/drive/folders/…"></label>' +
+      '<div class="acc"><button class="btn sec" onclick="ligarCarpeta(idCarpeta($(\'d-liga\').value))">Conectar esa liga</button>' + (n.carpeta ? '<button class="btn rojo" onclick="ligarCarpeta(\'\', true)">Desconectar</button>' : '') + '<button class="btn sec" onclick="cerrarModal()">Cerrar</button></div>' +
+      (adm ? '<div class="sec-t">Ajuste general (solo administrador)</div><label>Carpeta donde viven todas las carpetas de clientes<input id="d-raiz" value="' + (raiz ? 'https://drive.google.com/drive/folders/' + h(raiz) : '') + '" placeholder="Liga de la carpeta o unidad compartida"></label><div class="acc"><button class="btn sec" onclick="guardarRaiz()">Guardar</button></div>' : '') + '</div>');
+    E.driveRaiz = raiz;
+  }).catch(function (e) { aviso(e.message, true); });
+}
+function guardarRaiz() {
+  var id = idCarpeta($('d-raiz').value); if (!id) return aviso('Pega la liga completa de la carpeta', true);
+  intento(llamar('config', 'POST', { clave: 'drive_raiz', valor: id }), function () { aviso('Guardado'); conectarDrive(); });
+}
+function ligarCarpeta(id, quitar) {
+  if (!id && !quitar) return aviso('Esa liga no parece una carpeta de Drive', true);
+  intento(llamar('negocios/' + E.abierto + '/carpeta', 'POST', { carpeta: id }), function () { cerrarModal(); aviso(id ? 'Carpeta conectada' : 'Carpeta desconectada'); refrescar(); });
+}
+function buscarCarpetas() {
+  var n = E.det.negocio, clave = String(n.empresa || n.titulo).replace(/[,.]|\b(s\.?a\.?|de c\.?v\.?|s de rl|sapi)\b/gi, ' ').trim().split(/\s+/).filter(function (x) { return x.length > 2; })[0] || '';
+  $('d-res').innerHTML = '<div class="vacio" style="padding:6px">Buscando…</div>';
+  drive(DRIVE + '?' + TODAS + '&pageSize=30&fields=files(id,name)&q=' + encodeURIComponent("'" + E.driveRaiz + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false" + (clave ? " and name contains '" + clave.replace(/['\\]/g, ' ') + "'" : ''))).then(function (j) {
+    $('d-res').innerHTML = (j.files || []).map(function (f) { return '<div class="act"><div class="t">' + h(f.name) + ' <button class="btn sec" style="padding:3px 10px" onclick="ligarCarpeta(\'' + h(f.id) + '\')">Usar esta</button></div></div>'; }).join('') ||
+      '<div class="vacio" style="padding:6px">No encontré una carpeta que contenga "' + h(clave) + '". Puedes crearla o pegar su liga.</div>';
+  }).catch(function (e) { $('d-res').innerHTML = ''; aviso(e.message, true); });
+}
+function crearCarpeta() {
+  var n = E.det.negocio, nombre = prompt('Nombre de la carpeta', n.empresa || n.titulo); if (!nombre) return;
+  drive(DRIVE + '?supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nombre, mimeType: 'application/vnd.google-apps.folder', parents: [E.driveRaiz] }) })
+    .then(function (f) { ligarCarpeta(f.id); }).catch(function (e) { aviso(e.message, true); });
+}
+
 // ── Alta y edición ────────────────────────────────────────────────────────
 function campos(n) {
   n = n || {};
@@ -753,7 +841,7 @@ function guardarUsuario() {
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
-var ACCIONES = { entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
+var ACCIONES = { 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
   archivar: 'Archivó', restaurar: 'Restauró', borrar: 'Borró el negocio', 'pedir propuesta': 'Pidió propuesta a ingeniería', 'subir archivo': 'Subió un archivo', 'quitar archivo': 'Quitó un archivo', usuario: 'Cambió un usuario', alta: 'Primera entrada', importar: 'Importación',
   'solicitud en_proceso': 'Tomó una solicitud', 'solicitud entregada': 'Entregó una propuesta', 'solicitud pendiente': 'Regresó una solicitud a pendiente' };
 function pintarBitacora() {
