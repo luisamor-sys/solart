@@ -121,6 +121,7 @@ function intento(p, ok) { return p.then(ok).catch(function (e) { aviso(e.message
 
 // ── Arranque ──────────────────────────────────────────────────────────────
 function iniciar() {
+  cargarGoogle();
   llamar('yo').then(function (j) {
     E.yo = j.yo;
     $('yo').innerHTML = h(E.yo.nombre || E.yo.correo) + '<br>' + h({ admin: 'Administrador', direccion: 'Dirección', ventas: 'Ventas', ingenieria: 'Ingeniería' }[E.yo.rol] || E.yo.rol);
@@ -235,7 +236,7 @@ function pintarFicha() {
     (E.det.puede_reasignar ? '<div class="sec-t">Dueño del negocio</div><div class="form"><div class="dos"><select id="r-dueno"><option value="">Elegir persona…</option>' + (E.resp || []).map(function (x) { return '<option value="' + h(x.correo) + '"' + (x.correo === n.dueno ? ' selected' : '') + '>' + h(x.nombre || x.correo) + '</option>'; }).join('') +
       '</select><button class="btn sec" onclick="reasignar()">Asignar</button></div></div>' : '') +
     (notas ? '<div class="sec-t">Registrar</div><div class="form"><div class="dos"><select id="a-tipo"><option value="nota">Nota</option><option value="llamada">Llamada</option><option value="whatsapp">WhatsApp</option><option value="correo">Correo</option><option value="tarea">Tarea pendiente</option></select>' +
-      '<input id="a-vence" type="date" style="display:none"></div><textarea id="a-texto" placeholder="¿Qué pasó o qué hay que hacer?"></textarea><button class="btn" onclick="guardarActividad()">Guardar</button></div>' : '') +
+      '<input id="a-vence" type="date" style="display:none"></div><textarea id="a-texto" placeholder="¿Qué pasó o qué hay que hacer?"></textarea><label id="a-gt-l" style="display:none"><span><input id="a-gt" type="checkbox" style="width:auto" checked> Agregarla a mi Google Tasks (aparece en mi calendario el día que vence)</span></label><button class="btn" onclick="guardarActividad()">Guardar</button></div>' : '') +
     '<div class="sec-t">Historial</div>' + (n.archivado ? '<div class="act etapa"><div class="t"><b>Este negocio está archivado.</b> No aparece en el tablero ni en las listas.</div></div>' : '') + (E.det.actividades.map(function (a) {
       return '<div class="act ' + h(a.tipo) + '"><div class="q">' + h({ nota: 'Nota', llamada: 'Llamada', whatsapp: 'WhatsApp', correo: 'Correo', tarea: a.hecha ? 'Tarea hecha' : 'Tarea pendiente', etapa: 'Cambio de etapa', sistema: 'Sistema' }[a.tipo] || a.tipo) +
         ' · ' + h(a.autor_nombre || a.autor) + ' · ' + fecha(a.creado) + (a.via === 'claude' ? ' · vía Claude' : '') + (a.vence ? ' · vence ' + fecha(a.vence) : '') + '</div><div class="t">' + ligas(a.texto) + '</div>' +
@@ -244,7 +245,7 @@ function pintarFicha() {
   if (ed) $('p-cuerpo').insertAdjacentHTML('beforeend', '<div class="sec-t">Quitar del tablero</div><div class="acc"><button class="btn sec" onclick="archivar(' + (n.archivado ? 'false' : 'true') + ')">' + (n.archivado ? 'Restaurar al tablero' : 'Archivar') + '</button>' +
     (E.det.puede_borrar ? '<button class="btn rojo" onclick="borrar()">Borrar definitivamente</button>' : '') + '</div><p style="font-size:12px;color:#6b7280">Archivar lo guarda con todo su historial y se puede restaurar. Borrar no se puede deshacer.</p>');
   if ($('m-etapa')) $('m-etapa').onchange = function () { $('m-motivo').style.display = this.value === 'perdido' ? 'block' : 'none'; };
-  if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; };
+  if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; $('a-gt-l').style.display = this.value === 'tarea' ? 'block' : 'none'; };
 }
 function ligas(s) { return h(s).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 60 ? u.slice(0, 57) + '…' : u) + '</a>'; }); }
 function refrescar() { if (E.abierto) abrir(E.abierto); if (E.vista === 'tablero' || E.vista === 'lista') traer(); }
@@ -252,7 +253,21 @@ function mover() {
   intento(llamar('negocios/' + E.abierto + '/etapa', 'POST', { etapa: $('m-etapa').value, motivo: $('m-motivo').value }), function () { aviso('Etapa actualizada'); refrescar(); });
 }
 function guardarActividad() {
-  intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: $('a-tipo').value, texto: $('a-texto').value, vence: $('a-vence').value }), function () { aviso('Guardado'); refrescar(); });
+  var tipo = $('a-tipo').value, texto = $('a-texto').value.trim(), vence = $('a-vence').value, n = E.det.negocio;
+  if (!texto) return aviso('Escribe el texto', true);
+  var aGoogle = tipo === 'tarea' && $('a-gt').checked;
+  if (aGoogle && !vence) return aviso('Pon la fecha de la tarea para que salga en tu calendario', true);
+  var permiso = aGoogle ? permisoGoogle('tasks') : Promise.resolve(null);   // se pide en el mismo clic
+  permiso.then(function (tok) {
+    if (!tok) return null;
+    return fetch('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: texto.split('\n')[0].slice(0, 200) + ' · ' + (n.empresa || n.titulo), notes: texto + '\n\nNegocio en el CRM: ' + base() + 'front-crm.html', due: vence + 'T00:00:00.000Z' }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error && j.error.message || 'Google Tasks rechazó la tarea'); return j; }); });
+  }).then(function (g) { return { ok: !!g }; }, function (e) { return { error: e.message }; }).then(function (g) {
+    return llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: tipo, texto: texto + (g.ok ? '\n(En Google Tasks)' : ''), vence: vence }).then(function () {
+      aviso(g.error ? 'Guardada en el CRM, pero no en Google Tasks: ' + g.error : g.ok ? 'Guardada y agregada a tu Google Tasks' : 'Guardado', !!g.error); refrescar();
+    });
+  }).catch(function (e) { aviso(e.message, true); });
 }
 function registrar(tipo, texto) {
   return intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: tipo, texto: texto || 'Llamada al contacto' }), function () { refrescar(); });
@@ -452,7 +467,18 @@ function pedirPropuesta() {
     '<div class="dos"><label>Consumo mensual (kWh)<input id="s-kwh" type="number"></label><label>Tarifa de CFE<input id="s-tarifa" placeholder="GDMTH, GDMTO, PDBT…" value="' + h(n.tarifa || '') + '"></label></div>' +
     '<label>Adjuntar recibo de CFE (PDF o foto, puedes elegir varios)<input id="s-arch" type="file" multiple accept="application/pdf,image/*"></label>' +
     '<label>Qué necesitas y para cuándo<textarea id="s-notas" placeholder="Techo disponible, si quiere baterías, fecha de la junta…"></textarea></label>' +
+    (ingenieros().length ? '<label><span><input id="s-cal" type="checkbox" style="width:auto" checked> Avisar a ingeniería en su calendario, con recordatorio (' + h(ingenieros().map(function (x) { return (x.nombre || x.correo).split(' ')[0]; }).join(', ')) + ')</span></label>' : '') +
     '<div class="acc"><button class="btn" onclick="enviarSolicitud()">Enviar a ingeniería</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function ingenieros() { return (E.resp || []).filter(function (x) { return x.rol === 'ingenieria' && x.correo !== E.yo.correo; }); }
+function avisarIngenieria(tok, n, detalle) {
+  var d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  var p = function (x) { return String(x).padStart(2, '0'); }, dia = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ summary: 'Propuesta pendiente: ' + (n.empresa || n.titulo), description: 'Pidió: ' + (E.yo.nombre || E.yo.correo) + '\n\n' + detalle + '\n\nAtiéndela en el CRM, pestaña Propuestas: ' + base() + 'front-crm.html',
+      start: { dateTime: dia + 'T09:00:00', timeZone: zona }, end: { dateTime: dia + 'T09:30:00', timeZone: zona }, attendees: ingenieros().map(function (x) { return { email: x.correo }; }),
+      reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }, { method: 'email', minutes: 60 }] } }) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error && j.error.message || 'Calendar rechazó el aviso'); }); });
 }
 function enviarSolicitud() {
   var p = [], arch = Array.prototype.slice.call($('s-arch').files), id = E.abierto;
@@ -462,9 +488,13 @@ function enviarSolicitud() {
   if (arch.length) p.push('Recibo adjunto: ' + arch.map(function (f) { return f.name; }).join(', '));
   if ($('s-notas').value.trim()) p.push($('s-notas').value.trim());
   if (!p.length) return aviso('Adjunta el recibo o describe qué necesitas', true);
+  var avisar = $('s-cal') && $('s-cal').checked, n = E.det.negocio, detalle = p.join('\n');
+  var permiso = avisar ? permisoGoogle('calendar.events').then(function (t) { return { tok: t }; }, function (e) { return { error: e.message }; }) : Promise.resolve({});   // se pide en el mismo clic
   var boton = document.querySelector('#modal-m .btn'); boton.disabled = true; boton.textContent = arch.length ? 'Subiendo archivos…' : 'Enviando…';
-  subirArchivos(id, arch).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: p.join('\n') }); })
-    .then(function () { cerrarModal(); aviso('Solicitud enviada a ingeniería'); refrescar(); })
+  var g;
+  permiso.then(function (x) { g = x; return subirArchivos(id, arch); }).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: detalle }); })
+    .then(function () { return g.tok ? avisarIngenieria(g.tok, n, detalle).then(function () { return ''; }, function (e) { return e.message; }) : (g.error || ''); })
+    .then(function (falla) { cerrarModal(); aviso(falla ? 'Solicitud enviada, pero no se pudo avisar por calendario: ' + falla : 'Solicitud enviada a ingeniería' + (g.tok ? ' y agendada en su calendario' : ''), !!falla); refrescar(); })
     .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar a ingeniería'; aviso(e.message, true); });
 }
 // Archivos del negocio
