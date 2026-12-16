@@ -227,6 +227,7 @@ function pintarFicha() {
       (E.yo.rol !== 'ingenieria' || true ? '<a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + n.id + '">Hacer cotización</a>' : '') +
       '<button class="btn sec" onclick="pedirPropuesta()">Pedir a ingeniería</button>' +
       '<button class="btn sec" onclick="agendar()">Agendar reunión</button>' +
+      (E.det.puede_editar ? '<button class="btn sec" onclick="visita()">Agendar visita técnica</button>' : '') +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
     '<div class="sec-t">Archivos</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
@@ -616,6 +617,76 @@ function crearReunion() {
     var cuando = ini.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + hora;
     return llamar('negocios/' + n.id + '/actividades', 'POST', { tipo: 'tarea', vence: dia, texto: 'Reunión: ' + titulo + '\n' + cuando + (inv.length ? '\nInvitados: ' + inv.join(', ') : '') + (j.hangoutLink ? '\nMeet: ' + j.hangoutLink : '') });
   }).then(function () { refrescar(); }).catch(function (e) { boton.disabled = false; boton.textContent = 'Agendar y enviar invitación'; aviso(e.message, true); });
+}
+
+// ── Visita técnica: revisa la agenda de ingeniería, la agenda y mueve el negocio ──
+var ALC_VISITA = 'calendar.events calendar.freebusy';
+function visita() {
+  var n = E.det.negocio, tec = (E.resp || []).filter(function (x) { return x.rol === 'ingenieria'; });
+  var m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
+  abrirModal('<h2>Agendar visita técnica</h2><div class="form">' +
+    '<label>Quién hace la visita</label>' + (tec.length ? tec.map(function (x, i) { return '<label><span><input class="v-tec" type="checkbox" style="width:auto" value="' + h(x.correo) + '"' + (i === 0 ? ' checked' : '') + '> ' + h(x.nombre || x.correo) + '</span></label>'; }).join('')
+      : '<p style="font-size:12.5px;color:#b45309">Todavía no hay nadie con rol Ingeniería. Da de alta en Usuarios a quienes hacen las visitas, o escribe su correo aquí abajo.</p>') +
+    '<label>Otros correos de SOLART que van (separados por coma)<input id="v-otros"></label>' +
+    '<div class="dos"><label>Día<input id="v-dia" type="date" value="' + f + '"></label><label>Hora<input id="v-hora" type="time" value="10:00"></label></div>' +
+    '<div class="dos"><label>Duración<select id="v-dur"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">Medio día</option></select></label>' +
+    '<label>Invitar al cliente<input id="v-cli" value="' + h(n.contacto_correo || '') + '" placeholder="correo del cliente (opcional)"></label></div>' +
+    '<label>Dirección de la visita<input id="v-lugar"></label><label>Indicaciones<textarea id="v-notas" placeholder="Con quién presentarse, acceso al techo, equipo de seguridad…"></textarea></label>' +
+    '<div class="acc"><button class="btn sec" onclick="disponibilidad()">Ver disponibilidad ese día</button></div><div id="v-disp" style="font-size:13px"></div>' +
+    '<p style="font-size:12px;color:#6b7280">Al agendar: se crea en el calendario de todos con recordatorio un día antes y una hora antes, y el negocio pasa a la etapa "6 · Visita técnica".</p>' +
+    '<div class="acc"><button class="btn" id="v-crear" onclick="crearVisita()">Agendar visita</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function genteVisita() {
+  var g = Array.prototype.map.call(document.querySelectorAll('.v-tec:checked'), function (c) { return c.value; }).concat($('v-otros').value.split(/[,;\s]+/).filter(Boolean));
+  return g.filter(function (c, i) { return g.indexOf(c) === i; });
+}
+function ocupados(tok, dia, gente) {
+  var ini = new Date(dia + 'T00:00:00'), fin = new Date(dia + 'T23:59:59');
+  return fetch('https://www.googleapis.com/calendar/v3/freeBusy', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ timeMin: ini.toISOString(), timeMax: fin.toISOString(), items: gente.map(function (c) { return { id: c }; }) }) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error && j.error.message || 'No se pudo consultar la agenda'); return j.calendars || {}; }); });
+}
+function nombreDe(c) { var x = (E.resp || []).filter(function (r) { return r.correo === c; })[0]; return x && x.nombre || c; }
+function hm(d) { return new Date(d).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+function disponibilidad() {
+  var gente = genteVisita(), dia = $('v-dia').value;
+  if (!gente.length) return aviso('Elige quién hace la visita', true);
+  if (!dia) return aviso('Elige el día', true);
+  $('v-disp').textContent = 'Consultando agendas…';
+  permisoGoogle(ALC_VISITA).then(function (tok) { return ocupados(tok, dia, gente); }).then(function (cal) {
+    $('v-disp').innerHTML = gente.map(function (c) {
+      var x = cal[c] || {}, b = x.busy || [];
+      return '<div class="act ' + (x.errors ? '' : b.length ? 'etapa' : 'whatsapp') + '"><div class="t"><b>' + h(nombreDe(c)) + '</b>: ' + (x.errors ? 'no se puede ver su agenda' : b.length ? 'ocupado ' + b.map(function (i) { return hm(i.start) + '–' + hm(i.end); }).join(', ') : 'libre todo el día') + '</div></div>';
+    }).join('');
+  }).catch(function (e) { $('v-disp').textContent = ''; aviso(e.message, true); });
+}
+function crearVisita() {
+  var n = E.det.negocio, id = n.id, gente = genteVisita(), dia = $('v-dia').value, hora = $('v-hora').value, dur = parseInt($('v-dur').value, 10), cli = $('v-cli').value.trim();
+  if (!gente.length) return aviso('Elige quién hace la visita', true);
+  if (!dia || !hora) return aviso('Pon día y hora', true);
+  var malos = gente.concat(cli ? [cli] : []).filter(function (c) { return !CORREO_OK.test(c); });
+  if (malos.length) return aviso('Correo no válido: ' + malos[0], true);
+  var ini = new Date(dia + 'T' + hora + ':00'), fin = new Date(ini.getTime() + dur * 60000);
+  if (ini < new Date()) return aviso('Esa fecha y hora ya pasaron', true);
+  var boton = $('v-crear'); boton.disabled = true; boton.textContent = 'Revisando agendas…';
+  var libre = function () { boton.disabled = false; boton.textContent = 'Agendar visita'; }, tok;
+  permisoGoogle(ALC_VISITA).then(function (t) { tok = t; return ocupados(tok, dia, gente); }).then(function (cal) {
+    var choques = gente.filter(function (c) { return ((cal[c] || {}).busy || []).some(function (i) { return new Date(i.start) < fin && new Date(i.end) > ini; }); });
+    if (choques.length && !confirm(choques.map(nombreDe).join(' y ') + (choques.length > 1 ? ' ya tienen' : ' ya tiene') + ' algo en su calendario a esa hora. ¿Agendar de todos modos?')) { libre(); disponibilidad(); return null; }
+    var p = function (x) { return String(x).padStart(2, '0'); }, loc = function (d) { return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00'; }, zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    boton.textContent = 'Agendando…';
+    return fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ summary: 'Visita técnica — ' + (n.empresa || n.titulo), location: $('v-lugar').value.trim(), description: ($('v-notas').value.trim() ? $('v-notas').value.trim() + '\n\n' : '') + 'Contacto: ' + (n.contacto || '—') + (n.contacto_tel ? ' · ' + n.contacto_tel : '') + '\nVendedor: ' + (E.yo.nombre || E.yo.correo),
+        start: { dateTime: loc(ini), timeZone: zona }, end: { dateTime: loc(fin), timeZone: zona }, attendees: gente.concat(cli ? [cli] : []).filter(function (c) { return c !== E.yo.correo; }).map(function (c) { return { email: c }; }),
+        reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 1440 }, { method: 'popup', minutes: 60 }] } }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error && j.error.message || 'Calendar rechazó la visita'); return j; }); });
+  }).then(function (ev) {
+    if (!ev) return;
+    var cuando = ini.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + hora, lugar = $('v-lugar').value.trim();
+    return llamar('negocios/' + id + '/actividades', 'POST', { tipo: 'tarea', vence: dia, texto: 'Visita técnica: ' + cuando + (lugar ? '\nLugar: ' + lugar : '') + '\nVan: ' + gente.map(nombreDe).join(', ') + (cli ? '\nCliente invitado: ' + cli : '') })
+      .then(function () { return n.etapa === 'visita' ? null : llamar('negocios/' + id + '/etapa', 'POST', { etapa: 'visita', nota: 'Visita agendada para el ' + cuando }); })
+      .then(function () { cerrarModal(); aviso('Visita agendada y negocio en "Visita técnica"'); refrescar(); });
+  }).catch(function (e) { libre(); aviso(e.message, true); });
 }
 
 // ── Alta y edición ────────────────────────────────────────────────────────
