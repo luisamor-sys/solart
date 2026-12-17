@@ -144,7 +144,7 @@ function iniciar() {
 }
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
 function pintarNav() {
-  var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas'], ['propuestas', 'Propuestas'], ['agenda', 'Agenda'], ['material', 'Material de venta']];
+  var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas'], ['propuestas', 'Propuestas'], ['agenda', 'Agenda'], ['material', 'Material de venta'], ['reportes', 'Reportes']];
   if (todo()) v.push(['prospectos', 'Prospectos por asignar']);
   if (todo()) v.push(['usuarios', 'Usuarios']);
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
@@ -166,6 +166,7 @@ function cargar() {
   else if (E.vista === 'propuestas') pintarPropuestas();
   else if (E.vista === 'agenda') pintarAgenda();
   else if (E.vista === 'material') pintarMaterial();
+  else if (E.vista === 'reportes') pintarReportes();
   else if (E.vista === 'prospectos') pintarProspectos();
   else if (E.vista === 'usuarios') pintarUsuarios();
   else if (E.vista === 'bitacora') pintarBitacora();
@@ -261,7 +262,7 @@ function pintarLista() {
 // ── Ficha del negocio ─────────────────────────────────────────────────────
 function abrir(id) {
   E.abierto = id; $('panel').classList.add('on'); $('p-tit').textContent = 'Cargando…'; $('p-cuerpo').innerHTML = '';
-  intento(llamar('negocios/' + id), function (j) { E.det = j; pintarFicha(); });
+  intento(llamar('negocios/' + id), function (j) { E.det = j; pintarFicha(); autoRespuestas(); });
 }
 function cerrarPanel() { $('panel').classList.remove('on'); E.abierto = null; }
 function soloTel(t) { var d = String(t || '').replace(/\D/g, ''); if (d.length === 10) d = '52' + d; return d; }
@@ -282,7 +283,7 @@ function pintarFicha() {
     '</div>' +
     (notas ? '<div class="acc">' +
       (tel ? '<button class="btn wa" onclick="mensaje(\'whatsapp\')">WhatsApp</button>' : '') +
-      (n.contacto_correo ? '<button class="btn sec" onclick="mensaje(\'correo\')">Correo</button>' : '') +
+      (n.contacto_correo ? '<button class="btn sec" onclick="mensaje(\'correo\')">Correo</button><button class="btn sec" onclick="buscarRespuestas()">Buscar respuestas del cliente</button>' : '') +
       (tel ? '<a class="btn sec" style="text-decoration:none" href="tel:+' + tel + '" onclick="setTimeout(function(){registrar(\'llamada\')},400)">Llamar</a>' : '') +
       (ed ? '<button class="btn sec" onclick="editar()">Editar datos</button>' : '') + '</div>' : '') +
     '<div class="sec-t">Para vender</div><div class="acc">' +
@@ -373,7 +374,8 @@ function mensaje(canal, bor) {
         '<div id="x-meet-datos" class="dos" style="display:' + (bor.meet ? 'grid' : 'none') + '"><label>Día<input id="x-dia" type="date" value="' + h(bor.meet ? bor.meet.dia : f) + '"></label><label>Hora<input id="x-hora" type="time" value="' + h(bor.meet ? bor.meet.hora : '10:00') + '"></label></div>' +
         '<div class="acc"><button class="btn" onclick="revisarCorreo()">Revisar antes de enviar</button><button class="btn sec" onclick="enviarMensaje(\'correo\')">Abrir en mi programa de correo</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>' +
         '<p style="font-size:12px;color:#6b7280">Sale de tu cuenta ' + h(E.yo.correo) + ' con el diseño de SOLART y queda en tus Enviados. Nada se envía hasta que lo confirmes en el siguiente paso.</p>'
-      : '<div class="acc"><button class="btn wa" onclick="enviarMensaje(\'whatsapp\')">Abrir WhatsApp y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>') + '</div>');
+      : (E.yo.wa ? '<label>Plantilla aprobada por Meta (solo si el cliente no ha escrito en las últimas 24 horas)<input id="x-wapl" placeholder="nombre_de_la_plantilla"></label>' : '') +
+        '<div class="acc">' + (E.yo.wa ? '<button class="btn wa" onclick="enviarWA()">Enviar desde el número de SOLART</button>' : '') + '<button class="btn ' + (E.yo.wa ? 'sec' : 'wa') + '" onclick="enviarMensaje(\'whatsapp\')">Abrir WhatsApp y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>') + '</div>');
   var poner = function () {
     $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo).replace('{liga}', ligaOnePager(n));
   };
@@ -1090,12 +1092,76 @@ function abrirModal(html) { $('modal-m').innerHTML = html; $('modal').classList.
 function cerrarModal() { $('modal').classList.remove('on'); }
 
 // ── Tareas, usuarios y bitácora ───────────────────────────────────────────
+// ── Reportes: pronóstico, vendedores, motivos de pérdida, tiempos y negocios sin movimiento ──
+function barra(v, max, color) { return '<div style="background:#eef2f7;border-radius:6px;height:10px;min-width:80px"><div style="background:' + (color || '#006099') + ';height:10px;border-radius:6px;width:' + (max ? Math.max(2, Math.round(100 * v / max)) : 0) + '%"></div></div>'; }
+function pintarReportes() {
+  intento(llamar('reportes'), function (j) {
+    var tot = j.etapas.reduce(function (a, e) { return a + e.monto; }, 0), esp = j.etapas.reduce(function (a, e) { return a + e.esperado; }, 0), maxE = Math.max.apply(null, j.etapas.map(function (e) { return e.monto; }).concat([1]));
+    var maxV = Math.max.apply(null, j.vendedores.map(function (v) { return v.monto; }).concat([1])), maxM = Math.max.apply(null, j.motivos.map(function (m) { return m.negocios; }).concat([1]));
+    var nota = function (t) { return '<p style="font-size:12.5px;color:#6b7280;margin:4px 0 10px">' + t + '</p>'; };
+    $('main').innerHTML = (j.propio ? '<div class="caja" style="padding:10px 14px">Estos reportes son solo de tus negocios.</div>' : '') +
+      '<div class="caja"><h2>Pronóstico de ventas</h2>' + nota('Cuánto dinero hay en cada etapa y cuánto se espera cerrar, según la probabilidad de cada etapa. Sin IVA, en pesos (dólares a $17.22).') +
+        '<div class="dos" style="margin-bottom:12px"><div><small>En negociación</small><br><b style="font-size:22px">' + millones(tot) + '</b></div><div><small>Cierre esperado</small><br><b style="font-size:22px;color:#15803d">' + millones(esp) + '</b></div></div>' +
+        '<table><tr><th>Etapa</th><th>Negocios</th><th>Monto</th><th class="oc"></th><th>Probabilidad</th><th>Esperado</th></tr>' + j.etapas.map(function (e) {
+          return '<tr><td>' + h(e.nombre) + '</td><td>' + e.negocios + '</td><td>' + millones(e.monto) + '</td><td class="oc" style="width:28%">' + barra(e.monto, maxE) + '</td><td>' + e.prob + ' %</td><td><b>' + millones(e.esperado) + '</b></td></tr>'; }).join('') + '</table></div>' +
+      '<div class="caja"><h2>Desempeño por vendedor</h2>' + nota('Actividades = notas, llamadas, WhatsApp y correos registrados en los últimos 30 días. Sin movimiento = negocios abiertos con ' + j.dias_aviso + ' días o más sin nada registrado.') +
+        '<table><tr><th>Vendedor</th><th>Abiertos</th><th>Monto abierto</th><th class="oc"></th><th>Ganados</th><th>Perdidos</th><th>Actividades</th><th>Sin movimiento</th></tr>' + j.vendedores.map(function (v) {
+          return '<tr><td>' + h(v.nombre) + '</td><td>' + v.abiertos + '</td><td>' + millones(v.monto) + '</td><td class="oc" style="width:20%">' + barra(v.monto, maxV) + '</td><td>' + v.ganados + '</td><td>' + v.perdidos + '</td><td>' + v.actividades + '</td><td' + (v.quietos ? ' style="color:#b45309;font-weight:600"' : '') + '>' + v.quietos + '</td></tr>'; }).join('') + '</table></div>' +
+      '<div class="caja"><h2>Por qué se pierden los negocios</h2>' + (j.motivos.length ? '<table><tr><th>Motivo</th><th>Negocios</th><th class="oc"></th><th>Monto perdido</th></tr>' + j.motivos.map(function (m) {
+          return '<tr><td>' + h(m.motivo) + '</td><td>' + m.negocios + '</td><td class="oc" style="width:30%">' + barra(m.negocios, maxM, '#dc2626') + '</td><td>' + millones(m.monto) + '</td></tr>'; }).join('') + '</table>' : '<div class="vacio">No hay negocios perdidos</div>') + '</div>' +
+      '<div class="caja"><h2>Tiempos y avance reales por etapa</h2>' + nota(j.desde ? 'Con los movimientos registrados desde el ' + fecha(j.desde) + '. Entre más días pasen, más confiable es.' : 'Aún no hay movimientos registrados. Desde hoy, cada cambio de etapa guarda cuántos días duró el negocio en la etapa anterior; aquí saldrán el tiempo promedio y el avance real.') +
+        (j.tiempos.length ? '<table><tr><th>Etapa</th><th>Negocios que salieron</th><th>Días promedio en la etapa</th><th>Avanzaron</th><th>Se perdieron</th></tr>' + j.tiempos.map(function (t) {
+          return '<tr><td>' + h(t.nombre) + '</td><td>' + t.salidas + '</td><td>' + num(t.dias) + '</td><td>' + t.avanzaron + ' (' + Math.round(100 * t.avanzaron / t.salidas) + ' %)</td><td>' + t.perdidos + '</td></tr>'; }).join('') + '</table>' : '') + '</div>' +
+      '<div class="caja"><h2>Negocios sin movimiento</h2>' + nota('Abiertos, con ' + j.dias_aviso + ' días o más sin nota, llamada, mensaje ni cambio. Primero los de mayor monto.') +
+        (j.quietos.length ? '<table><tr><th>Negocio</th><th>Etapa</th><th class="oc">Vendedor</th><th>Monto</th><th>Días</th></tr>' + j.quietos.map(function (n) {
+          return '<tr class="fila" onclick="abrir(' + n.id + ')"><td><b>' + h(n.titulo) + '</b><br><small>' + h(n.empresa || '') + '</small></td><td>' + h(n.etapa) + '</td><td class="oc">' + h(n.dueno || '—') + '</td><td>' + millones(n.monto) + '</td><td>' + n.dias + '</td></tr>'; }).join('') + '</table>' : '<div class="vacio">Todo tiene movimiento reciente</div>') + '</div>';
+  });
+}
+// ── Respuestas del cliente por correo: se leen del Gmail de quien usa el CRM y quedan en el historial ──
+function correosCliente() {
+  var n = E.det.negocio, l = [n.contacto_correo].concat((E.det.contactos || []).map(function (c) { return c.correo; }));
+  return l.filter(function (c, i) { return c && CORREO_OK.test(c) && l.indexOf(c) === i; }).slice(0, 6);
+}
+function buscarRespuestas(callado) {
+  var id = E.abierto, de = correosCliente();
+  if (!de.length) return callado ? null : aviso('Este negocio no tiene correo de contacto', true);
+  E.revisado = E.revisado || {}; E.revisado[id] = 1;
+  var tok, G = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
+  var pedir = function (u) { return fetch(u, { headers: { Authorization: 'Bearer ' + tok } }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || 'Gmail no respondió'); return j; }); }); };
+  permisoGoogle('gmail.readonly').then(function (t) { tok = t; return pedir(G + '?maxResults=15&q=' + encodeURIComponent('from:(' + de.join(' OR ') + ') newer_than:120d')); })
+    .then(function (j) { return Promise.all((j.messages || []).map(function (m) { return pedir(G + '/' + m.id + '?format=metadata&metadataHeaders=Subject&metadataHeaders=From'); })); })
+    .then(function (ms) {
+      var correos = ms.map(function (m) {
+        var c = function (k) { return ((m.payload.headers || []).filter(function (x) { return x.name.toLowerCase() === k; })[0] || {}).value || ''; };
+        return { ref: m.id, de: c('from'), asunto: c('subject'), texto: m.snippet || '', fecha: new Date(parseInt(m.internalDate, 10)).toISOString().slice(0, 19).replace('T', ' ') };
+      });
+      return correos.length ? llamar('negocios/' + id + '/correos', 'POST', { correos: correos }) : { nuevos: 0 };
+    }).then(function (j) { if (j.nuevos) { aviso(j.nuevos + (j.nuevos === 1 ? ' respuesta nueva del cliente' : ' respuestas nuevas del cliente')); if (E.abierto === id) abrir(id); } else if (!callado) aviso('No hay respuestas nuevas del cliente'); })
+    .catch(function (e) { if (!callado) aviso(e.message, true); });
+}
+function autoRespuestas() {   // si ya dio el permiso en esta sesión, revisa solo al abrir cada negocio
+  var g = permisos['gmail.readonly'];
+  if (g && g.token && g.vence - Date.now() > 60000 && !(E.revisado || {})[E.abierto] && E.det && correosCliente().length) buscarRespuestas(true);
+}
+// ── WhatsApp por la API de Meta (cuando ya está conectada) ──
+function enviarWA() {
+  var t = $('x-texto').value.trim(), pl = $('x-wapl').value.trim();
+  if (!t && !pl) return aviso('Escribe el mensaje', true);
+  if (!confirm('¿Enviar este WhatsApp a ' + (E.det.negocio.contacto || 'el cliente') + ' desde el número de SOLART?')) return;
+  intento(llamar('negocios/' + E.abierto + '/whatsapp', 'POST', { texto: t, plantilla: pl }), function () { cerrarModal(); aviso('WhatsApp enviado'); refrescar(); });
+}
+function ajusteRecordatorios(si) { intento(llamar('config', 'POST', { clave: 'recordatorios', valor: si ? '1' : '0' }), function () { aviso(si ? 'Recordatorios automáticos encendidos' : 'Recordatorios automáticos apagados'); }); }
+
 function pintarTareas() {
   intento(llamar('resumen'), function (j) {
     $('main').innerHTML = '<div class="caja"><h2>Tareas pendientes</h2>' + (j.tareas.map(function (t) {
       return '<div class="act tarea"><div class="q">' + h(t.titulo) + (t.vence ? ' · vence ' + fecha(t.vence) : '') + '</div><div class="t">' + h(t.texto) + '</div>' +
         '<button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="tareaHecha(' + t.id + ')">Marcar hecha</button> <button class="btn sec" style="margin-top:4px;padding:4px 10px" onclick="abrir(' + t.negocio_id + ')">Ver negocio</button></div>';
     }).join('') || '<div class="vacio">No hay tareas pendientes</div>') + '</div>' +
+    '<div class="caja"><h2>Tus negocios sin movimiento</h2><p style="font-size:12.5px;color:#6b7280;margin-bottom:8px">Abiertos, con ' + j.dias_aviso + ' días o más sin nota, llamada, mensaje ni cambio de etapa.</p>' + ((j.quietos || []).map(function (n) {
+      return '<div class="act etapa" style="cursor:pointer" onclick="abrir(' + n.id + ')"><div class="q">' + h(n.etapa) + ' · ' + n.dias + ' días sin movimiento</div><div class="t"><b>' + h(n.titulo) + '</b></div></div>';
+    }).join('') || '<div class="vacio">Todos tus negocios tienen movimiento reciente</div>') +
+    (E.yo.rol === 'admin' ? '<label style="display:block;margin-top:12px;font-size:12.5px;color:#4b5563"><input type="checkbox" style="width:auto"' + (j.recordatorios ? ' checked' : '') + ' onchange="ajusteRecordatorios(this.checked)"> Dejarle a cada vendedor, una vez al día, una tarea de seguimiento en sus negocios sin movimiento</label>' : '') + '</div>' +
     '<div class="caja"><h2>Negocios por etapa</h2><table><tr><th>Etapa</th><th>Negocios</th></tr>' + j.por_etapa.map(function (e) { return '<tr><td>' + h(e.nombre) + '</td><td>' + e.negocios + '</td></tr>'; }).join('') + '</table></div>';
   });
 }
@@ -1131,7 +1197,7 @@ function guardarUsuario() {
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
-var ACCIONES = { 'asignar prospectos': 'Repartió prospectos', 'conectar claude': 'Conectó su Claude', 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
+var ACCIONES = { 'asignar prospectos': 'Repartió prospectos', 'conectar claude': 'Conectó su Claude', 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', 'respuestas de correo': 'Registró respuestas del cliente', 'whatsapp sin negocio': 'WhatsApp de un número sin negocio', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
   archivar: 'Archivó', restaurar: 'Restauró', borrar: 'Borró el negocio', 'pedir propuesta': 'Pidió propuesta a ingeniería', 'subir archivo': 'Subió un archivo', 'quitar archivo': 'Quitó un archivo', usuario: 'Cambió un usuario', alta: 'Primera entrada', importar: 'Importación',
   'solicitud ingenieria': 'Autorizó una propuesta a Ingeniería', 'solicitud operaciones': 'Pasó una propuesta a Operaciones', 'solicitud regresar': 'Regresó una propuesta al vendedor', 'solicitud dato': 'Mandó el dato que faltaba', 'solicitud entregar': 'Entregó una propuesta', 'solicitud aprobar': 'Aprobó una propuesta', 'solicitud devolver': 'Devolvió una propuesta a Operaciones',
   'solicitud en_proceso': 'Tomó una solicitud', 'solicitud entregada': 'Entregó una propuesta', 'solicitud pendiente': 'Regresó una solicitud a pendiente' };
