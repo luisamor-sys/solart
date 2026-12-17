@@ -34,6 +34,9 @@ main { padding: 0 16px 80px; }
 .col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
+.pasos { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; } .pasos div { flex: 1 1 110px; background: #f3f4f6; color: #6b7280; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.pasos b { background: #d1d5db; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none; } .pasos .hecho { background: #ecfdf5; color: #047857; } .pasos .hecho b { background: #10b981; } .pasos .hoy { background: #006099; color: #fff; } .pasos .hoy b { background: #f59e0b; }
+.paso-c h2 { margin-bottom: 4px; } .paso-c .q { color: #6b7280; font-size: 13px; margin-bottom: 10px; }
 .monto { font-size: 19px; font-weight: 800; color: #0f172a; padding: 2px 2px 0; } .conv { font-size: 11.5px; color: #047857; font-weight: 600; padding: 0 2px 4px; }
 .leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; } .leyenda summary { cursor: pointer; list-style: none; } .leyenda summary::-webkit-details-marker { display: none; } .leyenda .sello { margin: 0 6px 0 0; } .leyenda > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
 .reparto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; } .reparto .op { margin: 0; } .reparto .op p { font-size: 13px; color: #6b7280; margin: 4px 0 12px; } .reparto input { font-size: 15px; padding: 11px 12px; width: 100%; box-sizing: border-box; border: 1.5px solid #d1d5db; border-radius: 10px; }
@@ -146,7 +149,7 @@ function pintarNav() {
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
   $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
 }
-function ver(v) { E.vista = v; pintarNav(); cargar(); }
+function ver(v) { E.vista = v; if (E.flujo) { E.flujo = null; E.abierto = null; } pintarNav(); cargar(); }
 
 function cargar() {
   var b = $('barra'); b.innerHTML = '';
@@ -296,7 +299,7 @@ function pintarFicha() {
   if ($('a-tipo')) $('a-tipo').onchange = function () { $('a-vence').style.display = this.value === 'tarea' ? 'block' : 'none'; $('a-gt-l').style.display = this.value === 'tarea' ? 'block' : 'none'; };
 }
 function ligas(s) { return h(s).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 60 ? u.slice(0, 57) + '…' : u) + '</a>'; }); }
-function refrescar() { if (E.abierto) abrir(E.abierto); if (E.vista === 'tablero' || E.vista === 'lista') traer(); }
+function refrescar() { if (E.flujo) return abrirFlujo(E.flujo); if (E.abierto) abrir(E.abierto); if (E.vista === 'tablero' || E.vista === 'lista') traer(); }
 function mover() {
   intento(llamar('negocios/' + E.abierto + '/etapa', 'POST', { etapa: $('m-etapa').value, motivo: $('m-motivo').value }), function () { aviso('Etapa actualizada'); refrescar(); });
 }
@@ -592,9 +595,8 @@ function pintarPropuestas() {
         return '<div class="act ' + (s.estado === 'pendiente' ? 'etapa' : s.estado === 'en_proceso' ? 'correo' : 'whatsapp') + '"><div class="q"><span class="chip">' + nombre[s.estado] + '</span> · pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d' +
           (s.atiende ? ' · atiende ' + h(s.atiende_nombre || s.atiende) : '') + '</div><div class="t"><b>' + h(s.titulo) + '</b>' + (s.empresa && s.empresa !== s.titulo ? ' · ' + h(s.empresa) : '') + '\n' + ligas(s.detalle) +
           (s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div>' + ((s.archivos || []).length ? '<div style="margin:6px 0">' + listaArchivos(s.archivos) + '</div>' : '') + '<div class="acc">' +
-          '<button class="btn sec" onclick="abrir(' + s.negocio_id + ')">Ver negocio</button>' +
-          (at && s.estado !== 'entregada' ? '<a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + s.negocio_id + '">Hacer cotización</a>' +
-            (s.estado === 'pendiente' ? '<button class="btn sec" onclick="atender(' + i + ', \'en_proceso\')">La tomo</button>' : '') + '<button class="btn sec" onclick="entregar(' + i + ')">Entregar</button>' : '') + '</div></div>';
+          (at ? '<button class="btn" onclick="abrirFlujo(' + s.id + ')">' + (s.estado === 'pendiente' ? 'Atender' : s.estado === 'entregada' ? 'Ver recorrido' : 'Continuar · paso ' + (s.paso || 2) + ' de 5') + '</button>' : '') +
+          '<button class="btn sec" onclick="abrir(' + s.negocio_id + ')">Ver negocio</button></div></div>';
       }).join('') || '<div class="vacio">No hay solicitudes ' + (E.solTodas ? '' : 'abiertas') + '</div>') + '</div>';
   });
 }
@@ -605,6 +607,66 @@ function entregar(i) {
   abrirModal('<h2>Entregar propuesta</h2><div class="form"><label>Resultado o liga de la propuesta<textarea id="e-resp" placeholder="Pega la liga de la presentación o describe el resultado: kWp, precio, retorno…"></textarea></label>' +
     '<p style="font-size:12px;color:#6b7280">Si guardaste la cotización desde el cotizador, el negocio ya trae los números y la liga; aquí basta con avisar.</p>' +
     '<div class="acc"><button class="btn" onclick="atender(' + i + ', \'entregada\', $(\'e-resp\').value)">Entregar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+
+// ── Recorrido de ingeniería: una solicitud, cinco pasos en orden ───────────
+var PASOS = ['Recibida', 'Datos del recibo', 'Cotización', 'Documentos', 'Entrega'];
+function abrirFlujo(id, verPaso) {
+  E.flujo = id; E.flujoVer = verPaso || null; cerrarPanel();
+  llamar('solicitudes?estado=todas').then(function (j) {
+    var s = j.solicitudes.filter(function (x) { return x.id === id; })[0];
+    if (!s) throw new Error('No encontré esa solicitud');
+    E.flujoSol = s;
+    return llamar('negocios/' + s.negocio_id).then(function (d) { E.det = d; E.abierto = s.negocio_id; pintarFlujo(); });
+  }).catch(function (e) { aviso(e.message, true); });
+}
+function salirFlujo() { E.flujo = null; E.abierto = null; pintarPropuestas(); }
+function pintarFlujo() {
+  var s = E.flujoSol, n = E.det.negocio, real = s.estado === 'pendiente' ? 1 : s.estado === 'entregada' ? 5 : Math.max(s.paso || 2, 2), p = E.flujoVer || real;
+  var d = {}; try { d = JSON.parse(s.datos || '{}'); } catch (e) {}
+  var archivos = (E.det.archivos || []), recibo = archivos.length ? '<div class="sec-t">Archivos del negocio</div>' + listaArchivos(archivos) : '<p style="color:#b45309;font-size:13px">El vendedor no adjuntó archivos.</p>';
+  var numeros = '<div class="dos"><div><small>Tamaño</small><br><b>' + num(n.kwp, ' kWp') + '</b></div><div><small>Precio</small><br><b>' + dinero(n.precio, n.moneda) + '</b></div></div><div class="dos" style="margin-top:8px"><div><small>Retorno</small><br><b>' + num(n.retorno, ' años') + '</b></div><div><small>Energía cubierta</small><br><b>' + num(n.energia_pct, ' %') + '</b></div></div>';
+  var cuerpo = '';
+  if (p === 1) cuerpo = '<h2>1 · Solicitud recibida</h2><p class="q">Pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d</p><div class="act etapa"><div class="t">' + ligas(s.detalle) + '</div></div>' + recibo +
+      (s.estado === 'pendiente' ? '<div class="acc"><button class="btn" onclick="pasoFlujo({ estado: \'en_proceso\', paso: 2 })">La tomo y empiezo →</button></div>' : '');
+  else if (p === 2) cuerpo = '<h2>2 · Datos del recibo</h2><p class="q">Captura lo que dice el recibo de CFE. Si falta algo, pídeselo al vendedor.</p>' + recibo +
+      '<div class="form"><div class="dos"><label>Consumo mensual promedio (kWh)<input id="fl-kwh" type="number" value="' + h(d.kwh || '') + '"></label><label>Demanda máxima (kW)<input id="fl-dem" type="number" value="' + h(d.demanda || '') + '"></label></div>' +
+      '<label>Tarifa<select id="fl-tar">' + ['', 'GDMTH', 'GDMTO', 'GDBT', 'PDBT', 'DIST', 'DIT', 'Otra'].map(function (x) { return '<option' + ((d.tarifa || n.tarifa || '') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+      '<label>Notas técnicas (techo disponible, restricciones, lo que haga falta)<textarea id="fl-notas">' + h(d.notas || '') + '</textarea></label>' +
+      '<div class="acc"><button class="btn" onclick="guardarRecibo()">Guardar y seguir →</button><button class="btn sec" onclick="pedirDato()">Pedir un dato al vendedor</button></div></div>';
+  else if (p === 3) cuerpo = '<h2>3 · Cotización</h2><p class="q">Abre el cotizador, calcula y toca "Guardar en el negocio". Al regresar, toca "Actualizar" y los números aparecen aquí.</p>' +
+      (d.kwh || d.tarifa ? '<p style="font-size:13px">Del recibo: ' + [d.kwh ? Number(d.kwh).toLocaleString('es-MX') + ' kWh al mes' : '', d.demanda ? d.demanda + ' kW de demanda' : '', d.tarifa ? 'tarifa ' + h(d.tarifa) : ''].filter(Boolean).join(' · ') + '</p>' : '') +
+      '<div class="acc"><a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + n.id + '">Abrir el cotizador</a><button class="btn sec" onclick="refrescar()">Actualizar</button></div>' +
+      '<div class="sec-t">Números del negocio</div>' + numeros +
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:#006099">Capturar los números a mano</summary><div class="form" style="margin-top:8px"><div class="dos"><label>kWp<input id="fl-kwp" type="number" value="' + h(n.kwp == null ? '' : n.kwp) + '"></label><label>Precio sin IVA<input id="fl-precio" type="number" value="' + h(n.precio == null ? '' : n.precio) + '"></label></div>' +
+      '<div class="dos"><label>Retorno (años)<input id="fl-ret" type="number" value="' + h(n.retorno == null ? '' : n.retorno) + '"></label><label>% de energía cubierta<input id="fl-en" type="number" value="' + h(n.energia_pct == null ? '' : n.energia_pct) + '"></label></div><div class="acc"><button class="btn sec" onclick="numerosMano()">Guardar números</button></div></div></details>' +
+      '<div class="acc" style="margin-top:12px"><button class="btn" onclick="' + (n.kwp && n.precio ? 'pasoFlujo({ paso: 4 })' : 'aviso(\'Primero guarda la cotización: faltan el tamaño o el precio\', true)') + '">Seguir →</button></div>';
+  else if (p === 4) cuerpo = '<h2>4 · Documentos</h2><p class="q">Deja la propuesta y la memoria de cálculo en la carpeta del cliente. Lo que subas o crees aquí queda en Google Drive.</p>' +
+      '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div>' +
+      '<div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(archivos, true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
+      '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo al CRM<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' +
+      '<div class="acc" style="margin-top:12px"><button class="btn" onclick="pasoFlujo({ paso: 5 })">Seguir →</button></div>';
+  else cuerpo = s.estado === 'entregada' ? '<h2>5 · Entregada ✓</h2><p class="q">Atendió ' + h(s.atiende_nombre || s.atiende || '') + '</p><div class="act whatsapp"><div class="t">' + ligas(s.respuesta) + '</div></div>' + numeros
+    : '<h2>5 · Entrega al vendedor</h2><p class="q">El vendedor lo verá en el historial del negocio. Si el negocio aún no tiene propuesta, pasa solo a "4 · Propuesta inicial".</p>' + numeros +
+      '<div class="form" style="margin-top:10px"><label>Mensaje para el vendedor<textarea id="fl-resp" style="min-height:120px">' + h('Propuesta lista: ' + [n.kwp ? num(n.kwp, ' kWp') : '', n.precio ? dinero(n.precio, n.moneda) + ' sin IVA' : '', n.retorno ? 'retorno de ' + num(n.retorno, ' años') : '', n.energia_pct ? 'cubre ' + num(n.energia_pct, ' %') + ' de su energía' : ''].filter(Boolean).join(' · ') + (n.carpeta ? '\nDocumentos: https://drive.google.com/drive/folders/' + n.carpeta : '')) + '</textarea></label>' +
+      '<div class="acc"><button class="btn" style="background:#15803d;border-color:#15803d" onclick="pasoFlujo({ estado: \'entregada\', respuesta: $(\'fl-resp\').value })">✅ Entregar al vendedor</button></div></div>';
+  $('main').innerHTML = '<div class="acc" style="margin-bottom:10px"><button class="btn sec" onclick="salirFlujo()">← Todas las solicitudes</button><button class="btn sec" onclick="var i=E.abierto;E.flujo=null;abrir(i)">Ver ficha del negocio</button></div>' +
+    '<div class="caja"><h2 style="margin-bottom:2px">' + h(n.titulo) + '</h2><p class="q" style="margin-bottom:12px">' + h(n.empresa || '') + (n.dueno_nombre ? ' · vendedor: ' + h(n.dueno_nombre) : '') + '</p>' +
+    '<div class="pasos">' + PASOS.map(function (t, i) { var k = i + 1; return '<div class="' + (k === p ? 'hoy' : k < real || s.estado === 'entregada' ? 'hecho' : '') + '"' + (k <= real && k !== p ? ' onclick="abrirFlujo(' + s.id + ', ' + k + ')" style="cursor:pointer"' : '') + '><b>' + (k < real || s.estado === 'entregada' ? '✓' : k) + '</b>' + t + '</div>'; }).join('') + '</div>' +
+    '<div class="paso-c">' + cuerpo + '</div></div>';
+  if (p === 4 && n.carpeta && permisos.drive && permisos.drive.token) listarDrive();
+}
+function pasoFlujo(d) {
+  intento(llamar('solicitudes/' + E.flujoSol.id, 'POST', d), function () { if (d.estado === 'entregada') aviso('Propuesta entregada al vendedor'); abrirFlujo(E.flujo); });
+}
+function guardarRecibo() { pasoFlujo({ paso: 3, datos: { kwh: $('fl-kwh').value, demanda: $('fl-dem').value, tarifa: $('fl-tar').value, notas: $('fl-notas').value.trim() } }); }
+function pedirDato() {
+  var q = prompt('¿Qué dato necesitas del vendedor?'); if (!q || !q.trim()) return;
+  intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: 'tarea', texto: 'Ingeniería necesita para la propuesta: ' + q.trim() }), function () { aviso('Se le dejó la tarea al vendedor'); });
+}
+function numerosMano() {
+  var v = function (id) { var x = $(id).value; return x === '' ? '' : parseFloat(x); };
+  intento(llamar('negocios/' + E.abierto, 'PATCH', { kwp: v('fl-kwp'), precio: v('fl-precio'), retorno: v('fl-ret'), energia_pct: v('fl-en') }), function () { aviso('Números guardados'); refrescar(); });
 }
 
 // ── Agenda: Google Calendar de quien usa el CRM ───────────────────────────
