@@ -33,6 +33,8 @@ main { padding: 0 16px 80px; }
 .col h3 small { font-weight: 600; color: #6b7280; white-space: nowrap; }
 .col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
+.sello.c4 { background: #f59e0b; color: #fff; } .sello.c3 { background: #fef3c7; color: #92400e; }
 .tarj:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .tarj b { display: block; font-size: 13px; line-height: 1.25; }
 .tarj .m { font-size: 11.5px; color: #6b7280; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -169,8 +171,19 @@ function pintarTablero() {
       (l.length ? l.map(tarjeta).join('') : '<div class="vacio">Sin negocios</div>') + '</div></div>';
   }).join('') + '</div>';
 }
+// Los 4 criterios de selección de SOLART, todos con el mismo peso
+var CON_PROPUESTA = ['presentada', 'visita', 'formal', 'decision', 'cierre', 'instalacion', 'entregado'];
+function criterios(n) {
+  var c = [['Tamaño de 150 a 1,000 kWp', n.kwp >= 150 && n.kwp <= 1000], ['Propuesta presentada', CON_PROPUESTA.indexOf(n.etapa) >= 0],
+    ['Retorno menor a 3 años', n.retorno != null && n.retorno !== '' && n.retorno > 0 && n.retorno < 3], ['Más de 50 % de la energía', n.energia_pct > 50]];
+  return { lista: c, n: c.filter(function (x) { return x[1]; }).length };
+}
+function sello(n) {
+  var c = criterios(n); if (c.n < 3) return '';
+  return '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Cumple 4 de 4' : '3 de 4') + '</span>';
+}
 function tarjeta(n) {
-  return '<div class="tarj ' + ritmo(n) + '"' + (E.yo.rol !== 'ingenieria' ? ' draggable="true" ondragstart="tomar(event, ' + n.id + ')" ondragend="this.classList.remove(\'arrastrando\')"' : '') + ' onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span></div>' +
+  return '<div class="tarj ' + ritmo(n) + '"' + (E.yo.rol !== 'ingenieria' ? ' draggable="true" ondragstart="tomar(event, ' + n.id + ')" ondragend="this.classList.remove(\'arrastrando\')"' : '') + ' onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span>' + sello(n) + '</div>' +
     '<div class="m"><span>' + num(n.kwp, ' kWp') + '</span><span>' + dinero(n.precio, n.moneda) + '</span></div>' +
     '<div class="m"><span>' + h(n.dueno_nombre || 'Sin dueño') + '</span><span>' + n.dias_en_etapa + ' d en etapa</span></div></div>';
 }
@@ -191,7 +204,7 @@ function soltar(ev, col) {
 function pintarLista() {
   $('main').innerHTML = '<table><tr><th>Negocio</th><th>Etapa</th><th class="oc">kWp</th><th class="oc">Precio</th><th class="oc">Dueño</th><th>Días</th></tr>' +
     (E.negocios.map(function (n) {
-      return '<tr class="fila" onclick="abrir(' + n.id + ')"><td><b>' + h(n.titulo) + '</b><br><small>' + h(n.empresa || '') + '</small></td><td>' + h(n.etapa_nombre) + '</td><td class="oc">' + num(n.kwp) +
+      return '<tr class="fila" onclick="abrir(' + n.id + ')"><td><b>' + h(n.titulo) + '</b>' + sello(n) + '<br><small>' + h(n.empresa || '') + '</small></td><td>' + h(n.etapa_nombre) + '</td><td class="oc">' + num(n.kwp) +
         '</td><td class="oc">' + dinero(n.precio, n.moneda) + '</td><td class="oc">' + h(n.dueno_nombre || '—') + '</td><td>' + n.dias_en_etapa + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="vacio">Sin resultados</td></tr>') + '</table>';
 }
@@ -230,6 +243,7 @@ function pintarFicha() {
       (E.det.puede_editar ? '<button class="btn sec" onclick="visita()">Agendar visita técnica</button>' : '') +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
+    '<div class="sec-t">Criterios de selección · cumple ' + criterios(n).n + ' de 4</div><div style="font-size:13px;line-height:1.7">' + criterios(n).lista.map(function (x) { return '<div style="color:' + (x[1] ? '#047857' : '#9ca3af') + '">' + (x[1] ? '✓ ' : '✗ ') + x[0] + '</div>'; }).join('') + '</div>' +
     '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div>' +
     '<div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
       (notas ? '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' : '') +
