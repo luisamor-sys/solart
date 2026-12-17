@@ -34,6 +34,7 @@ main { padding: 0 16px 80px; }
 .col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; } .filtros select, .filtros input { width: auto; min-width: 0; flex: 1 1 150px; font-size: 13px; padding: 7px 8px; } .filtros input[type=number] { flex: 0 1 100px; }
 .sello.c4 { background: #f59e0b; color: #fff; } .sello.c3 { background: #fef3c7; color: #92400e; }
 .tarj:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .tarj b { display: block; font-size: 13px; line-height: 1.25; }
@@ -134,6 +135,7 @@ function iniciar() {
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
 function pintarNav() {
   var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas'], ['propuestas', 'Propuestas'], ['agenda', 'Agenda'], ['material', 'Material de venta']];
+  if (todo()) v.push(['prospectos', 'Prospectos por asignar']);
   if (todo()) v.push(['usuarios', 'Usuarios']);
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
   $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
@@ -153,12 +155,16 @@ function cargar() {
   else if (E.vista === 'propuestas') pintarPropuestas();
   else if (E.vista === 'agenda') pintarAgenda();
   else if (E.vista === 'material') pintarMaterial();
+  else if (E.vista === 'prospectos') pintarProspectos();
   else if (E.vista === 'usuarios') pintarUsuarios();
   else if (E.vista === 'bitacora') pintarBitacora();
 }
 function traer() {
-  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
-  intento(llamar('negocios' + q), function (j) { E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero(); });
+  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '&sin_banco=1') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
+  intento(llamar('negocios' + q), function (j) {
+    E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero();
+    if (j.banco && todo()) $('main').insertAdjacentHTML('afterbegin', '<div class="caja" style="margin-bottom:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>Hay <b>' + j.banco.toLocaleString('es-MX') + '</b> prospectos sin dueño, esperando a que se repartan.</span><button class="btn sec" onclick="ver(\'prospectos\')">Repartir prospectos</button></div>');
+  });
 }
 function ritmo(n) { return n.dias_en_etapa >= 30 ? 'lento' : n.dias_en_etapa >= 10 ? 'medio' : 'bien'; }
 
@@ -172,15 +178,16 @@ function pintarTablero() {
   }).join('') + '</div>';
 }
 // Los 4 criterios de selección de SOLART, todos con el mismo peso
-var CON_PROPUESTA = ['presentada', 'visita', 'formal', 'decision', 'cierre', 'instalacion', 'entregado'];
+var CON_PROPUESTA = ['propuesta', 'presentada', 'visita', 'formal', 'decision', 'cierre', 'instalacion', 'entregado'];
 function criterios(n) {
-  var c = [['Tamaño de 150 a 1,000 kWp', n.kwp >= 150 && n.kwp <= 1000], ['Propuesta presentada', CON_PROPUESTA.indexOf(n.etapa) >= 0],
+  var c = [['Tamaño de 150 a 1,000 kWp', n.kwp >= 150 && n.kwp <= 1000], ['Propuesta presentada', !!n.propuesta_previa || CON_PROPUESTA.indexOf(n.etapa) >= 0],
     ['Retorno menor a 3 años', n.retorno != null && n.retorno !== '' && n.retorno > 0 && n.retorno < 3], ['Más de 50 % de la energía', n.energia_pct > 50]];
   return { lista: c, n: c.filter(function (x) { return x[1]; }).length };
 }
 function sello(n) {
-  var c = criterios(n); if (c.n < 3) return '';
-  return '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Cumple 4 de 4' : '3 de 4') + '</span>';
+  var c = criterios(n), top = n.top30 ? '<span class="sello c4" style="background:#006099" title="Una de las 30 cuentas prioritarias">Top 30</span>' : '';
+  if (c.n < 3) return top;
+  return top + '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Cumple 4 de 4' : '3 de 4') + '</span>';
 }
 function tarjeta(n) {
   return '<div class="tarj ' + ritmo(n) + '"' + (E.yo.rol !== 'ingenieria' ? ' draggable="true" ondragstart="tomar(event, ' + n.id + ')" ondragend="this.classList.remove(\'arrastrando\')"' : '') + ' onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span>' + sello(n) + '</div>' +
@@ -791,6 +798,49 @@ function crearCarpeta() {
     .then(function (f) { ligarCarpeta(f.id); }).catch(function (e) { aviso(e.message, true); });
 }
 
+// ── Prospectos por asignar: toda la base del consolidado, con sus mismos filtros ──
+var PF = {};   // filtros activos
+function pintarProspectos(pagina) {
+  E.pPag = pagina || 1;
+  var q = Object.keys(PF).filter(function (k) { return PF[k] !== '' && PF[k] != null; }).map(function (k) { return k + '=' + encodeURIComponent(PF[k]); }).concat(['pagina=' + E.pPag]).join('&');
+  intento(llamar('prospectos?' + q), function (j) {
+    if (j.facetas) E.pFac = j.facetas;
+    var f = E.pFac || {}, sel = function (k, tit, ops) {
+      return '<select onchange="filtroP(\'' + k + '\', this.value)"><option value="">' + tit + '</option>' + ops.map(function (o) { return '<option value="' + h(o[0]) + '"' + (String(PF[k] || '') === String(o[0]) ? ' selected' : '') + '>' + h(o[1]) + '</option>'; }).join('') + '</select>';
+    }, fac = function (k) { return (f[k] || []).map(function (x) { return [x.v, x.v + ' (' + x.n.toLocaleString('es-MX') + ')']; }); },
+    nume = function (k, ph) { return '<input type="number" placeholder="' + ph + '" value="' + h(PF[k] || '') + '" onchange="filtroP(\'' + k + '\', this.value)">'; };
+    var paginas = Math.max(1, Math.ceil(j.total / j.por_pagina));
+    $('main').innerHTML = '<div class="caja"><h2>Prospectos por asignar · ' + j.total.toLocaleString('es-MX') + '</h2>' +
+      '<div class="filtros"><input type="search" placeholder="Buscar empresa, proyecto o contacto…" value="' + h(PF.texto || '') + '" onchange="filtroP(\'texto\', this.value)" style="flex:2 1 240px">' +
+        sel('min', 'Criterios de selección: todos', [[4, '★ Cumple 4 de 4'], [3, '3 o más'], [2, '2 o más'], [1, '1 o más']]) +
+        sel('prio', 'Prioridad: todas', [['1', '🎯 Prioridad (150+ kWp y 50 %+)'], ['conprecio', '🟢 Prioridad completa (con precio)'], ['sinprecio', '🟡 Prioridad, falta precio'], ['sinenergia', '🔵 Prioridad, falta % de energía'], ['sincontacto', '🔴 Prioridad, falta contacto']]) +
+        sel('top30', 'Top 30: todos', [['1', 'Solo las 30 cuentas prioritarias']]) + sel('conprop', 'Propuesta en OneDrive: todas', [['1', '📁 Con propuesta en OneDrive']]) + '</div>' +
+      '<div class="filtros">' + sel('origen', 'Origen: todos', fac('origen')) + sel('estado', 'Estado anterior: todos', fac('estado')) + sel('vendedor', 'Vendedor anterior: todos', fac('vendedor')) +
+        sel('embudo', 'Embudo: todos', fac('embudo')) + sel('etapa_origen', 'Etapa anterior: todas', fac('etapa_origen')) +
+        sel('tipo', 'Tipo: todos', [['FV', '☀️ FV'], ['SC', '🔌 SC'], ['BESS', '🔋 BESS'], ['MANT', '🛠️ Mantenimiento'], ['(vacío)', 'Sin tipo']]) + '</div>' +
+      '<div class="filtros">' + nume('kwmin', 'kWp mín') + nume('kwmax', 'kWp máx') + nume('usdmin', 'USD mín') + nume('usdmax', 'USD máx') + nume('enmin', '% energía mín') +
+        sel('orden', 'Orden: criterios cumplidos', [['usd', 'Mayor valor USD'], ['kwp', 'Mayor tamaño'], ['reciente', 'Contacto más reciente']]) + '<button class="btn sec" onclick="PF={};pintarProspectos()">Limpiar filtros</button></div>' +
+      (j.puede_asignar ? '<div class="acc" style="align-items:center;margin-bottom:8px"><b id="p-n">0 elegidos</b><select id="p-dueno" style="width:auto"><option value="">Asignar a…</option>' + (E.resp || []).filter(function (x) { return x.rol !== 'ingenieria'; }).map(function (x) { return '<option value="' + h(x.correo) + '">' + h(x.nombre || x.correo) + '</option>'; }).join('') + '</select><button class="btn" onclick="asignarP()">Asignar elegidos</button></div>' : '') +
+      '<div style="overflow-x:auto"><table><tr><th>' + (j.puede_asignar ? '<input type="checkbox" style="width:auto" title="Elegir todos los de esta página" onchange="todosP(this.checked)">' : '') + '</th><th>Prospecto</th><th>Origen</th><th>Estado anterior</th><th class="oc">Vendedor anterior</th><th>kWp</th><th class="oc">USD</th><th class="oc">% energía</th><th class="oc">Retorno</th><th class="oc">Últ. contacto</th></tr>' +
+      (j.prospectos.map(function (n) {
+        return '<tr class="fila"><td onclick="event.stopPropagation()">' + (j.puede_asignar ? '<input type="checkbox" class="p-c" style="width:auto" value="' + n.id + '" onchange="cuentaP()">' : '') + '</td><td onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b>' + sello(n) + '<br><small>' + h(n.empresa || '') + (n.contacto ? ' · ' + h(n.contacto) : '') + '</small></td><td>' + h(n.origen || '') + '</td><td>' + h(n.estado_origen || '') + (n.etapa_origen ? '<br><small>' + h(n.etapa_origen) + '</small>' : '') + '</td><td class="oc">' + h(n.dueno_origen || '—') +
+          '</td><td>' + num(n.kwp) + '</td><td class="oc">' + dinero(n.precio_usd) + '</td><td class="oc">' + num(n.energia_pct, ' %') + '</td><td class="oc">' + num(n.retorno, ' años') + '</td><td class="oc">' + fecha(n.ult_contacto) + '</td></tr>';
+      }).join('') || '<tr><td colspan="10" class="vacio">Ningún prospecto con esos filtros</td></tr>') + '</table></div>' +
+      '<div class="acc" style="align-items:center;margin-top:10px">' + (E.pPag > 1 ? '<button class="btn sec" onclick="pintarProspectos(' + (E.pPag - 1) + ')">← Anterior</button>' : '') + '<span>Página ' + E.pPag + ' de ' + paginas + '</span>' + (E.pPag < paginas ? '<button class="btn sec" onclick="pintarProspectos(' + (E.pPag + 1) + ')">Siguiente →</button>' : '') + '</div></div>';
+  });
+}
+function filtroP(k, v) { PF[k] = v; pintarProspectos(); }
+function cuentaP() { var n = document.querySelectorAll('.p-c:checked').length; if ($('p-n')) $('p-n').textContent = n + (n === 1 ? ' elegido' : ' elegidos'); }
+function todosP(si) { Array.prototype.forEach.call(document.querySelectorAll('.p-c'), function (c) { c.checked = si; }); cuentaP(); }
+function asignarP() {
+  var ids = Array.prototype.map.call(document.querySelectorAll('.p-c:checked'), function (c) { return parseInt(c.value, 10); }), d = $('p-dueno').value;
+  if (!ids.length) return aviso('Marca los prospectos que quieres asignar', true);
+  if (!d) return aviso('Elige a quién asignarlos', true);
+  var quien = $('p-dueno').options[$('p-dueno').selectedIndex].text;
+  if (!confirm('¿Asignar ' + ids.length + (ids.length === 1 ? ' prospecto' : ' prospectos') + ' a ' + quien + '?')) return;
+  intento(llamar('prospectos/asignar', 'POST', { ids: ids, dueno: d }), function (j) { aviso(j.asignados + ' asignados a ' + quien); pintarProspectos(E.pPag); });
+}
+
 // ── Alta y edición ────────────────────────────────────────────────────────
 function campos(n) {
   n = n || {};
@@ -856,7 +906,7 @@ function guardarUsuario() {
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
-var ACCIONES = { 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
+var ACCIONES = { 'asignar prospectos': 'Repartió prospectos', 'conectar claude': 'Conectó su Claude', 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
   archivar: 'Archivó', restaurar: 'Restauró', borrar: 'Borró el negocio', 'pedir propuesta': 'Pidió propuesta a ingeniería', 'subir archivo': 'Subió un archivo', 'quitar archivo': 'Quitó un archivo', usuario: 'Cambió un usuario', alta: 'Primera entrada', importar: 'Importación',
   'solicitud en_proceso': 'Tomó una solicitud', 'solicitud entregada': 'Entregó una propuesta', 'solicitud pendiente': 'Regresó una solicitud a pendiente' };
 function pintarBitacora() {
