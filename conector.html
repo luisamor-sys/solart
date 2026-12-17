@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Conectar Claude al CRM SOLART</title>
+<script src="acceso.js?v=4"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; }
+  .caja { max-width: 440px; margin: 8vh auto; background: #fff; border-radius: 14px; padding: 28px; box-shadow: 0 6px 24px rgba(0,0,0,.08); border-top: 4px solid #f59e0b; }
+  img { height: 34px; display: block; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0 0 10px; }
+  p { font-size: 14.5px; line-height: 1.5; color: #374151; margin: 0 0 12px; }
+  ul { font-size: 14px; line-height: 1.55; color: #374151; padding-left: 20px; margin: 0 0 16px; }
+  .quien { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; }
+  .acc { display: flex; gap: 10px; }
+  button { flex: 1; font: inherit; font-weight: 600; padding: 12px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  button.si { background: #006099; border-color: #006099; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  .error { color: #b91c1c; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <img src="logo-color.png" alt="SOLART">
+  <div id="cuerpo"><p>Revisando tu acceso…</p></div>
+</div>
+<script>
+(function () {
+  var API = 'https://crm-solart.luis-amor.workers.dev';
+  var q = new URLSearchParams(location.search), caja = document.getElementById('cuerpo');
+  var pedido = { client_id: q.get('client_id') || '', redirect_uri: q.get('redirect_uri') || '', state: q.get('state') || '', code_challenge: q.get('code_challenge') || '' };
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function error(m) { caja.innerHTML = '<h1>No se pudo conectar</h1><p class="error">' + h(m) + '</p><p>Cierra esta ventana y vuelve a intentarlo desde Claude.</p>'; }
+  function servidor(extra) {
+    return AccesoSolart.credencial().then(function (t) {
+      return fetch(API + '/oauth/aprobar', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, pedido, extra || {})) });
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j.error === 'sesion' ? 'Tu sesión de Google venció. Recarga la página.' : j.error || 'El servidor rechazó la solicitud');
+        return j;
+      });
+    });
+  }
+  function responder(negar) {
+    var b = document.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = true;
+    servidor(negar ? { negar: true } : {}).then(function (j) { caja.innerHTML = '<p>Listo. Regresando a Claude…</p>'; location.replace(j.ir); }).catch(function (e) { error(e.message); });
+  }
+  if (!pedido.client_id || !pedido.redirect_uri || !pedido.code_challenge) return error('Esta página solo se abre desde Claude, al conectar el CRM SOLART.');
+  servidor({ consultar: true }).then(function (j) {
+    caja.innerHTML = '<h1>¿Conectar ' + h(j.aplicacion) + ' al CRM SOLART?</h1>' +
+      '<div class="quien">Entrará como <b>' + h(j.nombre) + '</b><br>' + h(j.correo) + ' · rol ' + h(j.rol) + '</div>' +
+      '<p>Si aceptas, Claude podrá, a tu nombre:</p>' +
+      '<ul><li>Ver los negocios que tú puedes ver en el CRM</li><li>Crear y editar negocios, moverlos de etapa y archivarlos</li><li>Registrar notas, llamadas y tareas, y pedir propuestas a ingeniería</li></ul>' +
+      '<p>No puede borrar negocios ni cambiar usuarios. Todo lo que haga queda en la bitácora con tu nombre.</p>' +
+      '<div class="acc"><button id="no">Cancelar</button><button class="si" id="si">Permitir</button></div>';
+    document.getElementById('si').onclick = function () { responder(false); };
+    document.getElementById('no').onclick = function () { responder(true); };
+  }).catch(function (e) { error(e.message); });
+})();
+</script>
+</body>
+</html>
