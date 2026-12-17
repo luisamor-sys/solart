@@ -34,6 +34,7 @@ main { padding: 0 16px 80px; }
 .col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
+.monto { font-size: 19px; font-weight: 800; color: #0f172a; padding: 2px 2px 0; } .conv { font-size: 11.5px; color: #047857; font-weight: 600; padding: 0 2px 4px; }
 .leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; } .leyenda summary { cursor: pointer; list-style: none; } .leyenda summary::-webkit-details-marker { display: none; } .leyenda .sello { margin: 0 6px 0 0; } .leyenda > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
 .reparto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; } .reparto .op { margin: 0; } .reparto .op p { font-size: 13px; color: #6b7280; margin: 4px 0 12px; } .reparto input { font-size: 15px; padding: 11px 12px; width: 100%; box-sizing: border-box; border: 1.5px solid #d1d5db; border-radius: 10px; }
 .masf summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: #006099; } .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; } .rejilla label { font-size: 12px; color: #6b7280; display: block; } .rejilla select, .rejilla input { width: 100%; margin-top: 3px; font-size: 13px; padding: 7px 8px; }
@@ -166,7 +167,10 @@ function cargar() {
 }
 function traer() {
   var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '&sin_banco=1') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
-  intento(llamar('negocios' + q), function (j) {
+  var pedido = E.vista === 'lista' ? llamar('negocios' + q) : Promise.all([llamar('negocios' + q), llamar('resumen')]).then(function (r) {
+    E.entregados = ((r[1].por_etapa || []).filter(function (e) { return e.clave === 'entregado'; })[0] || {}).negocios || 0; return r[0];
+  });
+  intento(pedido, function (j) {
     E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero();
     $('main').insertAdjacentHTML('afterbegin', leyenda());
     if (j.banco && todo()) $('main').insertAdjacentHTML('afterbegin', '<div class="caja" style="margin-bottom:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>Hay <b>' + j.banco.toLocaleString('es-MX') + '</b> prospectos sin dueño, esperando a que se repartan.</span><button class="btn sec" onclick="ver(\'prospectos\')">Repartir prospectos</button></div>');
@@ -174,12 +178,19 @@ function traer() {
 }
 function ritmo(n) { return n.dias_en_etapa >= 30 ? 'lento' : n.dias_en_etapa >= 10 ? 'medio' : 'bien'; }
 
+var TC_USD = 17.22;   // mismo tipo de cambio que se usó en el consolidado
+function enPesos(n) { return n.precio >= 1000 ? n.precio * (n.moneda === 'USD' ? TC_USD : 1) : 0; }
+function millones(x) { return !x ? '$0' : x >= 1e6 ? '$' + (Math.round(x / 1e5) / 10).toLocaleString('es-MX') + ' M' : '$' + Math.round(x / 1e3).toLocaleString('es-MX') + ' mil'; }
+// Negocios que hoy están en la etapa i o más adelante (los entregados cuentan como que pasaron por todas)
+function pasaron(cols, i) { return (E.entregados || 0) + E.negocios.filter(function (n) { var k = -1; cols.forEach(function (c, j) { if (c.clave === n.etapa) k = j; }); return k >= i; }).length; }
 function pintarTablero() {
   var cols = E.etapas.filter(function (e) { return e.fase !== 'fin'; });
   $('main').innerHTML = '<div class="tablero">' + cols.map(function (e) {
-    var l = E.negocios.filter(function (n) { return n.etapa === e.clave; });
+    var l = E.negocios.filter(function (n) { return n.etapa === e.clave; }), i = cols.indexOf(e);
+    var monto = l.reduce(function (a, n) { return a + enPesos(n); }, 0), llegaron = pasaron(cols, i), siguen = pasaron(cols, i + 1);
+    var conv = E.texto || !llegaron ? '' : '<div class="conv" title="De los ' + llegaron + ' negocios que han llegado a esta etapa, ' + siguen + ' ya avanzaron a la siguiente. Se calcula con dónde está hoy cada negocio; los perdidos no cuentan.">' + Math.round(siguen / llegaron * 100) + ' % ' + (i === cols.length - 1 ? 'ya se entregó' : 'avanza a la siguiente') + ' →</div>';
     var kwp = l.reduce(function (a, n) { return a + (n.kwp && n.kwp < 100000 ? n.kwp : 0); }, 0);
-    return '<div class="col" data-etapa="' + e.clave + '" ondragover="sobre(event, this)" ondragleave="this.classList.remove(\'sobre\')" ondrop="soltar(event, this)"><h3><span>' + h(e.nombre) + '</span><small>' + l.length + (kwp ? ' · ' + Math.round(kwp).toLocaleString('es-MX') + ' kWp' : '') + '</small></h3><div class="lista">' +
+    return '<div class="col" data-etapa="' + e.clave + '" ondragover="sobre(event, this)" ondragleave="this.classList.remove(\'sobre\')" ondrop="soltar(event, this)"><div class="monto" title="Suma del precio de los negocios en esta etapa, en pesos sin IVA' + (l.some(function (n) { return n.moneda === 'USD' && n.precio >= 1000; }) ? '. Los que están en dólares se convierten a $' + TC_USD + ' por dólar' : '') + '">' + millones(monto) + '</div>' + conv + '<h3><span>' + h(e.nombre) + '</span><small>' + l.length + (kwp ? ' · ' + Math.round(kwp).toLocaleString('es-MX') + ' kWp' : '') + '</small></h3><div class="lista">' +
       (l.length ? l.map(tarjeta).join('') : '<div class="vacio">Sin negocios</div>') + '</div></div>';
   }).join('') + '</div>';
 }
