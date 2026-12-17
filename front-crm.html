@@ -232,7 +232,7 @@ function criterios(n) {
   return { lista: c, n: c.filter(function (x) { return x[1]; }).length };
 }
 function sello(n) {
-  var c = criterios(n), top = n.top30 ? '<span class="sello c4" style="background:#006099" title="Una de las 30 mejores cuentas de toda la base, elegidas con los 4 criterios">Cuenta prioritaria</span>' : '';
+  var c = criterios(n), top = n.top30 ? '<span class="sello c4" style="background:#006099;color:#fff" title="Una de las 30 mejores cuentas de toda la base, elegidas con los 4 criterios">Cuenta prioritaria</span>' : '';
   if (c.n < 3) return top;
   return top + '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Negocio ideal' : 'Casi ideal') + '</span>';
 }
@@ -243,7 +243,7 @@ function filtroSello(k) {
 }
 function leyenda() {
   var b = function (k, clase, estilo, txt) { return '<button class="sello ' + clase + (E.sello === k ? ' activo' : '') + '" style="' + estilo + '" onclick="filtroSello(\'' + k + '\')" title="Ver solo estos">' + txt + '</button>'; };
-  return '<div class="leyenda">' + b('ideal', 'c4', '', '★ Negocio ideal') + b('casi', 'c3', '', 'Casi ideal') + b('prio', 'c4', 'background:#006099', 'Cuenta prioritaria') +
+  return '<div class="leyenda">' + b('ideal', 'c4', '', '★ Negocio ideal') + b('casi', 'c3', '', 'Casi ideal') + b('prio', 'c4', 'background:#006099;color:#fff', 'Cuenta prioritaria') +
     (E.sello ? '<button class="sello" style="background:#e5e7eb;color:#374151" onclick="filtroSello(E.sello)">✕ Ver todos</button>' : '<span style="color:#6b7280">Toca una etiqueta para ver solo esos.</span>') +
     '<details><summary>¿Qué significan?</summary>' +
     '<div>Marcan los negocios en los que más conviene enfocarse. Un negocio es mejor entre más de estos 4 puntos cumple:' +
