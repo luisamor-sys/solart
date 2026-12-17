@@ -38,7 +38,7 @@ main { padding: 0 16px 80px; }
 .pasos b { background: #d1d5db; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none; } .pasos .hecho { background: #ecfdf5; color: #047857; } .pasos .hecho b { background: #10b981; } .pasos .hoy { background: #006099; color: #fff; } .pasos .hoy b { background: #f59e0b; }
 .paso-c h2 { margin-bottom: 4px; } .paso-c .q { color: #6b7280; font-size: 13px; margin-bottom: 10px; }
 .monto { font-size: 19px; font-weight: 800; color: #0f172a; padding: 2px 2px 0; } .conv { font-size: 11.5px; color: #047857; font-weight: 600; padding: 0 2px 4px; }
-.leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; } .leyenda summary { cursor: pointer; list-style: none; } .leyenda summary::-webkit-details-marker { display: none; } .leyenda .sello { margin: 0 6px 0 0; } .leyenda > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
+.leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .leyenda button.sello { border: 2px solid transparent; cursor: pointer; font-size: 12px; padding: 3px 10px; margin: 0; font-family: inherit; } .leyenda button.sello.activo { border-color: #111827; box-shadow: 0 0 0 2px #fff inset; } .leyenda details { flex: 1 1 100%; } .leyenda summary { cursor: pointer; color: #006099; display: inline-block; } .leyenda details > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
 .reparto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; } .reparto .op { margin: 0; } .reparto .op p { font-size: 13px; color: #6b7280; margin: 4px 0 12px; } .reparto input { font-size: 15px; padding: 11px 12px; width: 100%; box-sizing: border-box; border: 1.5px solid #d1d5db; border-radius: 10px; }
 .masf summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: #006099; } .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; } .rejilla label { font-size: 12px; color: #6b7280; display: block; } .rejilla select, .rejilla input { width: 100%; margin-top: 3px; font-size: 13px; padding: 7px 8px; }
 .barra-p { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 14px 0 8px; min-height: 36px; } .barra-p span { display: inline-flex; gap: 8px; align-items: center; } .barra-p select, .p-uno { width: auto; font-size: 13px; padding: 6px 8px; }
@@ -149,7 +149,7 @@ function pintarNav() {
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
   $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
 }
-function ver(v) { E.vista = v; if (E.flujo) { E.flujo = null; E.abierto = null; } pintarNav(); cargar(); }
+function ver(v) { E.vista = v; E.sello = null; PF = {}; if (E.flujo) { E.flujo = null; E.abierto = null; } pintarNav(); cargar(); }
 
 function cargar() {
   var b = $('barra'); b.innerHTML = '';
@@ -174,10 +174,15 @@ function traer() {
     E.entregados = ((r[1].por_etapa || []).filter(function (e) { return e.clave === 'entregado'; })[0] || {}).negocios || 0; return r[0];
   });
   intento(pedido, function (j) {
-    E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero();
+    E.todos = j.negocios; E.banco = j.banco; pintarNegocios();
+  });
+}
+function pasaSello(n) { return !E.sello || (E.sello === 'prio' ? !!n.top30 : criterios(n).n === (E.sello === 'ideal' ? 4 : 3)); }
+function pintarNegocios() {
+    var j = { banco: E.banco };
+    E.negocios = (E.todos || []).filter(pasaSello); E.vista === 'lista' ? pintarLista() : pintarTablero();
     $('main').insertAdjacentHTML('afterbegin', leyenda());
     if (j.banco && todo()) $('main').insertAdjacentHTML('afterbegin', '<div class="caja" style="margin-bottom:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>Hay <b>' + j.banco.toLocaleString('es-MX') + '</b> prospectos sin dueño, esperando a que se repartan.</span><button class="btn sec" onclick="ver(\'prospectos\')">Repartir prospectos</button></div>');
-  });
 }
 function ritmo(n) { return n.dias_en_etapa >= 30 ? 'lento' : n.dias_en_etapa >= 10 ? 'medio' : 'bien'; }
 
@@ -191,7 +196,7 @@ function pintarTablero() {
   $('main').innerHTML = '<div class="tablero">' + cols.map(function (e) {
     var l = E.negocios.filter(function (n) { return n.etapa === e.clave; }), i = cols.indexOf(e);
     var monto = l.reduce(function (a, n) { return a + enPesos(n); }, 0), llegaron = pasaron(cols, i), siguen = pasaron(cols, i + 1);
-    var conv = E.texto || !llegaron ? '' : '<div class="conv" title="De los ' + llegaron + ' negocios que han llegado a esta etapa, ' + siguen + ' ya avanzaron a la siguiente. Se calcula con dónde está hoy cada negocio; los perdidos no cuentan.">' + Math.round(siguen / llegaron * 100) + ' % ' + (i === cols.length - 1 ? 'ya se entregó' : 'avanza a la siguiente') + ' →</div>';
+    var conv = E.texto || E.sello || !llegaron ? '' : '<div class="conv" title="De los ' + llegaron + ' negocios que han llegado a esta etapa, ' + siguen + ' ya avanzaron a la siguiente. Se calcula con dónde está hoy cada negocio; los perdidos no cuentan.">' + Math.round(siguen / llegaron * 100) + ' % ' + (i === cols.length - 1 ? 'ya se entregó' : 'avanza a la siguiente') + ' →</div>';
     var kwp = l.reduce(function (a, n) { return a + (n.kwp && n.kwp < 100000 ? n.kwp : 0); }, 0);
     return '<div class="col" data-etapa="' + e.clave + '" ondragover="sobre(event, this)" ondragleave="this.classList.remove(\'sobre\')" ondrop="soltar(event, this)"><div class="monto" title="Suma del precio de los negocios en esta etapa, en pesos sin IVA' + (l.some(function (n) { return n.moneda === 'USD' && n.precio >= 1000; }) ? '. Los que están en dólares se convierten a $' + TC_USD + ' por dólar' : '') + '">' + millones(monto) + '</div>' + conv + '<h3><span>' + h(e.nombre) + '</span><small>' + l.length + (kwp ? ' · ' + Math.round(kwp).toLocaleString('es-MX') + ' kWp' : '') + '</small></h3><div class="lista">' +
       (l.length ? l.map(tarjeta).join('') : '<div class="vacio">Sin negocios</div>') + '</div></div>';
@@ -209,12 +214,20 @@ function sello(n) {
   if (c.n < 3) return top;
   return top + '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Negocio ideal' : 'Casi ideal') + '</span>';
 }
+function filtroSello(k) {
+  E.sello = E.sello === k ? null : k;
+  if (E.vista === 'prospectos') { PF.puntos = E.sello === 'ideal' ? 4 : E.sello === 'casi' ? 3 : ''; PF.top30 = E.sello === 'prio' ? 1 : ''; PF.min = ''; pintarProspectos(); }
+  else pintarNegocios();
+}
 function leyenda() {
-  return '<details class="leyenda"><summary><span class="sello c4">★ Negocio ideal</span><span class="sello c3">Casi ideal</span><span class="sello c4" style="background:#006099">Cuenta prioritaria</span> ¿Qué significan estas etiquetas?</summary>' +
+  var b = function (k, clase, estilo, txt) { return '<button class="sello ' + clase + (E.sello === k ? ' activo' : '') + '" style="' + estilo + '" onclick="filtroSello(\'' + k + '\')" title="Ver solo estos">' + txt + '</button>'; };
+  return '<div class="leyenda">' + b('ideal', 'c4', '', '★ Negocio ideal') + b('casi', 'c3', '', 'Casi ideal') + b('prio', 'c4', 'background:#006099', 'Cuenta prioritaria') +
+    (E.sello ? '<button class="sello" style="background:#e5e7eb;color:#374151" onclick="filtroSello(E.sello)">✕ Ver todos</button>' : '<span style="color:#6b7280">Toca una etiqueta para ver solo esos.</span>') +
+    '<details><summary>¿Qué significan?</summary>' +
     '<div>Marcan los negocios en los que más conviene enfocarse. Un negocio es mejor entre más de estos 4 puntos cumple:' +
     '<ol><li>El sistema mide entre 150 y 1,000 kWp</li><li>Ya se le presentó una propuesta</li><li>Recupera su inversión en menos de 3 años</li><li>El sistema cubre más de la mitad de su consumo de energía</li></ol>' +
     '<b>★ Negocio ideal</b>: cumple los 4. &nbsp; <b>Casi ideal</b>: cumple 3. &nbsp; Sin etiqueta: cumple 2 o menos, o le faltan datos por capturar.<br>' +
-    '<b>Cuenta prioritaria</b>: es una de las 30 mejores cuentas de toda la base. &nbsp; Al abrir un negocio se ve cuáles puntos cumple y cuáles le faltan.</div></details>';
+    '<b>Cuenta prioritaria</b>: es una de las 30 mejores cuentas de toda la base. &nbsp; Al abrir un negocio se ve cuáles puntos cumple y cuáles le faltan.</div></details></div>';
 }
 function tarjeta(n) {
   return '<div class="tarj ' + ritmo(n) + '"' + (E.yo.rol !== 'ingenieria' ? ' draggable="true" ondragstart="tomar(event, ' + n.id + ')" ondragend="this.classList.remove(\'arrastrando\')"' : '') + ' onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span>' + sello(n) + '</div>' +
