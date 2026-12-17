@@ -156,10 +156,11 @@ function cargar() {
   var b = $('barra'); b.innerHTML = '';
   if (E.vista === 'tablero' || E.vista === 'lista') {
     b.innerHTML = '<input id="f-texto" placeholder="Buscar empresa, proyecto o contacto…" value="' + h(E.texto) + '">' +
-      (E.vista === 'lista' ? '<select id="f-fase"><option value="abiertos">Abiertos</option><option value="todos">Todos</option><option value="fin">Cerrados y perdidos</option><option value="archivados">Archivados</option></select>' : '') +
-      (E.yo.rol !== 'ingenieria' ? '<button class="btn" onclick="nuevo()">+ Nuevo negocio</button>' : '');
+      (E.vista === 'lista' ? '<select id="f-fase"><option value="abiertos">Abiertos</option><option value="todos">Todos</option><option value="perdido">Perdidos</option><option value="fin">Cerrados y perdidos</option><option value="archivados">Archivados</option></select>' : '') +
+      (E.yo.rol !== 'ingenieria' ? '<button class="btn" onclick="nuevo()">+ Nuevo negocio</button>' : '') +
+      (E.vista === 'lista' && E.fase === 'perdido' ? '<button class="btn sec" onclick="E.fase=\'abiertos\';ver(\'tablero\')">← Volver al tablero</button>' : '<button class="btn sec" onclick="E.fase=\'perdido\';ver(\'lista\')">Ver perdidos</button>');
     $('f-texto').oninput = function () { E.texto = this.value; clearTimeout(cargar.t); cargar.t = setTimeout(traer, 350); };
-    if ($('f-fase')) { $('f-fase').value = E.fase || 'abiertos'; $('f-fase').onchange = function () { E.fase = this.value; traer(); }; }
+    if ($('f-fase')) { $('f-fase').value = E.fase || 'abiertos'; $('f-fase').onchange = function () { E.fase = this.value; cargar(); }; }
     traer();
   } else if (E.vista === 'tareas') pintarTareas();
   else if (E.vista === 'propuestas') pintarPropuestas();
@@ -170,7 +171,7 @@ function cargar() {
   else if (E.vista === 'bitacora') pintarBitacora();
 }
 function traer() {
-  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '&sin_banco=1') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
+  var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '&sin_banco=1') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : E.fase === 'perdido' ? '&etapa=perdido' : '&fase=' + (E.fase || 'abiertos'));
   var pedido = E.vista === 'lista' ? llamar('negocios' + q) : Promise.all([llamar('negocios' + q), llamar('resumen')]).then(function (r) {
     E.entregados = ((r[1].por_etapa || []).filter(function (e) { return e.clave === 'entregado'; })[0] || {}).negocios || 0; return r[0];
   });
