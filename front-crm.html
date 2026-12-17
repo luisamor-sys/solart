@@ -36,6 +36,7 @@ main { padding: 0 16px 80px; }
 .sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
 .pasos { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; } .pasos div { flex: 1 1 110px; background: #f3f4f6; color: #6b7280; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
 .pasos b { background: #d1d5db; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none; } .pasos .hecho { background: #ecfdf5; color: #047857; } .pasos .hecho b { background: #10b981; } .pasos .hoy { background: #006099; color: #fff; } .pasos .hoy b { background: #f59e0b; }
+.pasos div.alto { background: #d97706; color: #fff; } .pasos div.alto b { background: #fff; color: #d97706; } .sec-d { border-top: 1px solid #e5e7eb; padding: 10px 0 2px; } .sec-d > summary { cursor: pointer; font-weight: 600; font-size: 14px; } .sec-d > div { padding: 10px 0 6px; } .paso-c { margin-bottom: 14px; }
 .paso-c h2 { margin-bottom: 4px; } .paso-c .q { color: #6b7280; font-size: 13px; margin-bottom: 10px; }
 .monto { font-size: 19px; font-weight: 800; color: #0f172a; padding: 2px 2px 0; } .conv { font-size: 11.5px; color: #047857; font-weight: 600; padding: 0 2px 4px; }
 .leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .leyenda button.sello { border: 2px solid transparent; cursor: pointer; font-size: 12px; padding: 3px 10px; margin: 0; font-family: inherit; } .leyenda button.sello.activo { border-color: #111827; box-shadow: 0 0 0 2px #fff inset; } .leyenda details { flex: 1 1 100%; } .leyenda summary { cursor: pointer; color: #006099; display: inline-block; } .leyenda details > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
@@ -149,7 +150,7 @@ function pintarNav() {
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
   $('nav').innerHTML = v.map(function (x) { return '<button class="' + (E.vista === x[0] ? 'on' : '') + '" onclick="ver(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
 }
-function ver(v) { E.vista = v; E.sello = null; PF = {}; if (E.flujo) { E.flujo = null; E.abierto = null; } pintarNav(); cargar(); }
+function ver(v) { E.vista = v; E.sello = null; E.bandeja = null; PF = {}; if (E.flujo) { E.flujo = null; E.abierto = null; } pintarNav(); cargar(); }
 
 function cargar() {
   var b = $('barra'); b.innerHTML = '';
@@ -529,6 +530,8 @@ function pedirPropuesta() {
   var n = E.det.negocio;
   abrirModal('<h2>Pedir propuesta a ingeniería</h2><div class="form">' +
     '<div class="dos"><label>Consumo mensual (kWh)<input id="s-kwh" type="number"></label><label>Tarifa de CFE<input id="s-tarifa" placeholder="GDMTH, GDMTO, PDBT…" value="' + h(n.tarifa || '') + '"></label></div>' +
+    '<label>¿Ya tienes propuesta de SUNWISE?<select id="s-tipo" onchange="$(\'s-sw\').style.display = this.value === \'sunwise\' ? \'\' : \'none\'"><option value="especial">No — propuesta especial (la arma ingeniería)</option><option value="sunwise">Sí — tengo la liga (ingeniería la valida)</option></select></label>' +
+    '<div id="s-sw" class="dos" style="display:none"><label>Liga de la propuesta SUNWISE<input id="s-liga" type="url" placeholder="https://…"></label><label>Monto de la propuesta SUNWISE (MXN)<input id="s-monto" type="number"></label></div>' +
     '<label>Adjuntar recibo de CFE (PDF o foto, puedes elegir varios)<input id="s-arch" type="file" multiple accept="application/pdf,image/*"></label>' +
     '<label>Qué necesitas y para cuándo<textarea id="s-notas" placeholder="Techo disponible, si quiere baterías, fecha de la junta…"></textarea></label>' +
     (ingenieros().length ? '<label><span><input id="s-cal" type="checkbox" style="width:auto" checked> Avisar a ingeniería en su calendario, con recordatorio (' + h(ingenieros().map(function (x) { return (x.nombre || x.correo).split(' ')[0]; }).join(', ')) + ')</span></label>' : '') +
@@ -552,11 +555,13 @@ function enviarSolicitud() {
   if (arch.length) p.push('Recibo adjunto: ' + arch.map(function (f) { return f.name; }).join(', '));
   if ($('s-notas').value.trim()) p.push($('s-notas').value.trim());
   if (!p.length) return aviso('Adjunta el recibo o describe qué necesitas', true);
+  var sw = $('s-tipo').value === 'sunwise', liga = $('s-liga').value.trim();
+  if (sw && !/^https?:\/\/\S+$/.test(liga)) return aviso('Pega la liga de tu propuesta de SUNWISE', true);
   var avisar = $('s-cal') && $('s-cal').checked, n = E.det.negocio, detalle = p.join('\n');
   var permiso = avisar ? permisoGoogle('calendar.events').then(function (t) { return { tok: t }; }, function (e) { return { error: e.message }; }) : Promise.resolve({});   // se pide en el mismo clic
   var boton = document.querySelector('#modal-m .btn'); boton.disabled = true; boton.textContent = arch.length ? 'Subiendo archivos…' : 'Enviando…';
   var g;
-  permiso.then(function (x) { g = x; return subirArchivos(id, arch); }).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: detalle }); })
+  permiso.then(function (x) { g = x; return subirArchivos(id, arch); }).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: detalle, tipo: sw ? 'sunwise' : 'especial', sunwise: sw ? liga : '', monto: sw ? $('s-monto').value : '' }); })
     .then(function () { return g.tok ? avisarIngenieria(g.tok, n, detalle).then(function () { return ''; }, function (e) { return e.message; }) : (g.error || ''); })
     .then(function (falla) { cerrarModal(); aviso(falla ? 'Solicitud enviada, pero no se pudo avisar por calendario: ' + falla : 'Solicitud enviada a ingeniería' + (g.tok ? ' y agendada en su calendario' : ''), !!falla); refrescar(); })
     .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar a ingeniería'; aviso(e.message, true); });
@@ -597,86 +602,156 @@ function agregarArchivos(input) {
   aviso('Subiendo ' + arch.length + (arch.length > 1 ? ' archivos…' : ' archivo…'));
   subirArchivos(E.abierto, arch).then(function () { aviso('Listo'); refrescar(); }).catch(function (e) { aviso(e.message, true); refrescar(); });
 }
+// ── Propuestas de ingeniería: el mismo proceso que se llevaba en Bitrix ────
+// Solicitud (especial o validación SUNWISE) → Autorización → Ingeniería → Operaciones → Entrega. Si falta un dato, se detiene.
+var BANDEJAS = [['autorizar', 'Por autorizar', ['nueva', 'regresada']], ['ingenieria', 'En progreso Ingeniería', ['ingenieria']], ['operaciones', 'En progreso Operaciones', ['operaciones']],
+  ['detenidas', 'Con dependencia', ['dep_comercial', 'dep_cliente']], ['aprobacion', 'Esperando aprobación', ['aprobacion']], ['terminada', 'Terminadas', ['terminada']]];
+var PASOS = ['Solicitud', 'Autorización', 'Ingeniería', 'Operaciones', 'Entrega'];
+function nombreFase(s) {
+  return { nueva: s.tipo === 'sunwise' ? 'Nuevo · Validación SUNWISE' : 'Nuevo · Especial', regresada: 'Regresada · dato resuelto', ingenieria: 'En progreso Ingeniería', operaciones: 'En progreso Operaciones',
+    dep_comercial: 'Con dependencia comercial', dep_cliente: 'Con dependencia del cliente', aprobacion: 'Esperando aprobación', terminada: 'Terminada' }[s.fase] || s.fase;
+}
+function motivoDe(s) { try { return JSON.parse(s.motivo || '{}'); } catch (e) { return {}; } }
+function miArea() { var yo = (E.resp || []).filter(function (x) { return x.correo === E.yo.correo; })[0]; return (yo && yo.area) || ''; }
+function chipsSol(s) {
+  return '<span class="chip" style="background:' + (s.tipo === 'sunwise' ? '#ede9fe;color:#6d28d9' : '#e0f2fe;color:#075985') + '">' + (s.tipo === 'sunwise' ? 'Validación SUNWISE' : 'Propuesta especial') + '</span> ' +
+    '<span class="chip">' + ({ preliminar: 'Preliminar', formal: 'Formal', final: 'Final' }[s.clase] || 'Preliminar') + '</span> <span class="chip" style="background:#f3f4f6;color:#374151">' + nombreFase(s) + '</span>' +
+    (s.vencida ? ' <span class="chip" style="background:#fee2e2;color:#b91c1c">Vencida</span>' : '');
+}
+function faltaSol(s) {
+  var m = motivoDe(s);
+  if (s.fase.indexOf('dep_') === 0) return '<div class="act" style="border-left-color:#d97706;background:#fffbeb"><div class="t"><b>⚠️ No se puede continuar: ' + h(m.falta || '') + '</b>\n👉 Se necesita: ' + h(m.pide || '') + (m.detalle ? '\n' + h(m.detalle) : '') +
+    '\n<small>Le toca resolverlo ' + (s.fase === 'dep_cliente' ? 'al cliente (lo consigue el vendedor)' : 'al vendedor') + '.</small></div></div>';
+  if (m.devuelta) return '<div class="act" style="border-left-color:#dc2626;background:#fef2f2"><div class="t"><b>🔴 Devuelta por dirección — requiere correcciones</b>\n' + h(m.devuelta) + '</div></div>';
+  if (m.dato && s.fase === 'regresada') return '<div class="act whatsapp"><div class="t"><b>✅ El vendedor mandó el dato que faltaba</b> (' + h(m.falta || '') + ')\n' + ligas(m.dato) + '</div></div>';
+  return '';
+}
+function botonesAutorizar(s) {
+  return '<button class="btn" onclick="accionSol(' + s.id + ', { accion: \'ingenieria\' })">🔧 Enviar a Ingeniería</button>' +
+    '<button class="btn sec" onclick="if (confirm(\'¿Mandarla directo a Operaciones? Se saltará la etapa de Ingeniería.\')) accionSol(' + s.id + ', { accion: \'operaciones\' })">⚙️ Enviar a Operaciones</button>' +
+    '<button class="btn sec" onclick="regresarSol(' + s.id + ')">⚠️ Regresar al vendedor…</button>';
+}
 function pintarPropuestas() {
-  intento(llamar('solicitudes?estado=' + (E.solTodas ? 'todas' : 'abiertas')), function (j) {
-    var at = j.puede_atender; E.sol = j.solicitudes;
-    var nombre = { pendiente: 'Pendiente', en_proceso: 'En proceso', entregada: 'Entregada' };
-    $('main').innerHTML = '<div class="caja"><h2>Propuestas pedidas a ingeniería</h2><p style="color:#6b7280;margin-bottom:10px">' +
-      (at ? 'Toma una solicitud, haz la cotización y entrégala. Al entregar, el vendedor lo ve en el historial del negocio.' : 'Para pedir una, abre el negocio y toca "Pedir a ingeniería".') +
-      '</p><div class="acc"><button class="btn sec" onclick="E.solTodas=!E.solTodas;pintarPropuestas()">' + (E.solTodas ? 'Ver solo las abiertas' : 'Ver también las entregadas') + '</button></div>' +
-      (j.solicitudes.map(function (s, i) {
-        return '<div class="act ' + (s.estado === 'pendiente' ? 'etapa' : s.estado === 'en_proceso' ? 'correo' : 'whatsapp') + '"><div class="q"><span class="chip">' + nombre[s.estado] + '</span> · pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d' +
-          (s.atiende ? ' · atiende ' + h(s.atiende_nombre || s.atiende) : '') + '</div><div class="t"><b>' + h(s.titulo) + '</b>' + (s.empresa && s.empresa !== s.titulo ? ' · ' + h(s.empresa) : '') + '\n' + ligas(s.detalle) +
-          (s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div>' + ((s.archivos || []).length ? '<div style="margin:6px 0">' + listaArchivos(s.archivos) + '</div>' : '') + '<div class="acc">' +
-          (at ? '<button class="btn" onclick="abrirFlujo(' + s.id + ')">' + (s.estado === 'pendiente' ? 'Atender' : s.estado === 'entregada' ? 'Ver recorrido' : 'Continuar · paso ' + (s.paso || 2) + ' de 5') + '</button>' : '') +
+  intento(llamar('solicitudes?estado=todas'), function (j) {
+    var at = j.puede_atender; E.sol = j.solicitudes; E.solInfo = j;
+    var de = function (f) { return j.solicitudes.filter(function (s) { return f.indexOf(s.fase) >= 0; }); };
+    if (!E.bandeja) E.bandeja = at ? ({ ingenieria: 'ingenieria', operaciones: 'operaciones' }[miArea()] || 'autorizar') : 'mias';
+    var bandejas = BANDEJAS.filter(function (b) { return b[0] !== 'aprobacion' || j.aprobacion || de(b[2]).length; });
+    var lista = at ? de((BANDEJAS.filter(function (b) { return b[0] === E.bandeja; })[0] || BANDEJAS[0])[2]) : j.solicitudes;
+    var ayuda = { autorizar: 'Revisa cada solicitud y decide: mandarla a Ingeniería, directo a Operaciones, o regresarla al vendedor si falta algo.', ingenieria: 'Ingeniería arma el insumo técnico. Al terminar, pasa sola a Operaciones.',
+      operaciones: 'Operaciones arma la propuesta final con el insumo de Ingeniería y la entrega al vendedor.', detenidas: 'Están detenidas hasta que el vendedor mande el dato. Al llegar, regresan a "Por autorizar".',
+      aprobacion: 'Dirección revisa la propuesta antes de que llegue al vendedor.', terminada: 'Propuestas ya entregadas al vendedor.' };
+    $('main').innerHTML = '<div class="caja"><h2>Propuestas de ingeniería</h2>' +
+      (at ? '<div class="acc" style="margin:8px 0">' + bandejas.map(function (b) { var c = de(b[2]).length; return '<button class="btn' + (E.bandeja === b[0] ? '' : ' sec') + '" onclick="E.bandeja=\'' + b[0] + '\';pintarPropuestas()">' + b[1] + (c ? ' · ' + c : '') + '</button>'; }).join('') + '</div>' +
+        '<p style="color:#6b7280;margin-bottom:10px">' + ayuda[E.bandeja] + '</p>'
+        : '<p style="color:#6b7280;margin-bottom:10px">Aquí ves cómo va cada propuesta que pediste. Para pedir una, abre el negocio y toca "Pedir a ingeniería".</p>') +
+      (lista.map(function (s) {
+        var dep = s.fase.indexOf('dep_') === 0;
+        return '<div class="act ' + (dep ? 'etapa' : s.fase === 'terminada' ? 'whatsapp' : 'correo') + '"><div class="q">' + chipsSol(s) + '</div><div class="q">pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d' +
+          (s.fase === 'ingenieria' && s.vence ? ' · entrega el ' + fecha(s.vence) : '') + (s.atiende && s.fase !== 'nueva' ? ' · último movimiento: ' + h(s.atiende_nombre || s.atiende) : '') + '</div>' +
+          '<div class="t"><b>' + h(s.titulo) + '</b>' + (s.empresa && s.empresa !== s.titulo ? ' · ' + h(s.empresa) : '') + (E.bandeja === 'autorizar' || !at ? '\n' + ligas(s.detalle) : '') + (s.fase === 'terminada' && s.respuesta ? '\n\n<b>Entrega:</b> ' + ligas(s.respuesta) : '') + '</div>' + faltaSol(s) +
+          '<div class="acc">' + (s.sunwise ? '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="' + h(s.sunwise) + '">☀️ Ver propuesta SUNWISE</a>' : '') +
+          (at && (s.fase === 'nueva' || s.fase === 'regresada') ? botonesAutorizar(s) : '') +
+          (dep && (!at || s.pide === E.yo.correo || s.dueno === E.yo.correo) ? '<button class="btn" onclick="mandarDato(' + s.id + ')">📨 Enviar el dato y reanudar</button>' : '') +
+          '<button class="btn' + (at && (s.fase === 'ingenieria' || s.fase === 'operaciones' || s.fase === 'aprobacion') ? '' : ' sec') + '" onclick="abrirFlujo(' + s.id + ')">' + (at && s.fase === 'ingenieria' ? 'Trabajar el insumo →' : at && s.fase === 'operaciones' ? 'Armar y entregar →' : at && s.fase === 'aprobacion' ? 'Revisar →' : 'Ver detalle') + '</button>' +
           '<button class="btn sec" onclick="abrir(' + s.negocio_id + ')">Ver negocio</button></div></div>';
-      }).join('') || '<div class="vacio">No hay solicitudes ' + (E.solTodas ? '' : 'abiertas') + '</div>') + '</div>';
+      }).join('') || '<div class="vacio">No hay solicitudes aquí</div>') +
+      (E.yo.rol === 'admin' ? '<label style="display:block;margin-top:14px;font-size:12.5px;color:#4b5563"><input type="checkbox" style="width:auto"' + (j.aprobacion ? ' checked' : '') + ' onchange="ajusteAprobacion(this.checked)"> Antes de llegar al vendedor, la propuesta pasa por aprobación de dirección</label>' : '') + '</div>';
   });
 }
-function atender(i, estado, respuesta) {
-  intento(llamar('solicitudes/' + E.sol[i].id, 'POST', { estado: estado, respuesta: respuesta }), function () { cerrarModal(); aviso(estado === 'entregada' ? 'Propuesta entregada' : 'Solicitud tomada'); pintarPropuestas(); });
+function ajusteAprobacion(si) { intento(llamar('config', 'POST', { clave: 'aprobar_propuestas', valor: si ? '1' : '0' }), function () { aviso(si ? 'Las propuestas pasarán por aprobación' : 'Las propuestas se entregan directo al vendedor'); pintarPropuestas(); }); }
+function accionSol(id, d, hecho) {
+  return llamar('solicitudes/' + id, 'POST', d).then(function (j) {
+    cerrarModal(); aviso(hecho || { ingenieria: 'Autorizada: pasó a Ingeniería', operaciones: 'Pasó a Operaciones', regresar: 'Regresada al vendedor', dato: 'Dato enviado: ingeniería ya puede continuar', entregar: j.fase === 'aprobacion' ? 'Enviada a aprobación de dirección' : 'Propuesta entregada al vendedor', aprobar: 'Aprobada y entregada al vendedor', devolver: 'Devuelta a Operaciones', datos: 'Datos guardados' }[d.accion] || 'Listo');
+    if (d.accion === 'datos' && E.flujo) return abrirFlujo(E.flujo);
+    E.flujo = null; E.abierto = null; pintarPropuestas();
+  }).catch(function (e) { aviso(e.message, true); });
 }
-function entregar(i) {
-  abrirModal('<h2>Entregar propuesta</h2><div class="form"><label>Resultado o liga de la propuesta<textarea id="e-resp" placeholder="Pega la liga de la presentación o describe el resultado: kWp, precio, retorno…"></textarea></label>' +
-    '<p style="font-size:12px;color:#6b7280">Si guardaste la cotización desde el cotizador, el negocio ya trae los números y la liga; aquí basta con avisar.</p>' +
-    '<div class="acc"><button class="btn" onclick="atender(' + i + ', \'entregada\', $(\'e-resp\').value)">Entregar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+function regresarSol(id) {
+  var M = E.solInfo.motivos;
+  abrirModal('<h2>Regresar al vendedor</h2><div class="form"><label>¿Qué falta para poder trabajarla?<select id="r-mot" onchange="$(\'r-pide\').textContent = \'👉 Se le pedirá: \' + E.solInfo.motivos[this.value][2]">' +
+    Object.keys(M).map(function (k) { return '<option value="' + k + '">' + h(M[k][1]) + (M[k][0] === 'cliente' ? ' (depende del cliente)' : '') + '</option>'; }).join('') + '</select></label>' +
+    '<p id="r-pide" style="font-size:13px;color:#b45309">👉 Se le pedirá: ' + h(M[Object.keys(M)[0]][2]) + '</p>' +
+    '<label>Detalle para el vendedor (opcional)<textarea id="r-det"></textarea></label>' +
+    '<p style="font-size:12px;color:#6b7280">La solicitud queda detenida y al vendedor le aparece una tarea. Cuando mande el dato, regresa sola a "Por autorizar".</p>' +
+    '<div class="acc"><button class="btn" onclick="accionSol(' + id + ', { accion: \'regresar\', motivo: $(\'r-mot\').value, texto: $(\'r-det\').value })">Regresar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
-
-// ── Recorrido de ingeniería: una solicitud, cinco pasos en orden ───────────
-var PASOS = ['Recibida', 'Datos del recibo', 'Cotización', 'Documentos', 'Entrega'];
-function abrirFlujo(id, verPaso) {
-  E.flujo = id; E.flujoVer = verPaso || null; cerrarPanel();
+function mandarDato(id) {
+  var s = E.sol.filter(function (x) { return x.id === id; })[0], m = motivoDe(s);
+  abrirModal('<h2>Enviar el dato que falta</h2><div class="form"><p style="font-size:13px"><b>' + h(m.falta || '') + '</b><br>👉 ' + h(m.pide || '') + (m.detalle ? '<br>' + h(m.detalle) : '') + '</p>' +
+    '<label>El dato<textarea id="d-txt" placeholder="Escribe el dato o pega la liga"></textarea></label>' +
+    '<label>Adjuntar archivos (opcional)<input id="d-arch" type="file" multiple></label>' +
+    '<div class="acc"><button class="btn" onclick="enviarDato(' + id + ')">📨 Enviar el dato y reanudar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
+}
+function enviarDato(id) {
+  var s = E.sol.filter(function (x) { return x.id === id; })[0], arch = Array.prototype.slice.call($('d-arch').files), txt = $('d-txt').value.trim();
+  if (!txt && !arch.length) return aviso('Escribe el dato o adjunta el archivo', true);
+  if (arch.length) txt = (txt ? txt + '\n' : '') + 'Archivos adjuntos: ' + arch.map(function (f) { return f.name; }).join(', ');
+  subirArchivos(s.negocio_id, arch).then(function () { return accionSol(id, { accion: 'dato', texto: txt }); }).catch(function (e) { aviso(e.message, true); });
+}
+function abrirFlujo(id) {
+  E.flujo = id; cerrarPanel();
   llamar('solicitudes?estado=todas').then(function (j) {
     var s = j.solicitudes.filter(function (x) { return x.id === id; })[0];
     if (!s) throw new Error('No encontré esa solicitud');
-    E.flujoSol = s;
+    E.sol = j.solicitudes; E.solInfo = j; E.flujoSol = s;
     return llamar('negocios/' + s.negocio_id).then(function (d) { E.det = d; E.abierto = s.negocio_id; pintarFlujo(); });
   }).catch(function (e) { aviso(e.message, true); });
 }
 function salirFlujo() { E.flujo = null; E.abierto = null; pintarPropuestas(); }
 function pintarFlujo() {
-  var s = E.flujoSol, n = E.det.negocio, real = s.estado === 'pendiente' ? 1 : s.estado === 'entregada' ? 5 : Math.max(s.paso || 2, 2), p = E.flujoVer || real;
+  var s = E.flujoSol, n = E.det.negocio, at = E.solInfo.puede_atender, m = motivoDe(s);
   var d = {}; try { d = JSON.parse(s.datos || '{}'); } catch (e) {}
-  var archivos = (E.det.archivos || []), recibo = archivos.length ? '<div class="sec-t">Archivos del negocio</div>' + listaArchivos(archivos) : '<p style="color:#b45309;font-size:13px">El vendedor no adjuntó archivos.</p>';
-  var numeros = '<div class="dos"><div><small>Tamaño</small><br><b>' + num(n.kwp, ' kWp') + '</b></div><div><small>Precio</small><br><b>' + dinero(n.precio, n.moneda) + '</b></div></div><div class="dos" style="margin-top:8px"><div><small>Retorno</small><br><b>' + num(n.retorno, ' años') + '</b></div><div><small>Energía cubierta</small><br><b>' + num(n.energia_pct, ' %') + '</b></div></div>';
-  var cuerpo = '';
-  if (p === 1) cuerpo = '<h2>1 · Solicitud recibida</h2><p class="q">Pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d</p><div class="act etapa"><div class="t">' + ligas(s.detalle) + '</div></div>' + recibo +
-      (s.estado === 'pendiente' ? '<div class="acc"><button class="btn" onclick="pasoFlujo({ estado: \'en_proceso\', paso: 2 })">La tomo y empiezo →</button></div>' : '');
-  else if (p === 2) cuerpo = '<h2>2 · Datos del recibo</h2><p class="q">Captura lo que dice el recibo de CFE. Si falta algo, pídeselo al vendedor.</p>' + recibo +
-      '<div class="form"><div class="dos"><label>Consumo mensual promedio (kWh)<input id="fl-kwh" type="number" value="' + h(d.kwh || '') + '"></label><label>Demanda máxima (kW)<input id="fl-dem" type="number" value="' + h(d.demanda || '') + '"></label></div>' +
+  var hist = []; try { hist = JSON.parse(s.historia || '[]'); } catch (e) {}
+  var p = { nueva: 2, regresada: 2, ingenieria: 3, operaciones: 4, aprobacion: 5, terminada: 6 }[s.fase] || 2, dep = s.fase.indexOf('dep_') === 0;
+  var archivos = (E.det.archivos || []);
+  var numeros = '<div class="dos"><div><small>Tamaño</small><br><b>' + num(n.kwp, ' kWp') + '</b></div><div><small>Precio sin IVA</small><br><b>' + dinero(n.precio, n.moneda) + '</b></div></div><div class="dos" style="margin-top:8px"><div><small>Retorno</small><br><b>' + num(n.retorno, ' años') + '</b></div><div><small>Energía cubierta</small><br><b>' + num(n.energia_pct, ' %') + '</b></div></div>';
+  var toca = '';
+  if (dep) toca = '<h2>Detenida: falta un dato</h2>' + faltaSol(s) + '<div class="acc"><button class="btn" onclick="mandarDato(' + s.id + ')">📨 Enviar el dato y reanudar</button></div>';
+  else if (p === 2) toca = '<h2>2 · Autorización</h2><p class="q">Revisa la solicitud y decide a dónde va. ' + (s.tipo === 'sunwise' ? 'El vendedor ya trae propuesta de SUNWISE: hay que validarla.' : 'Es propuesta especial: no hay propuesta de SUNWISE.') + '</p>' + faltaSol(s) + (at ? '<div class="acc">' + botonesAutorizar(s) + '</div>' : '<p class="q">En espera de que el supervisor de ingeniería la autorice.</p>');
+  else if (p === 3) toca = '<h2>3 · Ingeniería: insumo técnico</h2><p class="q">' + (s.vence ? 'Fecha de entrega: <b>' + fecha(s.vence) + '</b>' + (s.vencida ? ' <b style="color:#b91c1c">(vencida)</b>' : '') + '. ' : '') + 'Lo que dejes aquí es el insumo principal de Operaciones para elaborar la propuesta: sin él no pueden avanzar.</p>' +
+    (at ? '<div class="form"><label>Archivos del insumo (planos, fichas técnicas, cotizaciones, imágenes)<input id="fl-arch" type="file" multiple></label>' +
+      '<label>Resumen para Operaciones (obligatorio)<textarea id="fl-txt" style="min-height:90px" placeholder="Qué se dimensionó, consideraciones, y la liga de Drive si los archivos están ahí"></textarea></label>' +
+      '<div class="acc"><button class="btn" style="background:#15803d;border-color:#15803d" onclick="completarSol(\'operaciones\')">✅ Insumo listo — pasa a Operaciones</button><button class="btn sec" onclick="regresarSol(' + s.id + ')">⚠️ Falta un dato…</button></div></div>' : '<p class="q">Ingeniería está armando el insumo técnico.</p>');
+  else if (p === 4) toca = '<h2>4 · Operaciones: propuesta final</h2><p class="q">Arma la propuesta con el insumo de Ingeniería. ' + (E.solInfo.aprobacion ? 'Al entregar, pasa a aprobación de dirección.' : 'Lo que subas es lo que va a recibir el vendedor: ya no pasa por revisión.') + '</p>' + faltaSol(s) +
+    (at ? '<div class="form"><label>Propuesta final en PDF<input id="fl-pdf" type="file" accept="application/pdf" multiple></label><label>Otros archivos (opcional)<input id="fl-arch" type="file" multiple></label>' +
+      '<label>Mensaje para el vendedor (lo va a leer tal cual)<textarea id="fl-txt" style="min-height:100px">' + h('Propuesta lista: ' + [n.kwp ? num(n.kwp, ' kWp') : '', n.precio ? dinero(n.precio, n.moneda) + ' sin IVA' : '', n.retorno ? 'retorno de ' + num(n.retorno, ' años') : '', n.energia_pct ? 'cubre ' + num(n.energia_pct, ' %') + ' de su energía' : ''].filter(Boolean).join(' · ')) + '</textarea></label>' +
+      '<div class="acc"><button class="btn" style="background:#15803d;border-color:#15803d" onclick="completarSol(\'entregar\')">📦 Entregar al vendedor</button><button class="btn sec" onclick="regresarSol(' + s.id + ')">⚠️ Falta un dato…</button></div></div>' : '<p class="q">Operaciones está armando la propuesta final.</p>');
+  else if (p === 5) toca = '<h2>5 · Esperando aprobación</h2><p class="q">Dirección revisa lo que entregó Operaciones. Al aprobar, se publica al vendedor.</p><div class="act correo"><div class="t">' + ligas(s.respuesta) + '</div></div>' +
+    (E.solInfo.puede_aprobar ? '<div class="acc"><button class="btn" style="background:#15803d;border-color:#15803d" onclick="accionSol(' + s.id + ', { accion: \'aprobar\' })">✅ Aprobar y publicar</button><button class="btn sec" onclick="var q = prompt(\'¿Qué hay que corregir?\'); if (q && q.trim()) accionSol(' + s.id + ', { accion: \'devolver\', texto: q })">↩️ Devolver con observación</button></div>' : '');
+  else toca = '<h2>5 · Entregada al vendedor ✓</h2><div class="act whatsapp"><div class="t">' + ligas(s.respuesta) + '</div></div>' + numeros;
+  var sec = function (t, c, ab) { return '<details class="sec-d"' + (ab ? ' open' : '') + '><summary>' + t + '</summary><div>' + c + '</div></details>'; };
+  var recibo = at ? '<div class="form"><div class="dos"><label>Consumo mensual promedio (kWh)<input id="fl-kwh" type="number" value="' + h(d.kwh || '') + '"></label><label>Demanda máxima (kW)<input id="fl-dem" type="number" value="' + h(d.demanda || '') + '"></label></div>' +
       '<label>Tarifa<select id="fl-tar">' + ['', 'GDMTH', 'GDMTO', 'GDBT', 'PDBT', 'DIST', 'DIT', 'Otra'].map(function (x) { return '<option' + ((d.tarifa || n.tarifa || '') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-      '<label>Notas técnicas (techo disponible, restricciones, lo que haga falta)<textarea id="fl-notas">' + h(d.notas || '') + '</textarea></label>' +
-      '<div class="acc"><button class="btn" onclick="guardarRecibo()">Guardar y seguir →</button><button class="btn sec" onclick="pedirDato()">Pedir un dato al vendedor</button></div></div>';
-  else if (p === 3) cuerpo = '<h2>3 · Cotización</h2><p class="q">Abre el cotizador, calcula y toca "Guardar en el negocio". Al regresar, toca "Actualizar" y los números aparecen aquí.</p>' +
-      (d.kwh || d.tarifa ? '<p style="font-size:13px">Del recibo: ' + [d.kwh ? Number(d.kwh).toLocaleString('es-MX') + ' kWh al mes' : '', d.demanda ? d.demanda + ' kW de demanda' : '', d.tarifa ? 'tarifa ' + h(d.tarifa) : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      '<div class="acc"><a class="btn" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + n.id + '">Abrir el cotizador</a><button class="btn sec" onclick="refrescar()">Actualizar</button></div>' +
-      '<div class="sec-t">Números del negocio</div>' + numeros +
-      '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:#006099">Capturar los números a mano</summary><div class="form" style="margin-top:8px"><div class="dos"><label>kWp<input id="fl-kwp" type="number" value="' + h(n.kwp == null ? '' : n.kwp) + '"></label><label>Precio sin IVA<input id="fl-precio" type="number" value="' + h(n.precio == null ? '' : n.precio) + '"></label></div>' +
-      '<div class="dos"><label>Retorno (años)<input id="fl-ret" type="number" value="' + h(n.retorno == null ? '' : n.retorno) + '"></label><label>% de energía cubierta<input id="fl-en" type="number" value="' + h(n.energia_pct == null ? '' : n.energia_pct) + '"></label></div><div class="acc"><button class="btn sec" onclick="numerosMano()">Guardar números</button></div></div></details>' +
-      '<div class="acc" style="margin-top:12px"><button class="btn" onclick="' + (n.kwp && n.precio ? 'pasoFlujo({ paso: 4 })' : 'aviso(\'Primero guarda la cotización: faltan el tamaño o el precio\', true)') + '">Seguir →</button></div>';
-  else if (p === 4) cuerpo = '<h2>4 · Documentos</h2><p class="q">Deja la propuesta y la memoria de cálculo en la carpeta del cliente. Lo que subas o crees aquí queda en Google Drive.</p>' +
-      '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div>' +
-      '<div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(archivos, true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
-      '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo al CRM<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' +
-      '<div class="acc" style="margin-top:12px"><button class="btn" onclick="pasoFlujo({ paso: 5 })">Seguir →</button></div>';
-  else cuerpo = s.estado === 'entregada' ? '<h2>5 · Entregada ✓</h2><p class="q">Atendió ' + h(s.atiende_nombre || s.atiende || '') + '</p><div class="act whatsapp"><div class="t">' + ligas(s.respuesta) + '</div></div>' + numeros
-    : '<h2>5 · Entrega al vendedor</h2><p class="q">El vendedor lo verá en el historial del negocio. Si el negocio aún no tiene propuesta, pasa solo a "4 · Propuesta inicial".</p>' + numeros +
-      '<div class="form" style="margin-top:10px"><label>Mensaje para el vendedor<textarea id="fl-resp" style="min-height:120px">' + h('Propuesta lista: ' + [n.kwp ? num(n.kwp, ' kWp') : '', n.precio ? dinero(n.precio, n.moneda) + ' sin IVA' : '', n.retorno ? 'retorno de ' + num(n.retorno, ' años') : '', n.energia_pct ? 'cubre ' + num(n.energia_pct, ' %') + ' de su energía' : ''].filter(Boolean).join(' · ') + (n.carpeta ? '\nDocumentos: https://drive.google.com/drive/folders/' + n.carpeta : '')) + '</textarea></label>' +
-      '<div class="acc"><button class="btn" style="background:#15803d;border-color:#15803d" onclick="pasoFlujo({ estado: \'entregada\', respuesta: $(\'fl-resp\').value })">✅ Entregar al vendedor</button></div></div>';
+      '<label>Notas técnicas (techo disponible, restricciones)<textarea id="fl-notas">' + h(d.notas || '') + '</textarea></label><div class="acc"><button class="btn sec" onclick="guardarRecibo()">Guardar datos del recibo</button></div></div>'
+    : '<p class="q">' + ([d.kwh ? Number(d.kwh).toLocaleString('es-MX') + ' kWh al mes' : '', d.demanda ? d.demanda + ' kW de demanda' : '', d.tarifa ? 'tarifa ' + h(d.tarifa) : ''].filter(Boolean).join(' · ') || 'Ingeniería aún no los captura.') + '</p>';
+  var cotiza = (at ? '<div class="acc"><a class="btn sec" style="text-decoration:none" target="_blank" href="front-propuesta.html?crm=' + n.id + '">Abrir el cotizador</a><button class="btn sec" onclick="refrescar()">Actualizar</button></div>' : '') + numeros +
+    (at ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:#006099">Capturar los números a mano</summary><div class="form" style="margin-top:8px"><div class="dos"><label>kWp<input id="fl-kwp" type="number" value="' + h(n.kwp == null ? '' : n.kwp) + '"></label><label>Precio sin IVA<input id="fl-precio" type="number" value="' + h(n.precio == null ? '' : n.precio) + '"></label></div>' +
+      '<div class="dos"><label>Retorno (años)<input id="fl-ret" type="number" value="' + h(n.retorno == null ? '' : n.retorno) + '"></label><label>% de energía cubierta<input id="fl-en" type="number" value="' + h(n.energia_pct == null ? '' : n.energia_pct) + '"></label></div><div class="acc"><button class="btn sec" onclick="numerosMano()">Guardar números</button></div></div></details>' : '');
+  var docs = '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div><div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(archivos, at) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
+    '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo al CRM<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>';
+  var solicitud = '<p class="q">Pidió ' + h(s.pide_nombre || s.pide) + ' · hace ' + s.dias + ' d</p><div class="act etapa"><div class="t">' + ligas(s.detalle) + '</div></div>' +
+    '<div class="acc">' + (s.sunwise ? '<a class="btn sec" style="text-decoration:none" target="_blank" rel="noopener" href="' + h(s.sunwise) + '">☀️ Ver propuesta SUNWISE</a>' : '') + '</div>' +
+    (archivos.length ? '' : '<p style="color:#b45309;font-size:13px">⚡ Sin recibo de CFE: el vendedor no adjuntó archivos.</p>');
+  var historia = hist.map(function (x) { return '<div class="act"><div class="q">' + h(x.q) + ' · ' + hora(x.f + ':00') + '</div><div class="t">' + ligas(x.t) + '</div></div>'; }).reverse().join('') || '<div class="vacio" style="padding:6px">Sin movimientos</div>';
   $('main').innerHTML = '<div class="acc" style="margin-bottom:10px"><button class="btn sec" onclick="salirFlujo()">← Todas las solicitudes</button><button class="btn sec" onclick="var i=E.abierto;E.flujo=null;abrir(i)">Ver ficha del negocio</button></div>' +
-    '<div class="caja"><h2 style="margin-bottom:2px">' + h(n.titulo) + '</h2><p class="q" style="margin-bottom:12px">' + h(n.empresa || '') + (n.dueno_nombre ? ' · vendedor: ' + h(n.dueno_nombre) : '') + '</p>' +
-    '<div class="pasos">' + PASOS.map(function (t, i) { var k = i + 1; return '<div class="' + (k === p ? 'hoy' : k < real || s.estado === 'entregada' ? 'hecho' : '') + '"' + (k <= real && k !== p ? ' onclick="abrirFlujo(' + s.id + ', ' + k + ')" style="cursor:pointer"' : '') + '><b>' + (k < real || s.estado === 'entregada' ? '✓' : k) + '</b>' + t + '</div>'; }).join('') + '</div>' +
-    '<div class="paso-c">' + cuerpo + '</div></div>';
-  if (p === 4 && n.carpeta && permisos.drive && permisos.drive.token) listarDrive();
+    '<div class="caja"><h2 style="margin-bottom:2px">' + h(n.titulo) + '</h2><p class="q" style="margin-bottom:8px">' + h(n.empresa || '') + (n.dueno_nombre ? ' · vendedor: ' + h(n.dueno_nombre) : '') + '</p><div style="margin-bottom:12px">' + chipsSol(s) + '</div>' +
+    '<div class="pasos">' + PASOS.map(function (t, i) { var k = i + 1, salto = k === 3 && p > 3 && !hist.some(function (x) { return /pasa a Ingeniería/.test(x.t); }); return '<div class="' + (k === p ? (dep ? 'alto' : 'hoy') : k < p ? 'hecho' : '') + '"><b>' + (k < p ? (salto ? '–' : '✓') : k) + '</b>' + t + (salto ? ' (se saltó)' : '') + '</div>'; }).join('') + '</div>' +
+    '<div class="paso-c">' + toca + '</div>' +
+    sec('Solicitud del vendedor', solicitud, p <= 3 && !dep) + sec('Datos del recibo', recibo, p === 3 && at) + sec('Cotización y números del negocio', cotiza, p === 3 || p === 4) + sec('Documentos', docs, p === 3 || p === 4) + sec('Historia de la solicitud', historia, p >= 5) + '</div>';
+  if (n.carpeta && permisos.drive && permisos.drive.token) listarDrive();
 }
-function pasoFlujo(d) {
-  intento(llamar('solicitudes/' + E.flujoSol.id, 'POST', d), function () { if (d.estado === 'entregada') aviso('Propuesta entregada al vendedor'); abrirFlujo(E.flujo); });
+function completarSol(accion) {
+  var s = E.flujoSol, txt = $('fl-txt').value.trim(), pdf = $('fl-pdf') ? Array.prototype.slice.call($('fl-pdf').files) : [], arch = pdf.concat(Array.prototype.slice.call($('fl-arch').files)), liga = /https?:\/\//.test(txt);
+  if (!txt) return aviso(accion === 'entregar' ? 'Escribe el mensaje para el vendedor: lo va a leer tal cual' : 'Escribe el resumen para Operaciones', true);
+  if (accion === 'entregar' && !pdf.length && !liga) return aviso('Sube la propuesta final en PDF, o pega su liga en el mensaje', true);
+  if (accion === 'operaciones' && !arch.length && !liga) return aviso('Adjunta los archivos del insumo, o pega la liga de Drive en el resumen', true);
+  if (arch.some(function (f) { return f.size > 15 * 1024 * 1024; })) return aviso('Cada archivo debe pesar menos de 15 MB', true);
+  if (arch.length) txt += '\nArchivos: ' + arch.map(function (f) { return f.name; }).join(', ');
+  var b = document.querySelector('.paso-c .btn'); b.disabled = true; b.textContent = arch.length ? 'Subiendo archivos…' : 'Enviando…';
+  subirArchivos(s.negocio_id, arch).then(function () { return accionSol(s.id, { accion: accion, texto: txt }); }).catch(function (e) { b.disabled = false; aviso(e.message, true); });
 }
-function guardarRecibo() { pasoFlujo({ paso: 3, datos: { kwh: $('fl-kwh').value, demanda: $('fl-dem').value, tarifa: $('fl-tar').value, notas: $('fl-notas').value.trim() } }); }
-function pedirDato() {
-  var q = prompt('¿Qué dato necesitas del vendedor?'); if (!q || !q.trim()) return;
-  intento(llamar('negocios/' + E.abierto + '/actividades', 'POST', { tipo: 'tarea', texto: 'Ingeniería necesita para la propuesta: ' + q.trim() }), function () { aviso('Se le dejó la tarea al vendedor'); });
-}
+function guardarRecibo() { accionSol(E.flujoSol.id, { accion: 'datos', datos: { kwh: $('fl-kwh').value, demanda: $('fl-dem').value, tarifa: $('fl-tar').value, notas: $('fl-notas').value.trim() } }); }
 function numerosMano() {
   var v = function (id) { var x = $(id).value; return x === '' ? '' : parseFloat(x); };
   intento(llamar('negocios/' + E.abierto, 'PATCH', { kwp: v('fl-kwp'), precio: v('fl-precio'), retorno: v('fl-ret'), energia_pct: v('fl-en') }), function () { aviso('Números guardados'); refrescar(); });
@@ -1044,18 +1119,20 @@ function usuario(i) {
     '<label>Nombre<input id="u-nombre" value="' + h(u.nombre || '') + '"></label>' +
     '<label>Teléfono / WhatsApp (sale en su one pager y en la firma de sus correos)<input id="u-tel" type="tel" placeholder="10 dígitos" value="' + h(u.tel || '') + '"></label>' +
     '<label>Rol<select id="u-rol">' + ROLES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.rol || 'ventas') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label>Su parte en el proceso de propuestas (solo ingeniería)<select id="u-area">' + [['', 'Ninguna'], ['supervisor', 'Supervisor: autoriza las solicitudes'], ['ingenieria', 'Ingeniería: arma el insumo técnico'], ['operaciones', 'Operaciones: arma y entrega la propuesta']].map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.area || '') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
     '<label><span><input id="u-vis" type="checkbox" style="width:auto"' + (u.visitas ? ' checked' : '') + '> Hace visitas técnicas (se le consulta la agenda al agendar una visita)</span></label>' +
     '<label>Sus negocios en Bitrix<select id="u-bx"><option value="">No ligar</option>' + (E.porLigar || []).map(function (p) { return '<option value="' + h(p.nombre) + '">' + h(p.nombre) + ' (' + p.negocios + ')</option>'; }).join('') + '</select></label>' +
     '<label><span><input id="u-activo" type="checkbox" style="width:auto"' + (u.activo === 0 ? '' : ' checked') + '> Puede entrar</span></label>' +
     '<div class="acc"><button class="btn" onclick="guardarUsuario()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function guardarUsuario() {
-  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), visitas: $('u-vis').checked, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
+  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), visitas: $('u-vis').checked, area: $('u-area').value, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
 var ACCIONES = { 'asignar prospectos': 'Repartió prospectos', 'conectar claude': 'Conectó su Claude', 'ligar carpeta': 'Conectó la carpeta de Drive', 'desligar carpeta': 'Desconectó la carpeta de Drive', configurar: 'Cambió un ajuste', entrada: 'Entró al CRM', crear: 'Creó el negocio', editar: 'Cambió datos', etapa: 'Movió de etapa', nota: 'Dejó una nota', llamada: 'Registró una llamada', whatsapp: 'Mandó WhatsApp', correo: 'Mandó correo', tarea: 'Tarea',
   archivar: 'Archivó', restaurar: 'Restauró', borrar: 'Borró el negocio', 'pedir propuesta': 'Pidió propuesta a ingeniería', 'subir archivo': 'Subió un archivo', 'quitar archivo': 'Quitó un archivo', usuario: 'Cambió un usuario', alta: 'Primera entrada', importar: 'Importación',
+  'solicitud ingenieria': 'Autorizó una propuesta a Ingeniería', 'solicitud operaciones': 'Pasó una propuesta a Operaciones', 'solicitud regresar': 'Regresó una propuesta al vendedor', 'solicitud dato': 'Mandó el dato que faltaba', 'solicitud entregar': 'Entregó una propuesta', 'solicitud aprobar': 'Aprobó una propuesta', 'solicitud devolver': 'Devolvió una propuesta a Operaciones',
   'solicitud en_proceso': 'Tomó una solicitud', 'solicitud entregada': 'Entregó una propuesta', 'solicitud pendiente': 'Regresó una solicitud a pendiente' };
 function pintarBitacora() {
   intento(llamar('bitacora?limite=400' + (E.bitQuien ? '&quien=' + encodeURIComponent(E.bitQuien) : '')), function (j) {
