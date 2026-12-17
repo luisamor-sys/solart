@@ -34,6 +34,7 @@ main { padding: 0 16px 80px; }
 .col .lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .tarj { background: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; border-left: 4px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .sello { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
+.leyenda { font-size: 12.5px; color: #4b5563; margin-bottom: 10px; } .leyenda summary { cursor: pointer; list-style: none; } .leyenda summary::-webkit-details-marker { display: none; } .leyenda .sello { margin: 0 6px 0 0; } .leyenda > div { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; } .leyenda ol { margin: 4px 0 6px 20px; padding: 0; }
 .reparto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; } .reparto .op { margin: 0; } .reparto .op p { font-size: 13px; color: #6b7280; margin: 4px 0 12px; } .reparto input { font-size: 15px; padding: 11px 12px; }
 .masf summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: #006099; } .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; } .rejilla label { font-size: 12px; color: #6b7280; display: block; } .rejilla select, .rejilla input { width: 100%; margin-top: 3px; font-size: 13px; padding: 7px 8px; }
 .barra-p { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 14px 0 8px; min-height: 36px; } .barra-p span { display: inline-flex; gap: 8px; align-items: center; } .barra-p select, .p-uno { width: auto; font-size: 13px; padding: 6px 8px; }
@@ -167,6 +168,7 @@ function traer() {
   var q = '?limite=1000' + (E.texto ? '&texto=' + encodeURIComponent(E.texto) : '&sin_banco=1') + (E.vista !== 'lista' ? '&fase=abiertos' : E.fase === 'archivados' ? '&archivados=1' : '&fase=' + (E.fase || 'abiertos'));
   intento(llamar('negocios' + q), function (j) {
     E.negocios = j.negocios; E.vista === 'lista' ? pintarLista() : pintarTablero();
+    $('main').insertAdjacentHTML('afterbegin', leyenda());
     if (j.banco && todo()) $('main').insertAdjacentHTML('afterbegin', '<div class="caja" style="margin-bottom:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>Hay <b>' + j.banco.toLocaleString('es-MX') + '</b> prospectos sin dueño, esperando a que se repartan.</span><button class="btn sec" onclick="ver(\'prospectos\')">Repartir prospectos</button></div>');
   });
 }
@@ -189,9 +191,16 @@ function criterios(n) {
   return { lista: c, n: c.filter(function (x) { return x[1]; }).length };
 }
 function sello(n) {
-  var c = criterios(n), top = n.top30 ? '<span class="sello c4" style="background:#006099" title="Una de las 30 cuentas prioritarias">Top 30</span>' : '';
+  var c = criterios(n), top = n.top30 ? '<span class="sello c4" style="background:#006099" title="Una de las 30 mejores cuentas de toda la base, elegidas con los 4 criterios">Cuenta prioritaria</span>' : '';
   if (c.n < 3) return top;
-  return top + '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Cumple 4 de 4' : '3 de 4') + '</span>';
+  return top + '<span class="sello c' + c.n + '" title="' + c.lista.map(function (x) { return (x[1] ? '✓ ' : '✗ ') + x[0]; }).join(' · ') + '">' + (c.n === 4 ? '★ Negocio ideal' : 'Casi ideal') + '</span>';
+}
+function leyenda() {
+  return '<details class="leyenda"><summary><span class="sello c4">★ Negocio ideal</span><span class="sello c3">Casi ideal</span><span class="sello c4" style="background:#006099">Cuenta prioritaria</span> ¿Qué significan estas etiquetas?</summary>' +
+    '<div>Marcan los negocios en los que más conviene enfocarse. Un negocio es mejor entre más de estos 4 puntos cumple:' +
+    '<ol><li>El sistema mide entre 150 y 1,000 kWp</li><li>Ya se le presentó una propuesta</li><li>Recupera su inversión en menos de 3 años</li><li>El sistema cubre más de la mitad de su consumo de energía</li></ol>' +
+    '<b>★ Negocio ideal</b>: cumple los 4. &nbsp; <b>Casi ideal</b>: cumple 3. &nbsp; Sin etiqueta: cumple 2 o menos, o le faltan datos por capturar.<br>' +
+    '<b>Cuenta prioritaria</b>: es una de las 30 mejores cuentas de toda la base. &nbsp; Al abrir un negocio se ve cuáles puntos cumple y cuáles le faltan.</div></details>';
 }
 function tarjeta(n) {
   return '<div class="tarj ' + ritmo(n) + '"' + (E.yo.rol !== 'ingenieria' ? ' draggable="true" ondragstart="tomar(event, ' + n.id + ')" ondragend="this.classList.remove(\'arrastrando\')"' : '') + ' onclick="abrir(' + n.id + ')"><b>' + h(n.titulo) + '</b><div class="m"><span>' + h(n.empresa || '') + '</span>' + sello(n) + '</div>' +
@@ -254,7 +263,7 @@ function pintarFicha() {
       (E.det.puede_editar ? '<button class="btn sec" onclick="visita()">Agendar visita técnica</button>' : '') +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="' + h(ligaOnePager(n)) + '">One pager</a>' +
       '<a class="btn sec" style="text-decoration:none" target="_blank" href="front-playbook.html">Guía de venta</a></div>' +
-    '<div class="sec-t">Criterios de selección · cumple ' + criterios(n).n + ' de 4</div><div style="font-size:13px;line-height:1.7">' + criterios(n).lista.map(function (x) { return '<div style="color:' + (x[1] ? '#047857' : '#9ca3af') + '">' + (x[1] ? '✓ ' : '✗ ') + x[0] + '</div>'; }).join('') + '</div>' +
+    '<div class="sec-t">Qué tan buen negocio es · cumple ' + criterios(n).n + ' de 4 puntos</div><div style="font-size:13px;line-height:1.7">' + criterios(n).lista.map(function (x) { return '<div style="color:' + (x[1] ? '#047857' : '#9ca3af') + '">' + (x[1] ? '✓ ' : '✗ ') + x[0] + '</div>'; }).join('') + '</div>' +
     '<div class="sec-t">Carpeta del cliente en Google Drive</div><div id="drive-caja">' + cajaDrive(n) + '</div>' +
     '<div class="sec-t">Archivos en el CRM</div>' + (listaArchivos(E.det.archivos || [], true) || '<div class="vacio" style="padding:6px">Sin archivos</div>') +
       (notas ? '<label class="btn sec" style="display:inline-block;margin-top:4px">Subir archivo<input type="file" multiple style="display:none" onchange="agregarArchivos(this)"></label>' : '') +
@@ -815,15 +824,15 @@ function pintarProspectos(pagina) {
     }, fac = function (k) { return (f[k] || []).map(function (x) { return [x.v, x.v + ' (' + x.n.toLocaleString('es-MX') + ')']; }); },
     nume = function (k, tit) { return '<label>' + tit + '<input type="number" value="' + h(PF[k] || '') + '" onchange="filtroP(\'' + k + '\', this.value)"></label>'; };
     var activos = Object.keys(PF).filter(function (k) { return k !== 'texto' && PF[k] !== '' && PF[k] != null; }).length, paginas = Math.max(1, Math.ceil(j.total / j.por_pagina)), asigna = j.puede_asignar;
-    $('main').innerHTML =
+    $('main').innerHTML = leyenda() +
       '<div class="reparto">' +
         (asigna ? '<div class="caja op"><h2>🎰 Sorteo</h2><p>Gira y sale un prospecto al azar del histórico. Si te gusta, se lo asignas al vendedor.</p><button class="btn" onclick="abrirSorteo()">Abrir el sorteo</button></div>' : '') +
         '<div class="caja op"><h2>🔎 Buscar un cliente</h2><p>Escribe el nombre y elige a su nuevo responsable.</p><input type="search" id="p-busca" placeholder="Empresa, proyecto o contacto…" value="' + h(PF.texto || '') + '" onchange="filtroP(\'texto\', this.value)"></div>' +
       '</div>' +
       '<div class="caja"><details class="masf"' + (activos ? ' open' : '') + '><summary>Filtros' + (activos ? ' · ' + activos + ' activos' : '') + '</summary><div class="rejilla">' +
-        campo('min', 'Criterios de selección', [[4, '★ Cumple 4 de 4'], [3, '3 o más'], [2, '2 o más'], [1, '1 o más']]) +
+        campo('min', 'Criterios de selección', [[4, '★ Negocio ideal (cumple los 4)'], [3, 'Casi ideal o mejor (3 o más)'], [2, 'Cumple 2 o más'], [1, 'Cumple 1 o más']]) +
         campo('prio', 'Prioridad (150+ kWp y 50 %+)', [['1', '🎯 Todas las prioridades'], ['conprecio', '🟢 Completas (con precio)'], ['sinprecio', '🟡 Falta precio'], ['sinenergia', '🔵 Falta % de energía'], ['sincontacto', '🔴 Falta contacto']]) +
-        campo('top30', 'Top 30', [['1', 'Solo las 30 cuentas prioritarias']]) + campo('conprop', 'Propuesta en OneDrive', [['1', '📁 Con propuesta']]) +
+        campo('top30', 'Cuentas prioritarias', [['1', 'Solo las 30 mejores cuentas']]) + campo('conprop', 'Propuesta en OneDrive', [['1', '📁 Con propuesta']]) +
         campo('origen', 'Origen', fac('origen')) + campo('estado', 'Estado anterior', fac('estado')) + campo('vendedor', 'Vendedor anterior', fac('vendedor')) + campo('embudo', 'Embudo', fac('embudo')) + campo('etapa_origen', 'Etapa anterior', fac('etapa_origen')) +
         campo('tipo', 'Tipo de proyecto', [['FV', '☀️ FV'], ['SC', '🔌 SC'], ['BESS', '🔋 BESS'], ['MANT', '🛠️ Mantenimiento'], ['(vacío)', 'Sin tipo']]) +
         nume('kwmin', 'kWp mínimo') + nume('kwmax', 'kWp máximo') + nume('usdmin', 'USD mínimo') + nume('usdmax', 'USD máximo') + nume('enmin', '% de energía mínimo') +
