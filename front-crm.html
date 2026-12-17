@@ -91,7 +91,25 @@ tr.fila:hover td { background: #fff8eb; }
 #modal.on { display: flex; }
 #modal .m { background: #fff; border-radius: 16px; padding: 18px; width: min(520px, 100%); max-height: 92vh; overflow-y: auto; }
 #modal h2 { font-size: 16px; margin-bottom: 12px; }
-@media (max-width: 640px) { .col { flex-basis: 78vw; } .datos, .dos { grid-template-columns: 1fr; } .oc { display: none; } }
+.ag-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .ag-nav { display: flex; gap: 6px; } .ag-nav .btn { padding: 7px 13px; }
+.ag-dia { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid #eef0f3; } .ag-f { flex: 0 0 52px; text-align: center; color: #6b7280; line-height: 1.15; padding-top: 2px; } .ag-f b { display: block; font-size: 22px; color: #1f2937; } .ag-f small { font-size: 11px; text-transform: uppercase; font-weight: 600; }
+.ag-dia.hoy .ag-f b { background: #f59e0b; color: #1a1a2e; border-radius: 50%; width: 36px; height: 36px; line-height: 36px; margin: 2px auto; font-size: 18px; } .ag-dia.hoy .ag-f small:first-child { color: #b45309; }
+.ag-e { flex: 1; min-width: 0; display: grid; gap: 8px; } .ag-ev { background: #f8fafc; border-left: 4px solid #94a3b8; border-radius: 10px; padding: 9px 12px; } .ag-ev.meet { border-left-color: #006099; background: #f0f7fb; } .ag-ev.paso { opacity: .55; }
+.ag-h { font-size: 12px; font-weight: 700; color: #006099; } .ag-h span { font-weight: 500; color: #6b7280; } .ag-t { font-size: 14px; font-weight: 600; margin-top: 1px; word-break: break-word; } .ag-m { font-size: 12px; color: #6b7280; margin-top: 2px; } .ag-b { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; } .ag-b .btn { padding: 5px 11px; font-size: 12.5px; text-decoration: none; }
+.ag-libre { color: #9ca3af; font-size: 12.5px; padding: 9px 0; }
+@media (max-width: 640px) {
+  body { font-size: 15px; } header { padding: 10px 12px; } header h1 { font-size: 16px; }
+  nav { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; } nav::-webkit-scrollbar { display: none; } nav button { flex: none; white-space: nowrap; padding: 9px 14px; }
+  .barra { padding: 8px 12px; } .barra input { flex: 1 1 100%; } .barra .btn, .barra select { flex: 1 1 auto; }
+  main { padding: 0 12px 90px; overflow-x: hidden; } .caja { padding: 12px; overflow-x: auto; } main > table { display: block; overflow-x: auto; }
+  input, select, textarea { font-size: 16px !important; } .btn { padding: 11px 14px; } .acc .btn, .acc a.btn { flex: 1 1 auto; text-align: center; }
+  .tablero { scroll-snap-type: x mandatory; margin: 0 -12px; padding: 0 12px 12px; } .col { flex-basis: 84vw; scroll-snap-align: center; max-height: none; } .col .lista { max-height: 62vh; }
+  .col { flex-basis: 84vw; } .datos, .dos { grid-template-columns: 1fr; } .oc { display: none; }
+  .pasos div { flex: 1 1 44%; } th, td { padding: 8px; } .monto { font-size: 17px; }
+  #panel { width: 100%; } #panel .cuerpo { padding: 12px 12px 60px; }
+  #modal { padding: 0; align-items: flex-end; } #modal .m { width: 100%; border-radius: 18px 18px 0 0; max-height: 94vh; padding: 16px 14px 24px; }
+  .ag-dia { gap: 8px; } .ag-f { flex-basis: 44px; } .rejilla { grid-template-columns: 1fr 1fr; } .barra-p { gap: 8px; }
+}
 </style>
 </head>
 <body>
@@ -770,21 +788,39 @@ function pintarAgenda(conectar) {
   cargarGoogle();
   var g = permisos['calendar.events'];
   if (!conectar && !(g && g.token)) {
-    $('main').innerHTML = '<div class="caja"><h2>Tu agenda</h2><p style="color:#6b7280;margin-bottom:10px">Conecta tu Google Calendar de SOLART para ver tus próximas reuniones aquí y agendar con clientes desde cada negocio. Google te pedirá permiso la primera vez.</p><div class="acc"><button class="btn" onclick="pintarAgenda(true)">Conectar mi calendario</button></div></div>';
+    $('main').innerHTML = '<div class="caja" style="text-align:center;padding:34px 18px"><div style="font-size:38px">📅</div><h2 style="font-size:17px;margin:8px 0 6px">Tu agenda</h2><p style="color:#6b7280;max-width:440px;margin:0 auto 14px">Conecta tu Google Calendar de SOLART para ver tu semana aquí y agendar con clientes desde cada negocio. Google te pedirá permiso la primera vez.</p><button class="btn" onclick="pintarAgenda(true)">Conectar mi calendario</button></div>';
     return;
   }
-  var ini = new Date(), fin = new Date(Date.now() + 14 * 864e5);
-  calendario('events?singleEvents=true&orderBy=startTime&maxResults=50&timeMin=' + encodeURIComponent(ini.toISOString()) + '&timeMax=' + encodeURIComponent(fin.toISOString())).then(function (j) {
-    var dia = '';
-    $('main').innerHTML = '<div class="caja"><h2>Tus próximos 14 días</h2>' + ((j.items || []).map(function (e) {
-      var d = new Date(e.start.dateTime || e.start.date + 'T12:00:00'), et = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-      var cab = et !== dia ? '<div class="sec-t">' + h(et) + '</div>' : ''; dia = et;
-      return cab + '<div class="act tarea"><div class="q">' + (e.start.dateTime ? d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'Todo el día') +
-        ((e.attendees || []).length ? ' · ' + e.attendees.length + ' invitados' : '') + '</div><div class="t"><b>' + h(e.summary || '(sin título)') + '</b></div>' +
-        '<div class="acc">' + (e.hangoutLink ? '<a class="btn" style="text-decoration:none;padding:4px 10px" target="_blank" rel="noopener" href="' + h(e.hangoutLink) + '">Entrar a Meet</a>' : '') +
-        (e.htmlLink ? '<a class="btn sec" style="text-decoration:none;padding:4px 10px" target="_blank" rel="noopener" href="' + h(e.htmlLink) + '">Ver en Calendar</a>' : '') + '</div></div>';
-    }).join('') || '<div class="vacio">No tienes reuniones en los próximos 14 días</div>') + '</div>';
-  }).catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>Tu agenda</h2><p>' + h(e.message) + '</p><div class="acc"><button class="btn" onclick="pintarAgenda(true)">Intentar de nuevo</button></div></div>'; });
+  var ini = new Date(); ini.setHours(0, 0, 0, 0); ini = new Date(ini.getTime() + (E.agSemana || 0) * 7 * 864e5);
+  var fin = new Date(ini.getTime() + 7 * 864e5);
+  calendario('events?singleEvents=true&orderBy=startTime&maxResults=100&timeMin=' + encodeURIComponent(ini.toISOString()) + '&timeMax=' + encodeURIComponent(fin.toISOString()))
+    .then(function (j) { dibujarAgenda(j.items || [], ini); })
+    .catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>Tu agenda</h2><p>' + h(e.message) + '</p><div class="acc"><button class="btn" onclick="pintarAgenda(true)">Intentar de nuevo</button></div></div>'; });
+}
+function dibujarAgenda(items, ini) {
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  var clave = function (d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }, hm = function (d) { return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); };
+  var porDia = {};
+  items.forEach(function (e) { if (e.status === 'cancelled') return; var d = new Date(e.start.dateTime || e.start.date + 'T00:00:00'); if (d < ini) d = ini; (porDia[clave(d)] = porDia[clave(d)] || []).push(e); });
+  var ult = new Date(ini.getTime() + 6 * 864e5), rango = ini.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' – ' + ult.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+  var dias = '';
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(ini.getTime() + i * 864e5), ev = porDia[clave(d)] || [], esHoy = d.getTime() === hoy.getTime(), finde = d.getDay() === 0 || d.getDay() === 6;
+    if (finde && !ev.length) continue;
+    dias += '<div class="ag-dia' + (esHoy ? ' hoy' : '') + '"><div class="ag-f"><small>' + (esHoy ? 'Hoy' : d.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '')) + '</small><b>' + d.getDate() + '</b><small>' + d.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '') + '</small></div><div class="ag-e">' +
+      (ev.map(function (e) {
+        var a = e.start.dateTime ? new Date(e.start.dateTime) : null, b = e.end && e.end.dateTime ? new Date(e.end.dateTime) : null, paso = b && b < new Date();
+        var inv = (e.attendees || []).filter(function (x) { return !x.self && !x.resource; }), min = a && b ? Math.round((b - a) / 60000) : 0;
+        var liga = e.hangoutLink || '', url = e.htmlLink || '';
+        return '<div class="ag-ev' + (paso ? ' paso' : '') + (liga ? ' meet' : '') + '"><div class="ag-h">' + (a ? hm(a) + (b ? ' – ' + hm(b) : '') : 'Todo el día') + (min ? '<span> · ' + (min >= 60 ? (Math.round(min / 6) / 10) + ' h' : min + ' min') + '</span>' : '') + '</div>' +
+          '<div class="ag-t">' + h(e.summary || '(sin título)') + '</div>' +
+          (inv.length || e.location ? '<div class="ag-m">' + [inv.length ? 'Con ' + inv.slice(0, 3).map(function (x) { return h(x.displayName || x.email.split('@')[0]); }).join(', ') + (inv.length > 3 ? ' y ' + (inv.length - 3) + ' más' : '') : '', e.location && !/^https?:/.test(e.location) ? '📍 ' + h(e.location) : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+          (liga || url ? '<div class="ag-b">' + (liga ? '<a class="btn" target="_blank" rel="noopener" href="' + h(liga) + '">Entrar a Meet</a>' : '') + (url ? '<a class="btn sec" target="_blank" rel="noopener" href="' + h(url) + '">Abrir</a>' : '') + '</div>' : '') + '</div>';
+      }).join('') || '<div class="ag-libre">Sin reuniones</div>') + '</div></div>';
+  }
+  $('main').innerHTML = '<div class="caja"><div class="ag-cab"><div><h2 style="margin:0">Tu agenda</h2><small style="color:#6b7280">' + rango + ' · ' + items.length + (items.length === 1 ? ' reunión' : ' reuniones') + '</small></div>' +
+    '<div class="ag-nav"><button class="btn sec" onclick="E.agSemana=(E.agSemana||0)-1;pintarAgenda(true)" aria-label="Semana anterior">‹</button><button class="btn sec" onclick="E.agSemana=0;pintarAgenda(true)">Hoy</button><button class="btn sec" onclick="E.agSemana=(E.agSemana||0)+1;pintarAgenda(true)" aria-label="Semana siguiente">›</button></div></div>' +
+    dias + '<p style="font-size:12px;color:#6b7280;margin-top:10px">Para agendar con un cliente, abre su negocio y toca "Agendar reunión" o "Agendar visita técnica".</p></div>';
 }
 function agendar() {
   cargarGoogle();
