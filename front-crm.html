@@ -584,7 +584,7 @@ function pintarEnvio(traerLista) {
       v.sinCorreo = j.sin_correo;
       v.lista = j.negocios.filter(function (r) { return !c.solo || r.fase === c.solo; }).map(function (r) {
         r.para = correoDe(r.correo); r.repetido = !!(r.para && vistos[r.para.toLowerCase()]); if (r.para) vistos[r.para.toLowerCase()] = 1;
-        r.marca = !!(r.para && !r.enviado && !r.repetido); return r;
+        r.interno = /@solart\.mx$/i.test(r.para); r.marca = !!(r.para && !r.enviado && !r.repetido && !r.interno); return r;
       });
       pintarEnvio();
     });
@@ -603,7 +603,7 @@ function pintarEnvio(traerLista) {
     (v.sinCorreo ? '<p style="font-size:12.5px;color:#b45309;margin-bottom:8px">' + v.sinCorreo + ' negocio' + (v.sinCorreo === 1 ? '' : 's') + ' no aparece' + (v.sinCorreo === 1 ? '' : 'n') + ' aquí porque su contacto no tiene correo.</p>' : '') +
     (v.lista.length ? '<div class="acc" style="margin-bottom:8px"><button class="btn sec" onclick="marcarEnvio(true)">Marcar todos</button><button class="btn sec" onclick="marcarEnvio(false)">Quitar todos</button></div>' +
       '<table><tr><th></th><th>Empresa</th><th>Saludo</th><th>Correo</th><th class="oc">Etapa</th></tr>' + v.lista.map(function (r, i) {
-        var nota = r.enviado ? 'Ya se le envió' : r.repetido ? 'Mismo correo que otro negocio' : !r.para ? 'Correo no válido' : '';
+        var nota = r.enviado ? 'Ya se le envió' : r.interno ? 'Correo interno de SOLART, no de un cliente' : r.repetido ? 'Mismo correo que otro negocio' : !r.para ? 'Correo no válido' : '';
         return '<tr><td><input type="checkbox" style="width:auto"' + (r.marca ? ' checked' : '') + (nota ? ' disabled' : '') + ' onchange="E.env.lista[' + i + '].marca=this.checked;contarEnvio()"></td><td><b>' + h(r.empresa || r.titulo || '—') + '</b>' + (nota ? '<br><small style="color:#b45309">' + nota + '</small>' : '') + '</td>' +
           '<td>' + h(personalizar('Hola {nombre}:', r)) + '</td><td>' + h(r.para || r.correo) + '</td><td class="oc">' + h(r.etapa_nombre || r.etapa) + '</td></tr>';
       }).join('') + '</table>' : '<p style="color:#6b7280">No hay negocios con correo para este envío.</p>') + '</div>';
@@ -614,7 +614,7 @@ function pintarEnvio(traerLista) {
   if ($('g-cita')) $('g-cita').onchange = function () { v.cita = this.checked; };
 }
 function contarEnvio() { var n = E.env.lista.filter(function (r) { return r.marca; }).length, b = $('g-ir'); b.disabled = !n; b.textContent = 'Enviar a ' + n + ' cliente' + (n === 1 ? '' : 's'); }
-function marcarEnvio(si) { E.env.lista.forEach(function (r) { r.marca = !!(si && r.para && !r.enviado && !r.repetido); }); pintarEnvio(); }
+function marcarEnvio(si) { E.env.lista.forEach(function (r) { r.marca = !!(si && r.para && !r.enviado && !r.repetido && !r.interno); }); pintarEnvio(); }
 function elegidosEnvio() { return E.env.lista.filter(function (r) { return r.marca; }); }
 function previaEnvio() {
   var r = elegidosEnvio()[0] || E.env.lista[0] || { empresa: 'Empresa Ejemplo', contacto: 'Nombre', para: 'cliente@ejemplo.com' }, bor = borradorEnvio(r);
