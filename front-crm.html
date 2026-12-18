@@ -505,7 +505,7 @@ function enviarGmail() {
   var bor = E.borrador, n = E.det.negocio;
   if (!bor || !$('x-seguro') || !$('x-seguro').checked) return;
   var boton = $('x-gmail'); boton.disabled = true; boton.textContent = 'Enviando…';
-  var alcance = bor.meet ? 'gmail.send calendar.events' : 'gmail.send', tok;
+  var alcance = bor.meet ? 'gmail.send calendar.events' : 'gmail.send', tok, sinConfirmar = false;
   permisoGoogle(alcance).then(function (t) {
     tok = t;
     if (!bor.meet || bor.meetLiga) return null;
@@ -516,14 +516,20 @@ function enviarGmail() {
       conferenceData: { createRequest: { requestId: 'crm-' + n.id + '-' + Date.now(), conferenceSolutionKey: { type: 'hangoutsMeet' } } } }, alcance)
       .then(function (ev) { bor.meetLiga = ev.hangoutLink || ev.htmlLink || ''; });
   }).then(function () { return Promise.all(bor.archivos.map(leerArchivo)); }).then(function (adj) {
-    // Envío normal de Gmail: sus errores sí llegan legibles al navegador. La vía de subida solo para adjuntos pesados.
+    // Envío normal de Gmail: su respuesta sí se puede leer desde el navegador.
     var crudo = armarCorreo(bor, correoHtml(bor, bor.meetLiga), adj);
-    if (crudo.length > 4 * 1024 * 1024) return fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'message/rfc822' }, body: crudo });
-    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64(crudo).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) });
-  }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) permisos[alcance].token = null; throw new Error(j.error && j.error.message || 'Gmail rechazó el envío'); } return j; }); })
+    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64(crudo).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) })
+      .then(function (r) {
+        if (r.status !== 413) return r.json().then(function (j) { if (!r.ok) { if (r.status === 401) permisos[alcance].token = null; throw new Error(j.error && j.error.message || 'Gmail rechazó el envío'); } });
+        // Demasiado pesado para la vía normal: va por la de subida, que SÍ envía pero no deja leer su respuesta.
+        return fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'message/rfc822' }, body: crudo })
+          .then(function (r2) { if (!r2.ok) throw new Error('Gmail rechazó el envío'); }, function () { sinConfirmar = true; });
+      });
+  })
     .then(function () {
-      cerrarModal(); aviso('Correo enviado a ' + bor.para); E.borrador = null;
-      return registrar('correo', 'Enviado desde Gmail a ' + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
+      cerrarModal(); E.borrador = null;
+      if (sinConfirmar) alert('El correo es pesado y Gmail no confirmó el envío. Lo más probable es que SÍ salió: revisa tu carpeta de Enviados antes de mandarlo otra vez.'); else aviso('Correo enviado a ' + bor.para);
+      return registrar('correo', (sinConfirmar ? 'Enviado desde Gmail (sin confirmación de Gmail) a ' : 'Enviado desde Gmail a ') + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
         (bor.meet ? '\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + (bor.meetLiga ? ' · ' + bor.meetLiga : '') : '') + '\n\n' + bor.texto);
     }).catch(function (e) { boton.disabled = false; boton.textContent = 'Sí, enviar ahora'; aviso(/failed to fetch|load failed|networkerror/i.test(e.message) ? 'No se pudo conectar con Gmail. Revisa tu conexión e intenta de nuevo; si sigue, avisa a Luis.' : e.message, true); });
 }
