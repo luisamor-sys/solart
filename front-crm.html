@@ -164,6 +164,7 @@ function iniciar() {
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
 function pintarNav() {
   var v = [['tablero', 'Tablero'], ['lista', 'Lista'], ['tareas', 'Tareas'], ['propuestas', 'Propuestas'], ['agenda', 'Agenda'], ['material', 'Material de venta'], ['reportes', 'Reportes']];
+  if (E.yo.rol !== 'ingenieria') v.splice(5, 0, ['envio', 'Envío en grupo']);
   if (todo()) v.push(['prospectos', 'Prospectos por asignar']);
   if (todo()) v.push(['usuarios', 'Usuarios']);
   if (E.yo.rol === 'admin' || E.yo.rol === 'direccion') v.push(['bitacora', 'Bitácora']);
@@ -186,6 +187,7 @@ function cargar() {
   else if (E.vista === 'agenda') pintarAgenda();
   else if (E.vista === 'material') pintarMaterial();
   else if (E.vista === 'reportes') pintarReportes();
+  else if (E.vista === 'envio') pintarEnvio(true);
   else if (E.vista === 'prospectos') pintarProspectos();
   else if (E.vista === 'usuarios') pintarUsuarios();
   else if (E.vista === 'bitacora') pintarBitacora();
@@ -460,12 +462,17 @@ function correoHtml(bor, meetLiga) {
     '<div style="font-size:16px;font-weight:bold;color:#003d5b;margin:4px 0 12px">' + h(fechaLarga(bor.meet.dia, bor.meet.hora)) + '</div>' +
     '<a href="' + h(meetLiga || '#') + '" style="display:inline-block;background:#d8ae3f;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px">Unirse por Google Meet</a>' +
     '</td></tr></table>' : '';
+  var bn = bor.banner, banner = !bn ? '' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
+    (bn.sol ? '<div style="font-size:34px;line-height:1;color:#d8ae3f;margin-bottom:12px">&#9728;</div>' : '') +
+    '<div style="font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#d8ae3f">' + h(bn.sobre) + '</div>' +
+    '<div style="font-size:' + (bn.centro ? 30 : 26) + 'px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:8px">' + h(bn.titulo) + '</div>' +
+    (bn.bajada ? '<div style="font-size:15px;line-height:1.5;color:#ffffff;margin-top:10px">' + h(bn.bajada) + '</div>' : '') + '</td></tr>';
   var cita = bor.cita && E.yo.citas ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d8ae3f;border-radius:8px"><a href="' + h(E.yo.citas) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:12px 22px;font-family:Arial,Helvetica,sans-serif">Agendar una cita</a></td></tr></table>' : '';
   return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">' +
     '<tr><td style="padding:22px 28px;border-bottom:4px solid #d8ae3f"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>' +
-    '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + cita + '</td></tr>' +
+    banner + '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + cita + '</td></tr>' +
     '<tr><td style="padding:0 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e7eb;width:100%"><tr><td style="padding-top:16px;font-size:14px;line-height:1.5;color:#374151">' +
     '<b style="color:#003d5b">' + h(E.yo.nombre || '') + '</b><br>SOLART · Energía solar para empresas<br>' + (E.yo.tel ? h(E.yo.tel) + ' · ' : '') + '<a href="mailto:' + h(E.yo.correo) + '" style="color:#b45309">' + h(E.yo.correo) + '</a></td></tr></table></td></tr>' +
     '<tr><td style="background:#003d5b;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#d8ae3f;text-decoration:none">solart.mx</a></td></tr>' +
@@ -541,6 +548,124 @@ function enviarGmail() {
       return registrar('correo', (sinConfirmar ? 'Enviado desde Gmail (sin confirmación de Gmail) a ' : 'Enviado desde Gmail a ') + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
         (bor.meet ? '\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + (bor.meetLiga ? ' · ' + bor.meetLiga : '') : '') + '\n\n' + bor.texto);
     }).catch(function (e) { boton.disabled = false; boton.textContent = 'Sí, enviar ahora'; aviso(/failed to fetch|load failed|networkerror/i.test(e.message) ? 'No se pudo conectar con Gmail. Revisa tu conexión e intenta de nuevo; si sigue, avisa a Luis.' : e.message, true); });
+}
+
+// ── Envío en grupo: un correo por cliente, desde el Gmail de quien lo manda ──
+var CAMPANAS = {
+  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: 'Gracias por este año · Felices fiestas de parte de SOLART',
+    banner: { sobre: 'Gracias por este 2026', titulo: 'Felices fiestas', bajada: 'Que el 2027 llegue con mucha energía', centro: true, sol: true },
+    texto: 'Hola {nombre}:\n\nAntes de que termine el año queremos darle las gracias. Gracias por su tiempo, por abrirnos las puertas de {empresa} y por la confianza de platicar con nosotros sobre su energía.\n\nDe parte de todo el equipo de SOLART, le deseamos una feliz Navidad y un 2027 lleno de salud, buenos proyectos y buenos resultados para usted, su familia y su equipo.\n\nEn enero aquí estaremos para seguir avanzando juntos.\n\nUn abrazo,' },
+  enero: { nombre: 'Retomar proyectos en enero', clave: 'enero-2027', solo: 'venta', cita: true, asunto: 'Feliz 2027 · Retomemos el proyecto solar de {empresa}',
+    banner: { sobre: 'Feliz 2027', titulo: 'Empecemos el año retomando su proyecto solar' },
+    texto: 'Hola {nombre}:\n\nFeliz año. Espero que haya tenido un buen descanso y un gran inicio de 2027.\n\nLe escribo para retomar el proyecto solar de {empresa}, que dejamos pendiente antes de las fiestas. Enero es buen momento para avanzar: entre más pronto quede instalado el sistema, más meses de este año aprovechará el ahorro en su recibo de luz.\n\n¿Le parece si agendamos una llamada de 20 minutos para revisar en qué nos quedamos y definir el siguiente paso?\n\nQuedo al pendiente.' }
+};
+var TRATOS = /^(ing|lic|sr|sra|srta|dr|dra|arq|cp|c\.p|mtro|mtra|don|doña)\.?$/i;
+function nombreDePila(s) {
+  var p = String(s || '').trim().split(/\s+/).filter(function (x) { return x && !TRATOS.test(x); })[0] || '';
+  if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}$/.test(p)) return '';
+  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+}
+function correoDe(s) { return String(s || '').split(/[\s,;]+/).filter(function (x) { return CORREO_OK.test(x); })[0] || ''; }
+function personalizar(tpl, r) {
+  return tpl.replace(/\{nombre\}/g, nombreDePila(r.contacto)).replace(/\{empresa\}/g, r.empresa || r.titulo || 'su empresa').replace(/Hola\s+:/g, 'Hola:');
+}
+function borradorEnvio(r) {
+  var v = E.env, c = CAMPANAS[v.camp];
+  return { para: r.para, asunto: personalizar(v.asunto, r), texto: personalizar(v.texto, r), banner: c.banner, cita: !!(v.cita && E.yo.citas), archivos: [] };
+}
+function pintarEnvio(traerLista) {
+  var v = E.env = E.env || { camp: 'fiestas', alcance: 'mios' }, c = CAMPANAS[v.camp], jefe = E.yo.rol === 'admin' || E.yo.rol === 'direccion';
+  if (v.asunto == null) { v.asunto = c.asunto; v.texto = c.texto; v.cita = !!c.cita; }
+  cargarGoogle();
+  if (traerLista) {
+    $('main').innerHTML = '<div class="caja">Cargando…</div>';
+    return intento(llamar('envio?clave=' + c.clave + '&alcance=' + v.alcance), function (j) {
+      var vistos = {};
+      v.sinCorreo = j.sin_correo;
+      v.lista = j.negocios.filter(function (r) { return !c.solo || r.fase === c.solo; }).map(function (r) {
+        r.para = correoDe(r.correo); r.repetido = !!(r.para && vistos[r.para.toLowerCase()]); if (r.para) vistos[r.para.toLowerCase()] = 1;
+        r.marca = !!(r.para && !r.enviado && !r.repetido); return r;
+      });
+      pintarEnvio();
+    });
+  }
+  var n = v.lista.filter(function (r) { return r.marca; }).length;
+  $('main').innerHTML = '<div class="caja"><h2>Envío en grupo</h2>' +
+    '<p style="font-size:12.5px;color:#6b7280;margin-bottom:10px">Cada cliente recibe su propio correo, con su nombre y su empresa, desde tu Gmail. La respuesta te llega a ti y el envío queda en el historial de cada negocio.</p><div class="form">' +
+    '<div class="dos"><label>Correo<select id="g-camp">' + Object.keys(CAMPANAS).map(function (k) { return '<option value="' + k + '"' + (k === v.camp ? ' selected' : '') + '>' + CAMPANAS[k].nombre + '</option>'; }).join('') + '</select></label>' +
+    (jefe ? '<label>A quién<select id="g-alc"><option value="mios">Mis negocios</option><option value="sin_dueno"' + (v.alcance === 'sin_dueno' ? ' selected' : '') + '>Negocios sin vendedor asignado</option></select></label>' : '<span></span>') + '</div>' +
+    '<label>Asunto<input id="g-asunto" value="' + h(v.asunto) + '"></label>' +
+    '<label>Mensaje ({nombre} y {empresa} se cambian solos por los de cada cliente)<textarea id="g-texto" rows="9">' + h(v.texto) + '</textarea></label>' +
+    (E.yo.citas ? '<label><span><input id="g-cita" type="checkbox" style="width:auto"' + (v.cita ? ' checked' : '') + '> Incluir el botón "Agendar una cita" con tu agenda de Google Calendar</span></label>'
+      : '<p style="font-size:12px;color:#6b7280;margin:0">¿Quieres que el cliente agende solo? <a href="#" onclick="miCitas();return false">Agrega tu liga de citas de Google Calendar</a></p>') +
+    '</div><div class="acc" style="margin-top:12px"><button class="btn sec" onclick="previaEnvio()">Ver cómo llega</button><button class="btn" id="g-ir" onclick="confirmarEnvio()"' + (n ? '' : ' disabled') + '>Enviar a ' + n + ' cliente' + (n === 1 ? '' : 's') + '</button></div></div>' +
+    '<div class="caja"><h2>' + v.lista.length + ' negocio' + (v.lista.length === 1 ? '' : 's') + ' con correo' + (c.solo ? ' · solo los que siguen en proceso de venta' : '') + '</h2>' +
+    (v.sinCorreo ? '<p style="font-size:12.5px;color:#b45309;margin-bottom:8px">' + v.sinCorreo + ' negocio' + (v.sinCorreo === 1 ? '' : 's') + ' no aparece' + (v.sinCorreo === 1 ? '' : 'n') + ' aquí porque su contacto no tiene correo.</p>' : '') +
+    (v.lista.length ? '<div class="acc" style="margin-bottom:8px"><button class="btn sec" onclick="marcarEnvio(true)">Marcar todos</button><button class="btn sec" onclick="marcarEnvio(false)">Quitar todos</button></div>' +
+      '<table><tr><th></th><th>Empresa</th><th>Saludo</th><th>Correo</th><th class="oc">Etapa</th></tr>' + v.lista.map(function (r, i) {
+        var nota = r.enviado ? 'Ya se le envió' : r.repetido ? 'Mismo correo que otro negocio' : !r.para ? 'Correo no válido' : '';
+        return '<tr><td><input type="checkbox" style="width:auto"' + (r.marca ? ' checked' : '') + (nota ? ' disabled' : '') + ' onchange="E.env.lista[' + i + '].marca=this.checked;contarEnvio()"></td><td><b>' + h(r.empresa || r.titulo || '—') + '</b>' + (nota ? '<br><small style="color:#b45309">' + nota + '</small>' : '') + '</td>' +
+          '<td>' + h(personalizar('Hola {nombre}:', r)) + '</td><td>' + h(r.para || r.correo) + '</td><td class="oc">' + h(r.etapa_nombre || r.etapa) + '</td></tr>';
+      }).join('') + '</table>' : '<p style="color:#6b7280">No hay negocios con correo para este envío.</p>') + '</div>';
+  $('g-camp').onchange = function () { E.env = { camp: this.value, alcance: v.alcance }; pintarEnvio(true); };
+  if ($('g-alc')) $('g-alc').onchange = function () { v.alcance = this.value; pintarEnvio(true); };
+  $('g-asunto').oninput = function () { v.asunto = this.value; };
+  $('g-texto').oninput = function () { v.texto = this.value; };
+  if ($('g-cita')) $('g-cita').onchange = function () { v.cita = this.checked; };
+}
+function contarEnvio() { var n = E.env.lista.filter(function (r) { return r.marca; }).length, b = $('g-ir'); b.disabled = !n; b.textContent = 'Enviar a ' + n + ' cliente' + (n === 1 ? '' : 's'); }
+function marcarEnvio(si) { E.env.lista.forEach(function (r) { r.marca = !!(si && r.para && !r.enviado && !r.repetido); }); pintarEnvio(); }
+function elegidosEnvio() { return E.env.lista.filter(function (r) { return r.marca; }); }
+function previaEnvio() {
+  var r = elegidosEnvio()[0] || E.env.lista[0] || { empresa: 'Empresa Ejemplo', contacto: 'Nombre', para: 'cliente@ejemplo.com' }, bor = borradorEnvio(r);
+  abrirModal('<h2>Así llega el correo</h2><div class="datos" style="grid-template-columns:1fr"><div><small>Para</small>' + h(r.para) + '</div><div><small>Asunto</small>' + h(bor.asunto) + '</div></div>' +
+    '<iframe id="x-previa" sandbox="" style="width:100%;height:420px;border:1px solid #e5e7eb;border-radius:10px"></iframe><div class="acc"><button class="btn sec" onclick="cerrarModal()">Cerrar</button></div>');
+  $('x-previa').srcdoc = correoHtml(bor, '');
+}
+// Paso 1 de 2: confirmar. Nada se envía aquí.
+function confirmarEnvio() {
+  var v = E.env, sel = elegidosEnvio();
+  if (!sel.length) return aviso('Marca al menos un cliente', true);
+  if (!v.asunto.trim() || !v.texto.trim()) return aviso('Escribe el asunto y el mensaje', true);
+  abrirModal('<h2>Confirma el envío</h2><div class="datos" style="grid-template-columns:1fr"><div><small>De</small>' + h(E.yo.correo) + '</div><div><small>Para</small><b>' + sel.length + ' cliente' + (sel.length === 1 ? '' : 's') + '</b>, un correo a cada uno</div><div><small>Asunto</small>' + h(personalizar(v.asunto, sel[0])) + '</div></div>' +
+    '<iframe id="x-previa" sandbox="" style="width:100%;height:300px;border:1px solid #e5e7eb;border-radius:10px"></iframe>' +
+    '<label style="display:block;margin:12px 0;font-size:13px"><input id="g-seguro" type="checkbox"> Ya revisé la lista y el mensaje. Entiendo que los correos salen de inmediato y no se pueden deshacer.</label>' +
+    '<div id="g-avance" style="font-size:13px;margin-bottom:10px"></div>' +
+    '<div class="acc"><button class="btn" id="g-si" onclick="mandarEnvio()" disabled>Sí, enviar ' + sel.length + ' correo' + (sel.length === 1 ? '' : 's') + '</button><button class="btn sec" id="g-no" onclick="E.env.alto=true;cerrarModal();pintarEnvio()">Cancelar</button></div>');
+  $('x-previa').srcdoc = correoHtml(borradorEnvio(sel[0]), '');
+  $('g-seguro').onchange = function () { $('g-si').disabled = !this.checked; };
+}
+// Paso 2 de 2: enviar uno por uno, con pausa, y anotar cada uno en su negocio
+function mandarEnvio() {
+  var v = E.env, sel = elegidosEnvio(), c = CAMPANAS[v.camp], i = 0, bien = 0, mal = [];
+  if (!$('g-seguro') || !$('g-seguro').checked) return;
+  v.alto = false; $('g-si').disabled = true; $('g-seguro').disabled = true; $('g-no').textContent = 'Detener';
+  var fin = function (motivo) {
+    if (!$('g-avance')) { aviso(bien + ' correos enviados' + (mal.length ? ', ' + mal.length + ' con problema' : ''), !!mal.length); return pintarEnvio(); }
+    $('g-si').style.display = 'none'; $('g-no').textContent = 'Cerrar';
+    $('g-avance').innerHTML = '<b>' + bien + ' enviado' + (bien === 1 ? '' : 's') + '</b>' + (motivo ? ' · ' + h(motivo) : '') +
+      (mal.length ? '<br><span style="color:#b91c1c">No salieron ' + mal.length + ':</span><br>' + mal.map(function (x) { return h(x); }).join('<br>') : '');
+  };
+  var paso = function () {
+    if (v.alto) return;
+    if (i >= sel.length) return fin('');
+    var r = sel[i++], bor = borradorEnvio(r);
+    if ($('g-avance')) $('g-avance').textContent = 'Enviando ' + i + ' de ' + sel.length + ': ' + (r.empresa || r.titulo || r.para) + '…';
+    permisoGoogle('gmail.send').then(function (tok) {
+      var crudo = armarCorreo(bor, correoHtml(bor, ''), []);
+      return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64(crudo).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) });
+    }).then(function (x) { return x.json().then(function (j) { if (!x.ok) { var e = new Error(j.error && j.error.message || 'Gmail rechazó el envío'); e.estado = x.status; throw e; } }); })
+      .then(function () {
+        bien++; r.enviado = 1; r.marca = false;
+        return llamar('negocios/' + r.id + '/envio', 'POST', { clave: c.clave, para: r.para, asunto: bor.asunto, texto: bor.texto }).catch(function () { mal.push((r.empresa || r.para) + ': sí se envió, pero no se pudo anotar en el historial'); });
+      }, function (e) {
+        // Sin permiso o tope de Gmail: no tiene caso seguir con los demás
+        if (e.estado === 401) permisos['gmail.send'].token = null;
+        if (!e.estado || e.estado === 401 || e.estado === 403 || e.estado === 429) { v.alto = true; mal.push((r.empresa || r.para) + ': ' + e.message); return fin('Se detuvo el envío; los que faltan siguen marcados para intentarlo después'); }
+        mal.push((r.empresa || r.para) + ': ' + e.message);
+      }).then(function () { if (!v.alto) setTimeout(paso, 1200); });
+  };
+  paso();
 }
 
 // ── Material de venta ─────────────────────────────────────────────────────
