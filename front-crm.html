@@ -386,7 +386,7 @@ function mensaje(canal, bor) {
   var n = E.det.negocio; bor = bor || {};
   var m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   abrirModal('<h2>' + (canal === 'whatsapp' ? 'WhatsApp' : 'Correo') + ' a ' + h(n.contacto || n.empresa) + '</h2><div class="form">' +
-    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="onepager">Enviar one pager</option><option value="libre">Mensaje libre</option></select></label>' +
+    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="onepager">Enviar one pager</option><option value="libre">Mensaje libre</option>' + (canal === 'correo' ? '<option value="fiestas">Felices fiestas (con diseño de fin de año)</option><option value="enero">Retomar el proyecto en enero</option>' : '') + '</select></label>' +
     (canal === 'correo' ? '<label>Para<input id="x-para" type="email" value="' + h(bor.para || n.contacto_correo || '') + '"></label><label>Asunto<input id="x-asunto" value="' + h(bor.asunto || 'Propuesta solar SOLART — ' + (n.empresa || n.titulo)) + '"></label>' : '') +
     '<label>Mensaje (puedes cambiarlo como quieras)<textarea id="x-texto" style="min-height:150px"></textarea></label>' +
     (canal === 'correo'
@@ -400,10 +400,17 @@ function mensaje(canal, bor) {
       : (E.yo.wa ? '<label>Plantilla aprobada por Meta (solo si el cliente no ha escrito en las últimas 24 horas)<input id="x-wapl" placeholder="nombre_de_la_plantilla"></label>' : '') +
         '<div class="acc">' + (E.yo.wa ? '<button class="btn wa" onclick="enviarWA()">Enviar desde el número de SOLART</button>' : '') + '<button class="btn ' + (E.yo.wa ? 'sec' : 'wa') + '" onclick="enviarMensaje(\'whatsapp\')">Abrir WhatsApp y registrar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>') + '</div>');
   var poner = function () {
+    var cp = CAMPANAS[$('x-pl').value];
+    if (cp) {   // plantillas de temporada: traen su asunto, su encabezado y, la de enero, el botón de cita
+      var r = { contacto: n.contacto, empresa: n.empresa, titulo: n.titulo };
+      $('x-texto').value = personalizar(cp.texto, r); $('x-asunto').value = personalizar(cp.asunto, r);
+      if ($('x-cita')) $('x-cita').checked = !!cp.cita;
+      return;
+    }
     $('x-texto').value = PLANTILLAS[$('x-pl').value].replace('{nombre}', (n.contacto || '').split(' ')[0] || '').replace('{yo}', (E.yo.nombre || '').split(' ')[0] || 'el equipo').replace('{empresa}', n.empresa || n.titulo).replace('{liga}', ligaOnePager(n));
   };
   $('x-pl').onchange = poner;
-  if (bor.texto != null) { $('x-pl').value = 'libre'; $('x-texto').value = bor.texto; } else poner();
+  if (bor.texto != null) { $('x-pl').value = canal === 'correo' && CAMPANAS[bor.pl] ? bor.pl : 'libre'; $('x-texto').value = bor.texto; } else poner();
   if (canal === 'correo') {
     cargarGoogle();
     E.adjuntos = bor.archivos || [];
@@ -498,7 +505,8 @@ function miCitas() {
 }
 // Paso 1 de 2: revisar. Nada se envía aquí.
 function revisarCorreo() {
-  var bor = { para: $('x-para').value.trim(), asunto: $('x-asunto').value.trim(), texto: $('x-texto').value.trim(), archivos: E.adjuntos || [],
+  var cp = CAMPANAS[$('x-pl').value];
+  var bor = { pl: $('x-pl').value, banner: cp ? cp.banner : null, para: $('x-para').value.trim(), asunto: $('x-asunto').value.trim(), texto: $('x-texto').value.trim(), archivos: E.adjuntos || [],
     meet: $('x-meet').checked ? { dia: $('x-dia').value, hora: $('x-hora').value } : null, cita: !!($('x-cita') && $('x-cita').checked && E.yo.citas) };
   if (!CORREO_OK.test(bor.para)) return aviso('El correo del destinatario no es válido', true);
   if (!bor.asunto || !bor.texto) return aviso('Escribe el asunto y el mensaje', true);
