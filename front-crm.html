@@ -553,8 +553,12 @@ function enviarGmail() {
     .then(function () {
       cerrarModal(); E.borrador = null;
       if (sinConfirmar) alert('El correo es pesado y Gmail no confirmó el envío. Lo más probable es que SÍ salió: revisa tu carpeta de Enviados antes de mandarlo otra vez.'); else aviso('Correo enviado a ' + bor.para);
-      return registrar('correo', (sinConfirmar ? 'Enviado desde Gmail (sin confirmación de Gmail) a ' : 'Enviado desde Gmail a ') + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
-        (bor.meet ? '\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + (bor.meetLiga ? ' · ' + bor.meetLiga : '') : '') + '\n\n' + bor.texto);
+      // Plantilla de temporada: se anota con la marca de la campaña para que el envío en grupo no se lo repita
+      var cp = CAMPANAS[bor.pl], nota = function () { return registrar('correo', (sinConfirmar ? 'Enviado desde Gmail (sin confirmación de Gmail) a ' : 'Enviado desde Gmail a ') + bor.para + '\nAsunto: ' + bor.asunto + (bor.archivos.length ? '\nAdjuntos: ' + bor.archivos.map(function (f) { return f.name; }).join(', ') : '') +
+        (bor.meet ? '\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + (bor.meetLiga ? ' · ' + bor.meetLiga : '') : '') + '\n\n' + bor.texto); };
+      if (!cp) return nota();
+      return llamar('negocios/' + n.id + '/envio', 'POST', { clave: cp.clave, uno: true, para: bor.para, asunto: bor.asunto, texto: bor.texto })
+        .then(function (r) { return r.repetido ? nota() : refrescar(); }, nota);
     }).catch(function (e) { boton.disabled = false; boton.textContent = 'Sí, enviar ahora'; aviso(/failed to fetch|load failed|networkerror/i.test(e.message) ? 'No se pudo conectar con Gmail. Revisa tu conexión e intenta de nuevo; si sigue, avisa a Luis.' : e.message, true); });
 }
 
