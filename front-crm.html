@@ -390,6 +390,8 @@ function mensaje(canal, bor) {
     (canal === 'correo'
       ? '<label>Adjuntar archivos<input id="x-arch" type="file" multiple></label><div id="x-lista" style="font-size:12px;color:#6b7280"></div>' +
         '<label><span><input id="x-meet" type="checkbox" style="width:auto"' + (bor.meet ? ' checked' : '') + '> Incluir una videollamada por Meet</span></label>' +
+        (E.yo.citas ? '<label><span><input id="x-cita" type="checkbox" style="width:auto"' + (bor.cita ? ' checked' : '') + '> Incluir un botón para que el cliente agende una cita en tu calendario</span></label>'
+          : '<p style="font-size:12px;color:#6b7280;margin:0">¿Quieres que el cliente agende solo? <a href="#" onclick="miCitas();return false">Agrega tu liga de citas de Google Calendar</a></p>') +
         '<div id="x-meet-datos" class="dos" style="display:' + (bor.meet ? 'grid' : 'none') + '"><label>Día<input id="x-dia" type="date" value="' + h(bor.meet ? bor.meet.dia : f) + '"></label><label>Hora<input id="x-hora" type="time" value="' + h(bor.meet ? bor.meet.hora : '10:00') + '"></label></div>' +
         '<div class="acc"><button class="btn" onclick="revisarCorreo()">Revisar antes de enviar</button><button class="btn sec" onclick="enviarMensaje(\'correo\')">Abrir en mi programa de correo</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>' +
         '<p style="font-size:12px;color:#6b7280">Sale de tu cuenta ' + h(E.yo.correo) + ' con el diseño de SOLART y queda en tus Enviados. Nada se envía hasta que lo confirmes en el siguiente paso.</p>'
@@ -458,11 +460,12 @@ function correoHtml(bor, meetLiga) {
     '<div style="font-size:16px;font-weight:bold;color:#003d5b;margin:4px 0 12px">' + h(fechaLarga(bor.meet.dia, bor.meet.hora)) + '</div>' +
     '<a href="' + h(meetLiga || '#') + '" style="display:inline-block;background:#d8ae3f;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px">Unirse por Google Meet</a>' +
     '</td></tr></table>' : '';
+  var cita = bor.cita && E.yo.citas ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d8ae3f;border-radius:8px"><a href="' + h(E.yo.citas) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:12px 22px;font-family:Arial,Helvetica,sans-serif">Agendar una cita</a></td></tr></table>' : '';
   return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">' +
     '<tr><td style="padding:22px 28px;border-bottom:4px solid #d8ae3f"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>' +
-    '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + '</td></tr>' +
+    '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + cita + '</td></tr>' +
     '<tr><td style="padding:0 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e7eb;width:100%"><tr><td style="padding-top:16px;font-size:14px;line-height:1.5;color:#374151">' +
     '<b style="color:#003d5b">' + h(E.yo.nombre || '') + '</b><br>SOLART · Energía solar para empresas<br>' + (E.yo.tel ? h(E.yo.tel) + ' · ' : '') + '<a href="mailto:' + h(E.yo.correo) + '" style="color:#b45309">' + h(E.yo.correo) + '</a></td></tr></table></td></tr>' +
     '<tr><td style="background:#003d5b;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#d8ae3f;text-decoration:none">solart.mx</a></td></tr>' +
@@ -471,7 +474,7 @@ function correoHtml(bor, meetLiga) {
 function leerArchivo(f) { return f.arrayBuffer().then(function (buf) { return { nombre: f.name, tipo: f.type || 'application/octet-stream', datos: renglones(b64bytes(new Uint8Array(buf))) }; }); }
 function armarCorreo(bor, html, adjuntos) {
   var palabra = function (s) { return '=?UTF-8?B?' + b64(s) + '?='; }, L = '\r\n', alt = 'alt' + Date.now(), mix = 'mix' + Date.now();
-  var texto = bor.texto + (bor.meet && bor.meetLiga ? '\n\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + '\n' + bor.meetLiga : '') + '\n\n' + (E.yo.nombre || '') + '\nSOLART';
+  var texto = bor.texto + (bor.cita && E.yo.citas ? '\n\nAgende una cita: ' + E.yo.citas : '') + (bor.meet && bor.meetLiga ? '\n\nVideollamada: ' + fechaLarga(bor.meet.dia, bor.meet.hora) + '\n' + bor.meetLiga : '') + '\n\n' + (E.yo.nombre || '') + '\nSOLART';
   var cuerpo = 'Content-Type: multipart/alternative; boundary="' + alt + '"' + L + L +
     '--' + alt + L + 'Content-Type: text/plain; charset=UTF-8' + L + 'Content-Transfer-Encoding: base64' + L + L + renglones(b64(texto)) + L +
     '--' + alt + L + 'Content-Type: text/html; charset=UTF-8' + L + 'Content-Transfer-Encoding: base64' + L + L + renglones(b64(html)) + L + '--' + alt + '--' + L;
@@ -480,10 +483,16 @@ function armarCorreo(bor, html, adjuntos) {
   return cab + 'Content-Type: multipart/mixed; boundary="' + mix + '"' + L + L + '--' + mix + L + cuerpo +
     adjuntos.map(function (a) { return '--' + mix + L + 'Content-Type: ' + a.tipo + '; name="' + palabra(a.nombre) + '"' + L + 'Content-Disposition: attachment; filename="' + palabra(a.nombre) + '"' + L + 'Content-Transfer-Encoding: base64' + L + L + a.datos + L; }).join('') + '--' + mix + '--' + L;
 }
+// Cada quien guarda su liga de citas (la página de reservas de su Google Calendar)
+function miCitas() {
+  var l = prompt('Pega la liga de tu página de citas de Google Calendar.\n\nSe crea en Google Calendar: Crear > Agenda de citas > Compartir > Copiar liga.', E.yo.citas || '');
+  if (l == null) return;
+  llamar('yo', 'POST', { citas: l.trim() }).then(function (r) { E.yo.citas = r.citas; aviso(r.citas ? 'Liga de citas guardada. Vuelve a abrir el correo para usarla.' : 'Liga de citas quitada'); }, function (e) { aviso(e.message, true); });
+}
 // Paso 1 de 2: revisar. Nada se envía aquí.
 function revisarCorreo() {
   var bor = { para: $('x-para').value.trim(), asunto: $('x-asunto').value.trim(), texto: $('x-texto').value.trim(), archivos: E.adjuntos || [],
-    meet: $('x-meet').checked ? { dia: $('x-dia').value, hora: $('x-hora').value } : null };
+    meet: $('x-meet').checked ? { dia: $('x-dia').value, hora: $('x-hora').value } : null, cita: !!($('x-cita') && $('x-cita').checked && E.yo.citas) };
   if (!CORREO_OK.test(bor.para)) return aviso('El correo del destinatario no es válido', true);
   if (!bor.asunto || !bor.texto) return aviso('Escribe el asunto y el mensaje', true);
   if (bor.meet && (!bor.meet.dia || !bor.meet.hora || new Date(bor.meet.dia + 'T' + bor.meet.hora + ':00') < new Date())) return aviso('Revisa el día y la hora de la videollamada', true);
@@ -1231,6 +1240,7 @@ function usuario(i) {
     '<label>Correo @solart.mx<input id="u-correo" type="email" value="' + h(u.correo || '') + '"' + (u.correo ? ' readonly' : '') + '></label>' +
     '<label>Nombre<input id="u-nombre" value="' + h(u.nombre || '') + '"></label>' +
     '<label>Teléfono / WhatsApp (sale en su one pager y en la firma de sus correos)<input id="u-tel" type="tel" placeholder="10 dígitos" value="' + h(u.tel || '') + '"></label>' +
+    '<label>Liga de su página de citas de Google Calendar (botón "Agendar una cita" en sus correos)<input id="u-citas" type="url" placeholder="https://calendar.app.google/…" value="' + h(u.citas || '') + '"></label>' +
     '<label>Rol<select id="u-rol">' + ROLES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.rol || 'ventas') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
     '<label>Su parte en el proceso de propuestas (solo ingeniería)<select id="u-area">' + [['', 'Ninguna'], ['supervisor', 'Supervisor: autoriza las solicitudes'], ['ingenieria', 'Ingeniería: arma el insumo técnico'], ['operaciones', 'Operaciones: arma y entrega la propuesta']].map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.area || '') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
     '<label><span><input id="u-vis" type="checkbox" style="width:auto"' + (u.visitas ? ' checked' : '') + '> Hace visitas técnicas (se le consulta la agenda al agendar una visita)</span></label>' +
@@ -1239,7 +1249,7 @@ function usuario(i) {
     '<div class="acc"><button class="btn" onclick="guardarUsuario()">Guardar</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function guardarUsuario() {
-  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), visitas: $('u-vis').checked, area: $('u-area').value, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
+  intento(llamar('usuarios', 'POST', { correo: $('u-correo').value, nombre: $('u-nombre').value, rol: $('u-rol').value, tel: $('u-tel').value.trim(), citas: $('u-citas').value.trim(), visitas: $('u-vis').checked, area: $('u-area').value, activo: $('u-activo').checked, nombre_bitrix: $('u-bx').value }),
     function (j) { cerrarModal(); aviso('Guardado' + (j.ligados ? ' · ' + j.ligados + ' negocios ligados' : '')); pintarUsuarios(); llamar('yo').then(function (y) { E.yo = y.yo; }); });
 }
 function hora(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
