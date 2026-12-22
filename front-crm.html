@@ -386,7 +386,7 @@ function mensaje(canal, bor) {
   var n = E.det.negocio; bor = bor || {};
   var m = new Date(Date.now() + 864e5), f = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   abrirModal('<h2>' + (canal === 'whatsapp' ? 'WhatsApp' : 'Correo') + ' a ' + h(n.contacto || n.empresa) + '</h2><div class="form">' +
-    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="onepager">Enviar one pager</option><option value="libre">Mensaje libre</option>' + (canal === 'correo' ? '<option value="fiestas">Felices fiestas (con diseño de fin de año)</option><option value="enero">Retomar el proyecto en enero</option>' : '') + '</select></label>' +
+    '<label>Plantilla<select id="x-pl"><option value="seguimiento">Seguimiento de propuesta</option><option value="recibo">Pedir recibo de CFE</option><option value="visita">Agendar visita técnica</option><option value="onepager">Enviar one pager</option><option value="libre">Mensaje libre</option>' + (canal === 'correo' ? '<option value="fiestas">Felices fiestas · 1 Sol</option><option value="fiestas2">Felices fiestas · 2 Árbol</option><option value="fiestas3">Felices fiestas · 3 Año 2027</option><option value="enero">Retomar el proyecto en enero</option>' : '') + '</select></label>' +
     (canal === 'correo' ? '<label>Para<input id="x-para" type="email" value="' + h(bor.para || n.contacto_correo || '') + '"></label><label>Asunto<input id="x-asunto" value="' + h(bor.asunto || 'Propuesta solar SOLART — ' + (n.empresa || n.titulo)) + '"></label>' : '') +
     '<label>Mensaje (puedes cambiarlo como quieras)<textarea id="x-texto" style="min-height:150px"></textarea></label>' +
     (canal === 'correo'
@@ -474,16 +474,17 @@ function correoHtml(bor, meetLiga) {
     return '<td width="' + Math.floor(100 / bn.galeria.length) + '%" style="padding:' + (i === 0 ? '0 5px 0 0' : i === bn.galeria.length - 1 ? '0 0 0 5px' : '0 3px') + '"><img src="' + U + g + '" alt="Energía solar para empresas" width="' + Math.floor(530 / bn.galeria.length) + '" style="display:block;width:100%;height:auto;border:0;border-radius:8px"></td>'; }).join('') +
     '</tr></table>' + (bn.pie ? '<p style="margin:0 0 20px;font-size:12px;line-height:1.4;color:#6b7280;text-align:center;font-family:Arial,Helvetica,sans-serif">' + h(bn.pie) + '</p>' : '<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>') : '';
   // Botón de contacto: WhatsApp de quien envía; si no tiene teléfono registrado, la página de contacto del sitio
-  var ligaCta = E.yo.tel ? 'https://wa.me/' + soloTel(E.yo.tel) + '?text=' + encodeURIComponent('Hola, quiero arrancar el 2027 con el diseño de mi proyecto solar.') : 'https://www.solart.mx/contactanos';
+  var conCita = bn && bn.cta && !bn.cta.liga && bor.cita && E.yo.citas;
+  var ligaCta = bn && bn.cta && bn.cta.liga ? bn.cta.liga : conCita ? E.yo.citas : E.yo.tel ? 'https://wa.me/' + soloTel(E.yo.tel) + '?text=' + encodeURIComponent('Hola, quiero retomar mi proyecto solar.') : 'https://www.solart.mx/contactanos';
   var cta = bn && bn.cta ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 26px;background:#ecf3f9;border-radius:14px"><tr>' +
     '<td style="padding:20px 10px 20px 22px;font-size:16px;line-height:1.4;font-weight:bold;color:#006099;font-family:Montserrat,Arial,Helvetica,sans-serif">' + h(bn.cta.texto) + '</td>' +
-    '<td align="right" style="padding:20px 22px 20px 6px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#f5b021;border-radius:10px"><a href="' + h(ligaCta) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:15px;text-decoration:none;padding:13px 22px;white-space:nowrap;font-family:Montserrat,Arial,Helvetica,sans-serif">' + h(bn.cta.boton) + '</a></td></tr></table></td></tr></table>' : '';
+    '<td align="right" style="padding:20px 22px 20px 6px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#f5b021;border-radius:10px"><a href="' + h(ligaCta) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:15px;text-decoration:none;padding:13px 22px;white-space:nowrap;font-family:Montserrat,Arial,Helvetica,sans-serif">' + h(conCita ? 'Agendar cita' : bn.cta.boton) + '</a></td></tr></table></td></tr></table>' : '';
   var banner = !bn ? '' : bn.foto ? '<tr><td style="padding:0;font-size:0;line-height:0"><a href="https://www.solart.mx"><img src="' + U + bn.foto + '" alt="' + h(bn.alt || '') + '" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
     (bn.sol ? '<div style="font-size:34px;line-height:1;color:#d8ae3f;margin-bottom:12px">&#9728;</div>' : '') +
     '<div style="font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#d8ae3f">' + h(bn.sobre) + '</div>' +
     '<div style="font-size:' + (bn.centro ? 30 : 26) + 'px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:8px">' + h(bn.titulo) + '</div>' +
     (bn.bajada ? '<div style="font-size:15px;line-height:1.5;color:#ffffff;margin-top:10px">' + h(bn.bajada) + '</div>' : '') + '</td></tr>';
-  var cita = bor.cita && E.yo.citas ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d8ae3f;border-radius:8px"><a href="' + h(E.yo.citas) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:12px 22px;font-family:Arial,Helvetica,sans-serif">Agendar una cita</a></td></tr></table>' : '';
+  var cita = bor.cita && E.yo.citas && !(bn && bn.cta) ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d8ae3f;border-radius:8px"><a href="' + h(E.yo.citas) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:12px 22px;font-family:Arial,Helvetica,sans-serif">Agendar una cita</a></td></tr></table>' : '';
   return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:' + (bn && bn.foto ? 'Montserrat,' : '') + 'Arial,Helvetica,sans-serif">' +
@@ -577,12 +578,18 @@ function enviarGmail() {
 
 // ── Envío en grupo: un correo por cliente, desde el Gmail de quien lo manda ──
 var CAMPANAS = {
-  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de Solart!',
-    banner: { foto: 'fiestas-1.jpg', alt: '¡Felices fiestas! — Solart', cta: { texto: 'Arranque 2027 con el diseño de su proyecto solar', boton: 'Contáctenos' } },
+  fiestas: { nombre: 'Felices fiestas · 1 Sol', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de Solart!',
+    banner: { foto: 'fiestas-1.jpg', alt: '¡Felices fiestas! — Solart', cta: { texto: 'Conozca los proyectos de nuestros clientes', boton: 'Ver proyectos', liga: 'https://www.solart.mx/proyectos' } },
     texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de Solart, les deseamos un cierre de 2026 con mucho éxito y un 2027 muy próspero.' },
-  enero: { nombre: 'Retomar proyectos en enero', clave: 'enero-2027', solo: 'venta', cita: true, asunto: 'Feliz 2027 · Retomemos el proyecto solar de {empresa}',
-    banner: { sobre: 'Feliz 2027', titulo: 'Empecemos el año retomando su proyecto solar' },
-    texto: 'Hola {nombre}:\n\nFeliz año. Espero que haya tenido un buen descanso y un gran inicio de 2027.\n\nLe escribo para retomar el proyecto solar de {empresa}, que dejamos pendiente antes de las fiestas. Enero es buen momento para avanzar: entre más pronto quede instalado el sistema, más meses de este año aprovechará el ahorro en su recibo de luz.\n\n¿Le parece si agendamos una llamada de 20 minutos para revisar en qué nos quedamos y definir el siguiente paso?\n\nQuedo al pendiente.' }
+  fiestas2: { nombre: 'Felices fiestas · 2 Árbol de paneles', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de Solart!',
+    banner: { foto: 'fiestas-2.jpg', alt: '¡Felices fiestas! — Solart', galeria: ['fiestas-foto-1.jpg', 'fiestas-foto-2.jpg'], cta: { texto: 'Conozca los proyectos de nuestros clientes', boton: 'Ver proyectos', liga: 'https://www.solart.mx/proyectos' } },
+    texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de Solart, les deseamos un cierre de 2026 con mucho éxito y un 2027 muy próspero.' },
+  fiestas3: { nombre: 'Felices fiestas · 3 Año 2027', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de Solart!',
+    banner: { foto: 'fiestas-3.jpg', alt: '¡Felices fiestas! — Solart', cta: { texto: 'Conozca los proyectos de nuestros clientes', boton: 'Ver proyectos', liga: 'https://www.solart.mx/proyectos' } },
+    texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de Solart, les deseamos un cierre de 2026 con mucho éxito y un 2027 muy próspero.' },
+  enero: { nombre: 'Retomar proyectos en enero', clave: 'enero-2027', solo: 'venta', cita: true, asunto: '¡Feliz 2027! Retomemos el proyecto solar de {empresa}',
+    banner: { foto: 'enero-2027.jpg', alt: '¡Feliz 2027! Retomemos su proyecto solar — Solart', cta: { texto: 'Retomemos su proyecto solar este enero', boton: 'Contáctenos' } },
+    texto: 'Hola {nombre}:\n\nFeliz año. Espero que haya tenido un buen descanso y un gran inicio de 2027.\n\nLe escribo para retomar el proyecto solar de {empresa}, que dejamos pendiente antes de las fiestas. Entre más pronto quede instalado el sistema, más meses de este año aprovechará el ahorro en su recibo de luz.\n\n¿Le parece si agendamos una llamada de 20 minutos para definir el siguiente paso?' }
 };
 var TRATOS = /^(ing|lic|sr|sra|srta|dr|dra|arq|cp|c\.p|mtro|mtra|don|doña)\.?$/i;
 function nombreDePila(s) {
