@@ -469,7 +469,11 @@ function correoHtml(bor, meetLiga) {
     '<div style="font-size:16px;font-weight:bold;color:#003d5b;margin:4px 0 12px">' + h(fechaLarga(bor.meet.dia, bor.meet.hora)) + '</div>' +
     '<a href="' + h(meetLiga || '#') + '" style="display:inline-block;background:#d8ae3f;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px">Unirse por Google Meet</a>' +
     '</td></tr></table>' : '';
-  var bn = bor.banner, banner = !bn ? '' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
+  var bn = bor.banner, U = 'https://app.solart.mx/correo/';
+  var galeria = bn && bn.galeria ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 8px"><tr>' + bn.galeria.map(function (g, i) {
+    return '<td width="33%" style="padding:' + (i === 0 ? '0 5px 0 0' : i === 2 ? '0 0 0 5px' : '0 3px') + '"><img src="' + U + g + '" alt="Proyecto solar de SOLART" width="176" style="display:block;width:100%;height:auto;border:0;border-radius:8px"></td>'; }).join('') +
+    '</tr></table><p style="margin:0 0 20px;font-size:12px;line-height:1.4;color:#6b7280;text-align:center;font-family:Arial,Helvetica,sans-serif">' + h(bn.pie || '') + '</p>' : '';
+  var banner = !bn ? '' : bn.foto ? '<tr><td style="padding:0;font-size:0;line-height:0;border-bottom:4px solid #d8ae3f"><img src="' + U + bn.foto + '" alt="' + h(bn.alt || '') + '" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
     (bn.sol ? '<div style="font-size:34px;line-height:1;color:#d8ae3f;margin-bottom:12px">&#9728;</div>' : '') +
     '<div style="font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#d8ae3f">' + h(bn.sobre) + '</div>' +
     '<div style="font-size:' + (bn.centro ? 30 : 26) + 'px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:8px">' + h(bn.titulo) + '</div>' +
@@ -478,8 +482,8 @@ function correoHtml(bor, meetLiga) {
   return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">' +
-    '<tr><td style="padding:22px 28px;border-bottom:4px solid #d8ae3f"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>' +
-    banner + '<tr><td style="padding:28px 28px 8px">' + parrafos + meet + cita + '</td></tr>' +
+    (bn && bn.foto ? '' : '<tr><td style="padding:22px 28px;border-bottom:4px solid #d8ae3f"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>') +
+    banner + '<tr><td style="padding:28px 28px 8px">' + parrafos + galeria + meet + cita + '</td></tr>' +
     '<tr><td style="padding:0 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e7eb;width:100%"><tr><td style="padding-top:16px;font-size:14px;line-height:1.5;color:#374151">' +
     '<b style="color:#003d5b">' + h(E.yo.nombre || '') + '</b><br>SOLART · Energía solar para empresas<br>' + (E.yo.tel ? h(E.yo.tel) + ' · ' : '') + '<a href="mailto:' + h(E.yo.correo) + '" style="color:#b45309">' + h(E.yo.correo) + '</a></td></tr></table></td></tr>' +
     '<tr><td style="background:#003d5b;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#d8ae3f;text-decoration:none">solart.mx</a></td></tr>' +
@@ -564,9 +568,9 @@ function enviarGmail() {
 
 // ── Envío en grupo: un correo por cliente, desde el Gmail de quien lo manda ──
 var CAMPANAS = {
-  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: 'Gracias por este año · Felices fiestas de parte de SOLART',
-    banner: { sobre: 'Gracias por este 2026', titulo: 'Felices fiestas', bajada: 'Que el 2027 llegue con mucha energía', centro: true, sol: true },
-    texto: 'Hola {nombre}:\n\nAntes de que termine el año queremos darle las gracias. Gracias por su tiempo, por abrirnos las puertas de {empresa} y por la confianza de platicar con nosotros sobre su energía.\n\nDe parte de todo el equipo de SOLART, le deseamos una feliz Navidad y un 2027 lleno de salud, buenos proyectos y buenos resultados para usted, su familia y su equipo.\n\nEn enero aquí estaremos para seguir avanzando juntos.\n\nUn abrazo,' },
+  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: 'Felices fiestas de parte de SOLART',
+    banner: { foto: 'fiestas-portada.jpg', alt: 'Felices fiestas y un 2027 lleno de energía. Gracias por este 2026 — SOLART', galeria: ['fiestas-proyecto-1.jpg', 'fiestas-proyecto-2.jpg', 'fiestas-proyecto-3.jpg'], pie: 'Energía solar para empresas · Proyectos SOLART' },
+    texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de SOLART, le deseamos una feliz Navidad y un gran 2027 para usted y para {empresa}.' },
   enero: { nombre: 'Retomar proyectos en enero', clave: 'enero-2027', solo: 'venta', cita: true, asunto: 'Feliz 2027 · Retomemos el proyecto solar de {empresa}',
     banner: { sobre: 'Feliz 2027', titulo: 'Empecemos el año retomando su proyecto solar' },
     texto: 'Hola {nombre}:\n\nFeliz año. Espero que haya tenido un buen descanso y un gran inicio de 2027.\n\nLe escribo para retomar el proyecto solar de {empresa}, que dejamos pendiente antes de las fiestas. Enero es buen momento para avanzar: entre más pronto quede instalado el sistema, más meses de este año aprovechará el ahorro en su recibo de luz.\n\n¿Le parece si agendamos una llamada de 20 minutos para revisar en qué nos quedamos y definir el siguiente paso?\n\nQuedo al pendiente.' }
