@@ -462,7 +462,7 @@ var CORREO_OK = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 // Correo con el diseño de SOLART; el texto es el que escribió quien lo envía
 function correoHtml(bor, meetLiga) {
   var parrafos = h(bor.texto).split(/\n{2,}/).map(function (p) {
-    return '<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f2937">' + p.replace(/\n/g, '<br>').replace(/https?:\/\/[^\s<]+|\bSOLART\b/g, function (u) { return u === 'SOLART' ? '<a href="https://www.solart.mx" style="color:#006099;font-weight:bold;text-decoration:none">SOLART</a>' : '<a href="' + u + '" style="color:#b45309">' + u + '</a>'; }) + '</p>';
+    return '<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f2937">' + p.replace(/\n/g, '<br>').replace(/https?:\/\/[^\s<]+|\bS(?:OLART|olart)\b/g, function (u) { return /^S/.test(u) ? '<a href="https://www.solart.mx" style="color:#006099;font-weight:bold;text-decoration:none">' + u + '</a>' : '<a href="' + u + '" style="color:#b45309">' + u + '</a>'; }) + '</p>';
   }).join('');
   var meet = bor.meet ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px;background:#fff8eb;border:1px solid #fcd34d;border-radius:12px;width:100%"><tr><td style="padding:16px 18px;font-family:Arial,Helvetica,sans-serif">' +
     '<div style="font-size:12px;font-weight:bold;color:#92400e;text-transform:uppercase;letter-spacing:.04em">Videollamada</div>' +
@@ -472,11 +472,13 @@ function correoHtml(bor, meetLiga) {
   var bn = bor.banner, U = 'https://app.solart.mx/correo/';
   var galeria = bn && bn.galeria ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 8px"><tr>' + bn.galeria.map(function (g, i) {
     return '<td width="' + Math.floor(100 / bn.galeria.length) + '%" style="padding:' + (i === 0 ? '0 5px 0 0' : i === bn.galeria.length - 1 ? '0 0 0 5px' : '0 3px') + '"><img src="' + U + g + '" alt="Energía solar para empresas" width="' + Math.floor(530 / bn.galeria.length) + '" style="display:block;width:100%;height:auto;border:0;border-radius:8px"></td>'; }).join('') +
-    '</tr></table><p style="margin:0 0 20px;font-size:12px;line-height:1.4;color:#6b7280;text-align:center;font-family:Arial,Helvetica,sans-serif">' + h(bn.pie || '') + '</p>' : '';
+    '</tr></table>' + (bn.pie ? '<p style="margin:0 0 20px;font-size:12px;line-height:1.4;color:#6b7280;text-align:center;font-family:Arial,Helvetica,sans-serif">' + h(bn.pie) + '</p>' : '<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>') : '';
   // Botón de contacto: WhatsApp de quien envía; si no tiene teléfono registrado, la página de contacto del sitio
   var ligaCta = E.yo.tel ? 'https://wa.me/' + soloTel(E.yo.tel) + '?text=' + encodeURIComponent('Hola, quiero arrancar el 2027 con el diseño de mi proyecto solar.') : 'https://www.solart.mx/contactanos';
-  var cta = bn && bn.cta ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 24px"><tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#d8ae3f;border-radius:10px"><a href="' + h(ligaCta) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:15px;line-height:1.35;text-decoration:none;padding:14px 26px;font-family:Arial,Helvetica,sans-serif">' + h(bn.cta) + '</a></td></tr></table></td></tr></table>' : '';
-  var banner = !bn ? '' : bn.foto ? '<tr><td style="padding:0;font-size:0;line-height:0;border-bottom:4px solid #d8ae3f"><a href="https://www.solart.mx"><img src="' + U + bn.foto + '" alt="' + h(bn.alt || '') + '" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
+  var cta = bn && bn.cta ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 26px;background:#ecf3f9;border-radius:14px"><tr>' +
+    '<td style="padding:20px 10px 20px 22px;font-size:16px;line-height:1.4;font-weight:bold;color:#006099;font-family:Montserrat,Arial,Helvetica,sans-serif">' + h(bn.cta.texto) + '</td>' +
+    '<td align="right" style="padding:20px 22px 20px 6px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#f5b021;border-radius:10px"><a href="' + h(ligaCta) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:15px;text-decoration:none;padding:13px 22px;white-space:nowrap;font-family:Montserrat,Arial,Helvetica,sans-serif">' + h(bn.cta.boton) + '</a></td></tr></table></td></tr></table>' : '';
+  var banner = !bn ? '' : bn.foto ? '<tr><td style="padding:0;font-size:0;line-height:0"><a href="https://www.solart.mx"><img src="' + U + bn.foto + '" alt="' + h(bn.alt || '') + '" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>' : '<tr><td' + (bn.centro ? ' align="center"' : '') + ' style="background:#006099;padding:' + (bn.centro ? '38px 28px 34px' : '30px 28px') + ';font-family:Arial,Helvetica,sans-serif">' +
     (bn.sol ? '<div style="font-size:34px;line-height:1;color:#d8ae3f;margin-bottom:12px">&#9728;</div>' : '') +
     '<div style="font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#d8ae3f">' + h(bn.sobre) + '</div>' +
     '<div style="font-size:' + (bn.centro ? 30 : 26) + 'px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:8px">' + h(bn.titulo) + '</div>' +
@@ -484,12 +486,16 @@ function correoHtml(bor, meetLiga) {
   var cita = bor.cita && E.yo.citas ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d8ae3f;border-radius:8px"><a href="' + h(E.yo.citas) + '" style="display:inline-block;color:#003d5b;font-weight:bold;font-size:14px;text-decoration:none;padding:12px 22px;font-family:Arial,Helvetica,sans-serif">Agendar una cita</a></td></tr></table>' : '';
   return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#f4f6f9">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9"><tr><td align="center" style="padding:24px 12px">' +
-    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:' + (bn && bn.foto ? 'Montserrat,' : '') + 'Arial,Helvetica,sans-serif">' +
     (bn && bn.foto ? '' : '<tr><td style="padding:22px 28px;border-bottom:4px solid #d8ae3f"><img src="https://app.solart.mx/logo-color.png" alt="SOLART" height="34" style="display:block;height:34px;border:0"></td></tr>') +
     banner + '<tr><td style="padding:28px 28px 8px">' + parrafos + galeria + cta + meet + cita + '</td></tr>' +
+    (bn && bn.foto ?
+      '<tr><td style="padding:0 28px 30px;font-size:14px;line-height:1.75;color:#4b5563"><b style="color:#006099">' + h(E.yo.nombre || '') + '</b><br><a href="https://www.solart.mx" style="color:#4b5563;text-decoration:none">Solart</a>, energía solar para empresas' + (E.yo.tel ? '<br>' + h(E.yo.tel) : '') + '<br><a href="mailto:' + h(E.yo.correo) + '" style="color:#4b5563;text-decoration:none">' + h(E.yo.correo) + '</a></td></tr>' +
+      '<tr><td style="background:#006099;padding:20px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><a href="https://www.solart.mx"><img src="' + U + 'logo-blanco.png" alt="SOLART" width="140" style="display:block;width:140px;height:auto;border:0"></a></td><td align="right" style="font-size:14px;font-weight:bold"><a href="https://www.solart.mx" style="color:#ffffff;text-decoration:none">www.solart.mx</a></td></tr></table></td></tr>'
+    :
     '<tr><td style="padding:0 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e7eb;width:100%"><tr><td style="padding-top:16px;font-size:14px;line-height:1.5;color:#374151">' +
     '<b style="color:#003d5b">' + h(E.yo.nombre || '') + '</b><br><a href="https://www.solart.mx" style="color:#006099;font-weight:bold;text-decoration:none">SOLART</a> · Energía solar para empresas<br>' + (E.yo.tel ? h(E.yo.tel) + ' · ' : '') + '<a href="mailto:' + h(E.yo.correo) + '" style="color:#b45309">' + h(E.yo.correo) + '</a></td></tr></table></td></tr>' +
-    '<tr><td style="background:#003d5b;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#d8ae3f;text-decoration:none">solart.mx</a></td></tr>' +
+    '<tr><td style="background:#003d5b;padding:14px 28px;font-size:12px;color:#cbd5e1">SOLART · <a href="https://www.solart.mx" style="color:#d8ae3f;text-decoration:none">solart.mx</a></td></tr>') +
     '</table></td></tr></table></body></html>';
 }
 function leerArchivo(f) { return f.arrayBuffer().then(function (buf) { return { nombre: f.name, tipo: f.type || 'application/octet-stream', datos: renglones(b64bytes(new Uint8Array(buf))) }; }); }
@@ -571,10 +577,9 @@ function enviarGmail() {
 
 // ── Envío en grupo: un correo por cliente, desde el Gmail de quien lo manda ──
 var CAMPANAS = {
-  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de SOLART!',
-    banner: { foto: 'fiestas-portada.jpg', alt: '¡Felices fiestas! y un 2027 lleno de energía. Gracias por este 2026 — SOLART', galeria: ['fiestas-proyecto-1.jpg', 'fiestas-proyecto-2.jpg'], pie: 'Energía solar para empresas',
-      cta: 'Contáctanos para arrancar el 2027 con el diseño de tu proyecto solar' },
-    texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de SOLART, les deseamos un cierre de 2026 con mucho éxito y un 2027 muy próspero.' },
+  fiestas: { nombre: 'Felices fiestas (antes de Navidad)', clave: 'fiestas-2026', solo: '', asunto: '¡Felices fiestas de parte de Solart!',
+    banner: { foto: 'fiestas-1.jpg', alt: '¡Felices fiestas! — Solart', cta: { texto: 'Arranque 2027 con el diseño de su proyecto solar', boton: 'Contáctenos' } },
+    texto: 'Hola {nombre}:\n\nGracias por su confianza este año. De parte de todo el equipo de Solart, les deseamos un cierre de 2026 con mucho éxito y un 2027 muy próspero.' },
   enero: { nombre: 'Retomar proyectos en enero', clave: 'enero-2027', solo: 'venta', cita: true, asunto: 'Feliz 2027 · Retomemos el proyecto solar de {empresa}',
     banner: { sobre: 'Feliz 2027', titulo: 'Empecemos el año retomando su proyecto solar' },
     texto: 'Hola {nombre}:\n\nFeliz año. Espero que haya tenido un buen descanso y un gran inicio de 2027.\n\nLe escribo para retomar el proyecto solar de {empresa}, que dejamos pendiente antes de las fiestas. Enero es buen momento para avanzar: entre más pronto quede instalado el sistema, más meses de este año aprovechará el ahorro en su recibo de luz.\n\n¿Le parece si agendamos una llamada de 20 minutos para revisar en qué nos quedamos y definir el siguiente paso?\n\nQuedo al pendiente.' }
