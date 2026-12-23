@@ -158,7 +158,13 @@ function iniciar() {
     E.yo = j.yo;
     $('yo').innerHTML = h(E.yo.nombre || E.yo.correo) + '<br>' + h({ admin: 'Administrador', direccion: 'Dirección', ventas: 'Ventas', ingenieria: 'Ingeniería' }[E.yo.rol] || E.yo.rol);
     return llamar('etapas');
-  }).then(function (j) { E.etapas = j.etapas; pintarNav(); cargar(); return llamar('responsables'); }).then(function (j) { E.resp = j.responsables; })
+  }).then(function (j) {
+    E.etapas = j.etapas;
+    var m = /^#(solicitud|negocio)=(\d+)$/.exec(location.hash); E.liga = m ? { que: m[1], id: +m[2] } : null;
+    if (m) history.replaceState(null, '', location.pathname + location.search);
+    if (E.liga && E.liga.que === 'solicitud') { E.vista = 'propuestas'; pintarNav(); } else { pintarNav(); cargar(); }
+    return llamar('responsables');
+  }).then(function (j) { E.resp = j.responsables; if (E.liga) { E.liga.que === 'solicitud' ? abrirFlujo(E.liga.id) : abrir(E.liga.id); E.liga = null; } })
     .catch(function (e) { $('main').innerHTML = '<div class="caja"><h2>No se pudo abrir el CRM</h2><p>' + h(e.message) + '</p></div>'; });
 }
 var todo = function () { return E.yo && E.yo.rol !== 'ventas'; };
@@ -735,11 +741,11 @@ function pedirPropuesta() {
     '<div class="acc"><button class="btn" onclick="enviarSolicitud()">Enviar a ingeniería</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div></div>');
 }
 function ingenieros() { return (E.resp || []).filter(function (x) { return x.rol === 'ingenieria' && x.correo !== E.yo.correo; }); }
-function avisarIngenieria(tok, n, detalle) {
+function avisarIngenieria(tok, n, detalle, sid) {
   var d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
   var p = function (x) { return String(x).padStart(2, '0'); }, dia = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ summary: 'Propuesta pendiente: ' + (n.empresa || n.titulo), description: 'Pidió: ' + (E.yo.nombre || E.yo.correo) + '\n\n' + detalle + '\n\nAtiéndela en el CRM, pestaña Propuestas: ' + base() + 'front-crm.html',
+    body: JSON.stringify({ summary: 'Propuesta pendiente: ' + (n.empresa || n.titulo), description: 'Pidió: ' + (E.yo.nombre || E.yo.correo) + '\n\n' + detalle + '\n\nÁbrela directo en el CRM: ' + base() + 'front-crm.html' + (sid ? '#solicitud=' + sid : ''),
       start: { dateTime: dia + 'T09:00:00', timeZone: zona }, end: { dateTime: dia + 'T09:30:00', timeZone: zona }, attendees: ingenieros().map(function (x) { return { email: x.correo }; }),
       reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }, { method: 'email', minutes: 60 }] } }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error && j.error.message || 'Calendar rechazó el aviso'); }); });
@@ -759,7 +765,7 @@ function enviarSolicitud() {
   var boton = document.querySelector('#modal-m .btn'); boton.disabled = true; boton.textContent = arch.length ? 'Subiendo archivos…' : 'Enviando…';
   var g;
   permiso.then(function (x) { g = x; return subirArchivos(id, arch); }).then(function () { return llamar('negocios/' + id + '/solicitudes', 'POST', { detalle: detalle, tipo: sw ? 'sunwise' : 'especial', sunwise: sw ? liga : '', monto: sw ? $('s-monto').value : '' }); })
-    .then(function () { return g.tok ? avisarIngenieria(g.tok, n, detalle).then(function () { return ''; }, function (e) { return e.message; }) : (g.error || ''); })
+    .then(function (r) { return g.tok ? avisarIngenieria(g.tok, n, detalle, r && r.id).then(function () { return ''; }, function (e) { return e.message; }) : (g.error || ''); })
     .then(function (falla) { cerrarModal(); aviso(falla ? 'Solicitud enviada, pero no se pudo avisar por calendario: ' + falla : 'Solicitud enviada a ingeniería' + (g.tok ? ' y agendada en su calendario' : ''), !!falla); refrescar(); })
     .catch(function (e) { boton.disabled = false; boton.textContent = 'Enviar a ingeniería'; aviso(e.message, true); });
 }
